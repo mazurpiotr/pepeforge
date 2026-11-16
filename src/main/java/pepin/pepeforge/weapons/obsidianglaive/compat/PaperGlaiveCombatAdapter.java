@@ -1,6 +1,8 @@
 package pepin.pepeforge.weapons.obsidianglaive.compat;
 
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
+import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +19,14 @@ public final class PaperGlaiveCombatAdapter extends BukkitGlaiveCombatAdapter {
 
     public PaperGlaiveCombatAdapter(JavaPlugin plugin, ItemFactory factory, NativeGlaiveCombat nativeCombat) {
         super(plugin, factory, nativeCombat, false);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onNativeKnockback(EntityKnockbackEvent event) {
+        if (nativeKnockback != null && event instanceof EntityPushedByEntityAttackEvent attack) {
+            nativeKnockback.observe(event.getEntity(), attack.getPushedBy(), event.getCause().name(),
+                    event, event.getKnockback());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

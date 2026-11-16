@@ -19,10 +19,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
@@ -40,9 +45,12 @@ import org.mockito.MockedStatic;
 import com.google.common.base.Function;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.ui.ActionBarHelper;
 import pepin.pepeforge.weapons.obsidianglaive.compat.GlaiveCombatAdapter;
+import pepin.pepeforge.weapons.obsidianglaive.compat.GlaiveCombatAdapter.KnockbackCause;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -82,12 +90,82 @@ class ObsidianGlaiveListenerTest {
     }
 
     @Test
+    void occupiedOffHandLeavesVanillaHitsAndSweepWithoutGlaiveMechanics() {
+        try (Fixture f = new Fixture(true, true);
+                MockedStatic<ActionBarHelper> actionBars = mockStatic(ActionBarHelper.class)) {
+            f.hit();
+            f.hit();
+            Runnable oldExpiry = f.tasks.getLast();
+            when(f.inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.SHIELD));
+            f.place(f.primary, 1.0D);
+            EntityDamageByEntityEvent primary = f.hit();
+            assertFalse(primary.isCancelled());
+            assertEquals(7.0D, primary.getDamage());
+            assertEquals(0, f.stage.get());
+            EntityDamageByEntityEvent sweep = f.damage(f.primary, 1, DamageCause.ENTITY_SWEEP_ATTACK);
+            f.listener.onDamage(sweep);
+            f.listener.onSuccessfulDamage(sweep);
+            assertFalse(sweep.isCancelled());
+            oldExpiry.run();
+            assertEquals(0, f.stage.get());
+            verify(f.factory, atLeastOnce()).suspendObsidianGlaive(f.item);
+            verify(f.world, never()).getNearbyEntities(any(BoundingBox.class));
+            verify(f.primary, never()).setVelocity(any());
+            verify(f.combat, never()).knockback(any(), any(), any(), anyDouble(), any(), any(), anyDouble());
+            actionBars.verify(() -> ActionBarHelper.showActionBar(f.player, "offhand"), times(1));
+        }
+    }
+
+    @Test
+    void equipmentRefreshWarnsOnceAndEmptyOffHandRestartsWithTheFirstCut() {
+        try (Fixture f = new Fixture(true, true);
+                MockedStatic<ActionBarHelper> actionBars = mockStatic(ActionBarHelper.class)) {
+            f.hit();
+            f.hit();
+            when(f.inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.STICK));
+            f.listener.refreshEquipment(f.player, false);
+            f.listener.refreshEquipment(f.player, true);
+            f.listener.refreshEquipment(f.player, true);
+            assertEquals(0, f.stage.get());
+            actionBars.verify(() -> ActionBarHelper.showActionBar(f.player, "offhand"), times(1));
+            when(f.inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.AIR));
+            f.listener.refreshEquipment(f.player, true);
+            f.hit();
+            assertEquals(1, f.stage.get());
+            when(f.inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.SHIELD));
+            f.listener.refreshEquipment(f.player, true);
+            actionBars.verify(() -> ActionBarHelper.showActionBar(f.player, "offhand"), times(2));
+            verify(f.inventory, never()).setItemInMainHand(any());
+        }
+    }
+
+    @Test
+    void occupyingOffHandDuringDamageDispatchPreventsComboAndSecondaryEffects() {
+        try (Fixture f = new Fixture(true, true)) {
+            f.hit();
+            f.hit();
+            EntityDamageByEntityEvent event = f.damage(f.primary, 7, DamageCause.ENTITY_ATTACK);
+            f.listener.onDamage(event);
+            when(f.inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.SHIELD));
+            f.listener.onSuccessfulDamage(event);
+            assertFalse(event.isCancelled());
+            assertEquals(0, f.stage.get());
+            verify(f.primary, never()).setVelocity(any());
+            verify(f.world, never()).getNearbyEntities(any(BoundingBox.class));
+            verify(f.factory).suspendObsidianGlaive(f.item);
+        }
+    }
+
+    @Test
     void closePenaltyAndMovementDependOnAcceptedPositiveFinalDamage() {
         try (Fixture f = new Fixture(true, true)) {
             f.place(f.primary, 1.0D);
             EntityDamageByEntityEvent close = f.hit();
             assertEquals(2.1D, close.getDamage(), 1.0E-9D);
-            verify(f.primary).setVelocity(argThat(v -> Math.abs(v.getZ() - 0.35D) < 1.0E-9D));
+            DamageSource source = close.getDamageSource();
+            double finalDamage = close.getFinalDamage();
+            verify(f.combat).knockback(eq(f.player), eq(f.primary), eq(new Vector(0, 0, 1)), eq(0.35D),
+                    eq(KnockbackCause.ENTITY_ATTACK), same(source), eq(finalDamage));
         }
         try (Fixture f = new Fixture(true, true)) {
             f.place(f.primary, 1.0D);
@@ -97,6 +175,7 @@ class ObsidianGlaiveListenerTest {
             f.listener.onSuccessfulDamage(blocked);
             assertEquals(1, f.stage.get());
             verify(f.primary, never()).setVelocity(any());
+            verify(f.combat, never()).knockback(any(), any(), any(), anyDouble(), any(), any(), anyDouble());
         }
     }
 
@@ -379,10 +458,105 @@ class ObsidianGlaiveListenerTest {
             verify(secondary).damage(6.0D, f.player);
             verify(denied).damage(doubleThat(d -> Math.abs(d - 1.8D) < 1.0E-9D), eq(f.player));
             verify(blocked).damage(doubleThat(d -> Math.abs(d - 1.8D) < 1.0E-9D), eq(f.player));
-            verify(secondary).setVelocity(any());
+            verify(f.combat).knockback(eq(f.player), eq(secondary), eq(new Vector(0, 0, 1)), eq(0.4D),
+                    eq(KnockbackCause.SWEEP_ATTACK), any(), eq(6.0D));
+            verify(f.combat, never()).knockback(any(), eq(denied), any(), anyDouble(), any(), any(), anyDouble());
+            verify(f.combat, never()).knockback(any(), eq(blocked), any(), anyDouble(), any(), any(), anyDouble());
             verify(denied, never()).setVelocity(any());
             verify(blocked, never()).setVelocity(any());
             assertEquals(1, f.stage.get());
+        }
+    }
+
+    @Test
+    void closeSplashCombinesForcesInOneKnockbackWithItsAcceptedDamageSource() {
+        try (Fixture f = new Fixture(true, true)) {
+            LivingEntity close = f.secondary(1.0D, false, false);
+            when(f.world.getNearbyEntities(any(BoundingBox.class))).thenReturn(List.of(close));
+            when(f.attack.sweepAllowed()).thenReturn(true);
+            when(f.attack.sweepDamage(close)).thenReturn(6.0D);
+            f.hit();
+
+            verify(f.combat).knockback(eq(f.player), eq(close), eq(new Vector(0, 0, 1)), eq(0.75D),
+                    eq(KnockbackCause.SWEEP_ATTACK), any(DamageSource.class), doubleThat(d -> Math.abs(d - 1.8D) < 1.0E-9D));
+            verify(close, never()).setVelocity(any());
+            assertEquals(1, f.stage.get());
+        }
+    }
+
+    @Test
+    void cancelledKnockbackDoesNotRollBackPrimaryDamageOrComboProgress() {
+        try (Fixture f = new Fixture(true, true)) {
+            f.place(f.primary, 1.0D);
+            when(f.combat.knockback(any(), any(), any(), anyDouble(), any(), any(), anyDouble())).thenReturn(false);
+            EntityDamageByEntityEvent event = f.hit();
+            assertFalse(event.isCancelled());
+            assertEquals(2.1D, event.getFinalDamage(), 1.0E-9D);
+            assertEquals(1, f.stage.get());
+        }
+    }
+
+    @Test
+    void primaryDamageMustRemainAcceptedAndOwnedBeforeKnockback() {
+        for (boolean cancelled : new boolean[]{false, true}) {
+            try (Fixture f = new Fixture(true, true)) {
+                f.place(f.primary, 1.0D);
+                EntityDamageByEntityEvent event = f.damage(f.primary, 7, DamageCause.ENTITY_ATTACK);
+                f.listener.onDamage(event);
+                if (cancelled) {
+                    event.setCancelled(true);
+                } else {
+                    f.scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(f.primary)).thenReturn(false);
+                }
+                f.listener.onSuccessfulDamage(event);
+                verify(f.combat, never()).knockback(any(), any(), any(), anyDouble(), any(), any(), anyDouble());
+            }
+        }
+    }
+
+    @Test
+    void deathWorldChangeSwappingAndDroppingResetWithoutReplacingInventoryStacks() {
+        for (String transition : List.of("death", "world", "swap", "drop")) {
+            try (Fixture f = new Fixture(true, true)) {
+                f.hit();
+                f.hit();
+                Runnable oldExpiry = f.tasks.getLast();
+                switch (transition) {
+                    case "death" -> {
+                        PlayerDeathEvent event = mock(PlayerDeathEvent.class);
+                        when(event.getEntity()).thenReturn(f.player);
+                        when(event.getDrops()).thenReturn(List.of(f.item));
+                        f.listener.onDeath(event);
+                    }
+                    case "world" -> {
+                        PlayerChangedWorldEvent event = mock(PlayerChangedWorldEvent.class);
+                        when(event.getPlayer()).thenReturn(f.player);
+                        f.listener.onWorldChange(event);
+                    }
+                    case "swap" -> {
+                        PlayerSwapHandItemsEvent event = mock(PlayerSwapHandItemsEvent.class);
+                        when(event.getPlayer()).thenReturn(f.player);
+                        when(event.getOffHandItem()).thenReturn(f.item);
+                        f.listener.onSwap(event);
+                    }
+                    case "drop" -> {
+                        Item drop = mock(Item.class);
+                        when(drop.getItemStack()).thenReturn(f.item);
+                        PlayerDropItemEvent event = mock(PlayerDropItemEvent.class);
+                        when(event.getPlayer()).thenReturn(f.player);
+                        when(event.getItemDrop()).thenReturn(drop);
+                        f.listener.onDrop(event);
+                        verify(drop).setItemStack(f.item);
+                    }
+                    default -> throw new AssertionError(transition);
+                }
+                assertEquals(0, f.stage.get());
+                oldExpiry.run();
+                assertEquals(0, f.stage.get());
+                verify(f.inventory, never()).setItemInMainHand(any());
+                verify(f.inventory, never()).setItem(anyInt(), any());
+                verify(f.player, never()).setItemOnCursor(any());
+            }
         }
     }
 
@@ -407,8 +581,9 @@ class ObsidianGlaiveListenerTest {
             when(f.player.getItemOnCursor()).thenReturn(f.item);
             f.tasks.getLast().run();
             assertEquals(0, f.stage.get());
-            verify(container).setItem(0, f.item);
-            verify(f.player).setItemOnCursor(f.item);
+            verify(f.factory, atLeastOnce()).prepareObsidianGlaive(f.item, 0);
+            verify(container, never()).setItem(anyInt(), any());
+            verify(f.player, never()).setItemOnCursor(any());
         }
     }
 
@@ -433,7 +608,8 @@ class ObsidianGlaiveListenerTest {
             when(quit.getPlayer()).thenReturn(f.player);
             f.listener.onQuit(quit);
             assertEquals(0, f.stage.get());
-            verify(container).setItem(0, f.item);
+            verify(f.factory, atLeastOnce()).prepareObsidianGlaive(f.item, 0);
+            verify(container, never()).setItem(anyInt(), any());
             clearInvocations(container);
             queued.run();
             verify(container, never()).setItem(anyInt(), any());
@@ -448,6 +624,7 @@ class ObsidianGlaiveListenerTest {
         private final JavaPlugin plugin = mock(JavaPlugin.class);
         private final ItemStack item = new ItemStack(Material.DIAMOND_SWORD);
         private final ItemFactory factory = mock(ItemFactory.class);
+        private final PluginLang lang = mock(PluginLang.class);
         private final GlaiveCombatAdapter combat = mock(GlaiveCombatAdapter.class);
         private final GlaiveCombatAdapter.Attack attack = mock(GlaiveCombatAdapter.Attack.class);
         private final AtomicInteger stage = new AtomicInteger();
@@ -475,9 +652,11 @@ class ObsidianGlaiveListenerTest {
             when(factory.getObsidianGlaiveIdentity(item)).thenReturn("glaive-1");
             when(factory.getObsidianGlaiveStage(item)).thenAnswer(i -> stage.get());
             when(factory.hasCurrentGlaiveRevision(item)).thenReturn(true);
+            when(lang.text("messages.two_handed.offhand_required")).thenReturn("offhand");
             doAnswer(i -> { stage.set(i.getArgument(1)); return null; })
                     .when(factory).prepareObsidianGlaive(eq(item), anyInt());
             doAnswer(i -> { stage.set(0); return null; }).when(factory).beginObsidianGlaiveCombo(item);
+            doAnswer(i -> { stage.set(0); return null; }).when(factory).suspendObsidianGlaive(item);
             when(world.getGameTime()).thenAnswer(i -> tick.get());
             when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
             when(world.getNearbyEntities(any(BoundingBox.class))).thenReturn(List.of());
@@ -491,7 +670,7 @@ class ObsidianGlaiveListenerTest {
                         return (pepin.pepeforge.util.scheduler.ScheduledTaskCompat) () -> {};
                     });
             place(primary, 2.5D);
-            listener = new ObsidianGlaiveListener(plugin, factory, new ObsidianGlaiveSettings(7, stab, lift), combat);
+            listener = new ObsidianGlaiveListener(plugin, factory, lang, new ObsidianGlaiveSettings(7, stab, lift), combat);
             listener.start();
         }
 
@@ -536,6 +715,7 @@ class ObsidianGlaiveListenerTest {
             when(event.getDamager()).thenReturn(player);
             when(event.getEntity()).thenReturn(entity);
             when(event.getCause()).thenReturn(cause);
+            when(event.getDamageSource()).thenReturn(mock(DamageSource.class));
             when(event.getDamage()).thenAnswer(i -> value[0]);
             when(event.getFinalDamage()).thenAnswer(i -> value[0]);
             doAnswer(i -> { value[0] = i.getArgument(0); return null; }).when(event).setDamage(anyDouble());

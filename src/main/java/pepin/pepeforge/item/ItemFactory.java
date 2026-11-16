@@ -95,6 +95,7 @@ public final class ItemFactory {
     private final NamespacedKey glaiveIdentityKey;
     private final NamespacedKey glaiveStageKey;
     private final NamespacedKey glaiveRevisionKey;
+    private final NamespacedKey glaiveSuspendedKey;
     private final String glaiveRevision = UUID.randomUUID().toString();
 
     public ItemFactory(JavaPlugin plugin, PluginLang lang, CrimsonSwordManager crimsonSwordManager) {
@@ -112,6 +113,7 @@ public final class ItemFactory {
         this.glaiveIdentityKey = new NamespacedKey(plugin, "obsidian_glaive_identity");
         this.glaiveStageKey = new NamespacedKey(plugin, "obsidian_glaive_stage");
         this.glaiveRevisionKey = new NamespacedKey(plugin, "obsidian_glaive_revision");
+        this.glaiveSuspendedKey = new NamespacedKey(plugin, "obsidian_glaive_suspended");
     }
 
     public ItemStack createObsidianGlaive() {
@@ -155,11 +157,11 @@ public final class ItemFactory {
         if (!ItemIds.OBSIDIAN_GLAIVE.equals(getItemId(item))) {
             return;
         }
+        prepareObsidianGlaive(item, 0);
         // Crafting copies recipe metadata, so each equipment session needs a fresh token.
         ItemMeta meta = item.getItemMeta();
         meta.getPersistentDataContainer().set(glaiveIdentityKey, PersistentDataType.STRING, UUID.randomUUID().toString());
         item.setItemMeta(meta);
-        prepareObsidianGlaive(item, 0);
     }
 
     public void prepareObsidianGlaive(ItemStack item, int stage) {
@@ -167,33 +169,79 @@ public final class ItemFactory {
             return;
         }
         int nextStage = glaiveSettings.stabEnabled() ? Math.max(0, Math.min(2, stage)) : 0;
-        boolean stab = nextStage == 2;
         ItemMeta meta = item.getItemMeta();
+        boolean suspended = meta.getPersistentDataContainer().has(glaiveSuspendedKey, PersistentDataType.BYTE);
+        boolean current = glaiveRevision.equals(meta.getPersistentDataContainer()
+                .get(glaiveRevisionKey, PersistentDataType.STRING))
+                && meta.getPersistentDataContainer().has(glaiveIdentityKey, PersistentDataType.STRING);
+        if (current) {
+            int previousStage = meta.getPersistentDataContainer()
+                    .getOrDefault(glaiveStageKey, PersistentDataType.INTEGER, 0);
+            if (previousStage == nextStage && !suspended) {
+                return;
+            }
+            meta.getPersistentDataContainer().remove(glaiveSuspendedKey);
+            meta.getPersistentDataContainer().set(glaiveStageKey, PersistentDataType.INTEGER, nextStage);
+            item.setItemMeta(meta);
+            if (suspended || (previousStage == 2) != (nextStage == 2)) {
+                applyGlaiveCombatState(item, nextStage == 2);
+            }
+            return;
+        }
         if (!meta.getPersistentDataContainer().has(glaiveIdentityKey, PersistentDataType.STRING)) {
             meta.getPersistentDataContainer().set(glaiveIdentityKey, PersistentDataType.STRING, UUID.randomUUID().toString());
         }
         meta.getPersistentDataContainer().set(glaiveStageKey, PersistentDataType.INTEGER, nextStage);
         meta.getPersistentDataContainer().set(glaiveRevisionKey, PersistentDataType.STRING, glaiveRevision);
+        meta.getPersistentDataContainer().remove(glaiveSuspendedKey);
         ItemMetaCompat.setItemModel(meta, ObsidianGlaiveDefinition.MODEL_KEY);
         replaceGlaiveAttribute(meta, Attribute.ATTACK_DAMAGE, "attack_damage", glaiveSettings.damage() - 1.0D);
         replaceGlaiveAttribute(meta, Attribute.ATTACK_SPEED, "attack_speed", ObsidianGlaiveDefinition.ATTACK_SPEED - 4.0D);
+        item.setItemMeta(meta);
+        applyGlaiveCombatState(item, nextStage == 2);
+    }
+
+    public void suspendObsidianGlaive(ItemStack item) {
+        if (!ItemIds.OBSIDIAN_GLAIVE.equals(getItemId(item))) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta.getPersistentDataContainer().has(glaiveSuspendedKey, PersistentDataType.BYTE)) {
+            return;
+        }
+        boolean wasThrust = getObsidianGlaiveStage(item) == 2;
+        meta.getPersistentDataContainer().set(glaiveStageKey, PersistentDataType.INTEGER, 0);
+        meta.getPersistentDataContainer().set(glaiveSuspendedKey, PersistentDataType.BYTE, (byte) 1);
         replaceGlaiveAttribute(meta, Attribute.ENTITY_INTERACTION_RANGE, "attack_range", 0.0D);
         item.setItemMeta(meta);
+        if (wasThrust) {
+            applyGlaiveAnimation(item, false);
+        }
+        AttackRangeCompat.reset(item);
+    }
+
+    private void applyGlaiveAnimation(ItemStack item, boolean stab) {
         if (!AttackAnimationCompat.apply(item, stab) && animationWarningLogged.compareAndSet(false, true)) {
             plugin.getLogger().warning("This server has no supported attack animation API. "
                     + "Obsidian Glaive retains its combat behavior but uses the default client animation.");
         }
+    }
+
+    private void applyGlaiveCombatState(ItemStack item, boolean stab) {
+        applyGlaiveAnimation(item, stab);
         boolean rangeApplied = AttackRangeCompat.apply(item,
                 stab ? ObsidianGlaiveDefinition.STAB_MIN_RANGE : 0.0D,
                 stab ? ObsidianGlaiveDefinition.STAB_RANGE : ObsidianGlaiveDefinition.WHACK_RANGE,
                 stab ? ObsidianGlaiveDefinition.STAB_MIN_RANGE : 0.0D,
                 stab ? ObsidianGlaiveDefinition.STAB_CREATIVE_RANGE : ObsidianGlaiveDefinition.WHACK_RANGE,
                 stab ? 0.125D : 0.3D);
-        if (!rangeApplied) {
-            meta = item.getItemMeta();
-            replaceGlaiveAttribute(meta, Attribute.ENTITY_INTERACTION_RANGE, "attack_range",
-                    (stab ? ObsidianGlaiveDefinition.STAB_RANGE : ObsidianGlaiveDefinition.WHACK_RANGE) - 3.0D);
+        ItemMeta meta = item.getItemMeta();
+        double fallbackRange = rangeApplied ? 0.0D
+                : (stab ? ObsidianGlaiveDefinition.STAB_RANGE : ObsidianGlaiveDefinition.WHACK_RANGE) - 3.0D;
+        if (replaceGlaiveAttribute(meta, Attribute.ENTITY_INTERACTION_RANGE, "attack_range", fallbackRange)) {
             item.setItemMeta(meta);
+        }
+        if (!rangeApplied) {
             if (glaiveRangeWarningLogged.compareAndSet(false, true)) {
                 plugin.getLogger().warning("This server has no supported attack range component API. "
                         + "Obsidian Glaive uses an interaction-range modifier with server-side distance validation.");
@@ -201,19 +249,23 @@ public final class ItemFactory {
         }
     }
 
-    private void replaceGlaiveAttribute(ItemMeta meta, Attribute attribute, String suffix, double amount) {
+    private boolean replaceGlaiveAttribute(ItemMeta meta, Attribute attribute, String suffix, double amount) {
         NamespacedKey key = new NamespacedKey("pepeforge", ItemIds.OBSIDIAN_GLAIVE + "_" + suffix);
         var modifiers = meta.getAttributeModifiers(attribute);
+        boolean changed = false;
         if (modifiers != null) {
             for (AttributeModifier modifier : new ArrayList<>(modifiers)) {
                 if (key.equals(modifier.getKey())) {
                     meta.removeAttributeModifier(attribute, modifier);
+                    changed = true;
                 }
             }
         }
         if (amount != 0.0D) {
             ItemMetaCompat.addMainHandAttribute(meta, attribute, ItemIds.OBSIDIAN_GLAIVE + "_" + suffix, amount);
+            changed = true;
         }
+        return changed;
     }
 
     public @NonNull ItemStack createRapier(RapierTier tier) {

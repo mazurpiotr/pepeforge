@@ -11,6 +11,25 @@ public final class SpigotAttackRangeAdapter implements AttackRangeAdapter {
     private final Access access = findAccess();
 
     @Override
+    public boolean reset(ItemStack item) {
+        if (access == null) {
+            return false;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return false;
+        }
+        try {
+            access.setRange().invoke(meta, (Object) null);
+            return item.setItemMeta(meta);
+        } catch (InvocationTargetException exception) {
+            throw new IllegalStateException("Could not reset the Spigot attack range", exception.getCause());
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException("Could not access the Spigot attack range API", exception);
+        }
+    }
+
+    @Override
     public boolean apply(ItemStack item, double minReach, double maxReach,
                          double minCreativeReach, double maxCreativeReach, double hitboxMargin) {
         if (access == null) {

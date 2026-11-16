@@ -99,7 +99,7 @@ items:
       - "&eAtak: &bPchnięcie / Cięcie"
       - "&3Lewy przycisk atakuje w wybranym trybie."
       - "&3Skradanie + prawy przycisk zmienia tryb."
-      - "&7Jednoręczny: tarcza działa w drugiej ręce."
+      - "&7Tarcza działa w drugiej ręce."
       - "Pospolity"
       - "&6---------------"
     mode_lore:
@@ -112,7 +112,7 @@ items:
       - "&eAtak: &bPchnięcie / Cięcie"
       - "&3Lewy przycisk atakuje w wybranym trybie."
       - "&3Skradanie + prawy przycisk zmienia tryb."
-      - "&7Jednoręczny: tarcza działa w drugiej ręce."
+      - "&7Tarcza działa w drugiej ręce."
       - "Rzadki"
       - "&6---------------"
     mode_lore:
@@ -125,7 +125,7 @@ items:
       - "&eAtak: &bPchnięcie / Cięcie"
       - "&3Lewy przycisk atakuje w wybranym trybie."
       - "&3Skradanie + prawy przycisk zmienia tryb."
-      - "&7Jednoręczny: tarcza działa w drugiej ręce."
+      - "&7Tarcza działa w drugiej ręce."
       - "Epicki"
       - "&6---------------"
     mode_lore:
@@ -339,7 +339,7 @@ items:
     fallback_name: "Obsydianowa Glewia"
     lore:
       - "&eKombo: &bCięcie > Cięcie > Pchnięcie"
-      - "&3Cięcie sięga 4 bloków i może trafić pobliskie cele."
+      - "&3Cięcie sięga 4 bloków. &7Broń dwuręczna: wymaga pustej drugiej ręki."
       - "&3Poniżej 1,5 bloku: 30% obrażeń i dodatkowe odepchnięcie."
       - "&3Pchnięcie przeszywa cele w linii; pancerz nadal działa."
       - "&3Zasięg 0–4,5 bloku (Przetrwanie) / 0–6,5 (Kreatywny); trafienia unoszą i tworzą cząsteczki wiatru."

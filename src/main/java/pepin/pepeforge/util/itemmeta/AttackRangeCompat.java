@@ -12,6 +12,13 @@ public final class AttackRangeCompat {
     private AttackRangeCompat() {
     }
 
+    /**
+     * Restores the material's native attack range, returning false when the platform has no supported API.
+     */
+    public static boolean reset(ItemStack item) {
+        return ADAPTER.reset(Objects.requireNonNull(item, "item"));
+    }
+
     public static boolean apply(ItemStack item, double minReach, double maxReach,
                                 double minCreativeReach, double maxCreativeReach) {
         return apply(item, minReach, maxReach, minCreativeReach, maxCreativeReach, 0.3);

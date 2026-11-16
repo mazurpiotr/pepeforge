@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.damage.DamageSource;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -15,6 +16,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -33,6 +35,8 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
 
     protected final ItemFactory factory;
     protected final NativeGlaiveCombat nativeCombat;
+    protected final NativeGlaiveKnockback nativeKnockback;
+    private final JavaPlugin plugin;
     protected volatile boolean running = true;
     private final Map<UUID, Movement> movements = new ConcurrentHashMap<>();
 
@@ -44,10 +48,22 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
             NativeGlaiveCombat nativeCombat, boolean bukkitChargeTiming) {
         this.factory = factory;
         this.nativeCombat = nativeCombat;
+        this.plugin = plugin;
+        this.nativeKnockback = bukkitChargeTiming ? null : NativeGlaiveKnockback.discover(plugin);
         if (bukkitChargeTiming) {
             plugin.getLogger().warning("Obsidian Glaive on Bukkit-only servers reads attack charge during damage "
                     + "dispatch; verify cooldown timing on the installed Spigot build.");
         }
+    }
+
+    @Override
+    public boolean knockback(Player attacker, LivingEntity target, Vector direction, double strength,
+            KnockbackCause cause, DamageSource damageSource, double finalDamage) {
+        return nativeKnockback != null
+                ? nativeKnockback.apply(() -> running, attacker, target, direction, strength, cause,
+                        damageSource, finalDamage)
+                : BukkitGlaiveKnockback.apply(plugin, () -> running, attacker, target, direction, strength,
+                        cause, finalDamage);
     }
 
     @Override

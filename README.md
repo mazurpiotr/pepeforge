@@ -86,6 +86,8 @@ In `/pepeforge config`, setting changes refresh the current menu and are saved i
 
 Use `/pepeforge config` for the supported in-game item and recipe settings. Custom crafting recipes and smithing upgrades may be controlled separately where applicable.
 
+Disabling an item also disables its recipes. The recipe switch displays this effective state; an enabled item can still have its recipes disabled separately.
+
 Rapiers expose their per-tier damage, shared attack speed and optional frontal bonus under `mechanics.rapier` and in `/pepeforge config`. Each tier has independent item and recipe switches; `items.netherite_rapier.recipe_enabled` controls the smithing upgrade. See [ITEMS.md](ITEMS.md#rapier) for controls and recipes.
 
 Ice Rapier has its own configuration page and `mechanics.ice_rapier` settings for damage endpoints, maximum durability and the native freeze meter. Its reset leaves shared rapier settings unchanged. Run `/pepeforge reload` after editing these values; existing blades keep their wear fraction when maximum durability changes.

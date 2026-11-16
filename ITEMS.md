@@ -111,7 +111,7 @@ Netherite upgrade uses Smithing Table with Diamond Greatsword + Netherite Ingot.
 
 ## Rapier
 
-Fast, one-handed swords combining precise thrusts with sweeping cuts.
+Fast swords combining precise thrusts with sweeping cuts.
 
 | Tier | Default Attack Damage (HP) |
 |------|----------------------------|
@@ -334,7 +334,7 @@ A blade of hardened magma that burns both its targets and careless wielders.
 
 ## Obsidian Glaive
 
-A one-handed obsidian polearm combining sweeping strikes with a piercing thrust.
+A two-handed obsidian polearm combining sweeping strikes with a piercing thrust.
 
 | Stat | Value |
 |------|-------|
@@ -343,8 +343,9 @@ A one-handed obsidian polearm combining sweeping strikes with a piercing thrust.
 | Feature | Details |
 |---------|---------|
 | Combo | Cut → Cut → Thrust. Resets after 8 seconds without a successful hit or when unequipped. |
-| Cut | Sweeps nearby targets within a 4-block range. Targets closer than the 1.5-block close range take 30% damage with extra knockback. |
+| Cut | Sweeps nearby targets within a 4-block range. Targets closer than the 1.5-block close range take 30% damage with extra knockback. Cut knockback respects knockback resistance. |
 | Thrust | Pierces enemies in a line up to 4.5 blocks (6.5 in Creative), with no minimum range. Thrust and lift can be disabled independently in the configuration. |
+| Restriction | Requires an empty off-hand for custom mechanics and extended reach. Occupying the off-hand resets the combo. |
 
 **Crafting** (Shaped Recipe):
 

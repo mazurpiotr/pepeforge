@@ -99,7 +99,7 @@ items:
       - "&eAttack: &bThrust / Cut"
       - "&3Left-click attacks in the selected mode."
       - "&3Sneak + right-click switches mode."
-      - "&7One-Handed: use a shield in the off-hand."
+      - "&7Use a shield in the off-hand."
       - "Common"
       - "&6---------------"
     mode_lore:
@@ -112,7 +112,7 @@ items:
       - "&eAttack: &bThrust / Cut"
       - "&3Left-click attacks in the selected mode."
       - "&3Sneak + right-click switches mode."
-      - "&7One-Handed: use a shield in the off-hand."
+      - "&7Use a shield in the off-hand."
       - "Rare"
       - "&6---------------"
     mode_lore:
@@ -125,7 +125,7 @@ items:
       - "&eAttack: &bThrust / Cut"
       - "&3Left-click attacks in the selected mode."
       - "&3Sneak + right-click switches mode."
-      - "&7One-Handed: use a shield in the off-hand."
+      - "&7Use a shield in the off-hand."
       - "Epic"
       - "&6---------------"
     mode_lore:
@@ -339,7 +339,7 @@ items:
     fallback_name: "Obsidian Glaive"
     lore:
       - "&eCombo: &bCut > Cut > Thrust"
-      - "&3Cut reaches 4 blocks and can sweep nearby targets."
+      - "&3Cut reaches 4 blocks. &7Two-Handed: requires an empty off-hand."
       - "&3Below 1.5 blocks: 30% damage and extra knockback."
       - "&3Thrust pierces targets along your aim line; armor applies."
       - "&3Thrust 0-4.5 Survival / 0-6.5 Creative; lift and wind on accepted hits."

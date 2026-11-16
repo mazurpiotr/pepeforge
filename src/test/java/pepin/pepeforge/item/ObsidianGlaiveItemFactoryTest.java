@@ -13,6 +13,7 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -111,10 +112,167 @@ class ObsidianGlaiveItemFactoryTest {
         assertEquals(1, factory.getObsidianGlaiveStage(item));
         factory.prepareObsidianGlaive(item, 2);
         assertEquals(2, factory.getObsidianGlaiveStage(item.clone()));
-        animation.verify(() -> AttackAnimationCompat.apply(item, false), times(2));
+        animation.verify(() -> AttackAnimationCompat.apply(item, false));
         animation.verify(() -> AttackAnimationCompat.apply(item, true));
-        range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3), times(2));
+        range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3));
         range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.5, 0.0, 6.5, 0.125));
+    }
+
+    @Test
+    void preparingCurrentStageDoesNotWriteItemMetadataOrCombatComponents() {
+        ItemStack item = spy(factory.createObsidianGlaive());
+        animation.clearInvocations();
+        range.clearInvocations();
+        try (MockedStatic<ItemMetaCompat> metadata = mockStatic(ItemMetaCompat.class, CALLS_REAL_METHODS)) {
+            factory.prepareObsidianGlaive(item, 0);
+            factory.prepareObsidianGlaive(item, 0);
+
+            verify(item, never()).setItemMeta(any(ItemMeta.class));
+            verify(item, never()).clone();
+            metadata.verifyNoInteractions();
+            animation.verifyNoInteractions();
+            range.verifyNoInteractions();
+        }
+    }
+
+    @Test
+    void advancingBetweenCutsWritesOnlyTheComboStage() {
+        ItemStack item = spy(factory.createObsidianGlaive());
+        ItemMeta expected = item.getItemMeta();
+        expected.getPersistentDataContainer().set(new NamespacedKey("pepeforge", "obsidian_glaive_stage"),
+                PersistentDataType.INTEGER, 1);
+        animation.clearInvocations();
+        range.clearInvocations();
+        try (MockedStatic<ItemMetaCompat> metadata = mockStatic(ItemMetaCompat.class, CALLS_REAL_METHODS)) {
+            factory.prepareObsidianGlaive(item, 1);
+
+            assertEquals(expected, item.getItemMeta());
+            verify(item).setItemMeta(any(ItemMeta.class));
+            verify(item, never()).clone();
+            metadata.verifyNoInteractions();
+            animation.verifyNoInteractions();
+            range.verifyNoInteractions();
+        }
+    }
+
+    @Test
+    void combatTransitionsDoNotRewriteConstantAttributesModelOrRevision() {
+        ItemStack item = spy(factory.createObsidianGlaive());
+        ItemMeta expected = item.getItemMeta();
+        animation.clearInvocations();
+        range.clearInvocations();
+        try (MockedStatic<ItemMetaCompat> metadata = mockStatic(ItemMetaCompat.class, CALLS_REAL_METHODS)) {
+            for (int stage : new int[]{0, 1, 1, 2, 2, 0, 0}) {
+                factory.prepareObsidianGlaive(item, stage);
+            }
+
+            assertEquals(expected, item.getItemMeta());
+            verify(item, times(3)).setItemMeta(any(ItemMeta.class));
+            verify(item, never()).clone();
+            metadata.verifyNoInteractions();
+            animation.verify(() -> AttackAnimationCompat.apply(item, true));
+            animation.verify(() -> AttackAnimationCompat.apply(item, false));
+            animation.verifyNoMoreInteractions();
+            range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.5, 0.0, 6.5, 0.125));
+            range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3));
+            range.verifyNoMoreInteractions();
+        }
+    }
+
+    @Test
+    void startingCurrentEquipmentSessionOnlyRenewsTheToken() {
+        ItemStack item = spy(factory.createObsidianGlaive());
+        ItemMeta expected = item.getItemMeta();
+        String previousIdentity = factory.getObsidianGlaiveIdentity(item);
+        animation.clearInvocations();
+        range.clearInvocations();
+        try (MockedStatic<ItemMetaCompat> metadata = mockStatic(ItemMetaCompat.class, CALLS_REAL_METHODS)) {
+            factory.beginObsidianGlaiveCombo(item);
+
+            String identity = factory.getObsidianGlaiveIdentity(item);
+            assertNotEquals(previousIdentity, identity);
+            expected.getPersistentDataContainer().set(new NamespacedKey("pepeforge", "obsidian_glaive_identity"),
+                    PersistentDataType.STRING, identity);
+            assertEquals(expected, item.getItemMeta());
+            verify(item).setItemMeta(any(ItemMeta.class));
+            verify(item, never()).clone();
+            metadata.verifyNoInteractions();
+            animation.verifyNoInteractions();
+            range.verifyNoInteractions();
+        }
+    }
+
+    @Test
+    void comboPreparationPreservesWearAppliedSinceThePreviousStage() {
+        ItemStack item = factory.createObsidianGlaive();
+        int damage = 0;
+        for (int stage : new int[]{1, 2, 0, 1, 2, 0}) {
+            ItemMeta meta = item.getItemMeta();
+            ((Damageable) meta).setDamage(++damage);
+            item.setItemMeta(meta);
+
+            factory.prepareObsidianGlaive(item, stage);
+
+            assertEquals(damage, ((Damageable) item.getItemMeta()).getDamage());
+        }
+        assertFalse(((Damageable) item.getItemMeta()).hasMaxDamage());
+    }
+
+    @Test
+    void twoHandedSuspensionRestoresDefaultReachOnceAndResumesTheFirstCut() {
+        ItemStack item = spy(factory.createObsidianGlaive());
+        factory.prepareObsidianGlaive(item, 2);
+        String identity = factory.getObsidianGlaiveIdentity(item);
+        ItemMeta original = item.getItemMeta();
+        animation.clearInvocations();
+        range.clearInvocations();
+        clearInvocations(item);
+        try (MockedStatic<ItemMetaCompat> metadata = mockStatic(ItemMetaCompat.class, CALLS_REAL_METHODS)) {
+            factory.suspendObsidianGlaive(item);
+            factory.suspendObsidianGlaive(item);
+
+            assertEquals(0, factory.getObsidianGlaiveStage(item));
+            assertEquals(identity, factory.getObsidianGlaiveIdentity(item));
+            assertTrue(factory.hasCurrentGlaiveRevision(item));
+            verify(item).setItemMeta(any(ItemMeta.class));
+            range.verify(() -> AttackRangeCompat.reset(item));
+            animation.verify(() -> AttackAnimationCompat.apply(item, false));
+            range.clearInvocations();
+            animation.clearInvocations();
+
+            factory.prepareObsidianGlaive(item, 0);
+
+            ItemMeta expected = original.clone();
+            expected.getPersistentDataContainer().set(new NamespacedKey("pepeforge", "obsidian_glaive_stage"),
+                    PersistentDataType.INTEGER, 0);
+            assertEquals(expected, item.getItemMeta());
+            range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3));
+            animation.verify(() -> AttackAnimationCompat.apply(item, false));
+            metadata.verifyNoInteractions();
+            verify(item, never()).clone();
+        }
+    }
+
+    @Test
+    void suspensionRemovesOnlyTheOwnedFallbackRangeModifierAndPreservesWear() {
+        range.when(() -> AttackRangeCompat.apply(any(ItemStack.class), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), anyDouble())).thenReturn(false);
+        ItemStack item = factory.createObsidianGlaive();
+        ItemMeta meta = item.getItemMeta();
+        ((Damageable) meta).setDamage(17);
+        meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE, new AttributeModifier(
+                new NamespacedKey("other", "reach"), 0.5,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        item.setItemMeta(meta);
+        assertEquals(1.5D, modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
+
+        factory.suspendObsidianGlaive(item);
+
+        assertEquals(0.5D, modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
+        assertEquals(17, ((Damageable) item.getItemMeta()).getDamage());
+        factory.beginObsidianGlaiveCombo(item);
+        assertEquals(1.5D, modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
+        assertEquals(17, ((Damageable) item.getItemMeta()).getDamage());
     }
 
     @Test
@@ -193,7 +351,7 @@ class ObsidianGlaiveItemFactoryTest {
 
         assertEquals(0, factory.getObsidianGlaiveStage(item));
         animation.verify(() -> AttackAnimationCompat.apply(item, true), never());
-        range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3), times(2));
+        range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3));
         config.set("items.obsidian_glaive.enabled", false);
         assertFalse(factory.isObsidianGlaive(item));
         assertFalse(factory.isRecipeEnabled("obsidian_glaive"));

@@ -5,6 +5,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
 import pepin.pepeforge.item.ItemFactory;
 
 public interface GlaiveCombatAdapter extends Listener {
@@ -13,6 +14,16 @@ public interface GlaiveCombatAdapter extends Listener {
     void clear(Player player);
 
     void stop();
+
+    default boolean knockback(Player attacker, LivingEntity target, Vector direction, double strength,
+            KnockbackCause cause, DamageSource damageSource, double finalDamage) {
+        return false;
+    }
+
+    enum KnockbackCause {
+        ENTITY_ATTACK,
+        SWEEP_ATTACK
+    }
 
     interface Attack {
         boolean sweepAllowed();

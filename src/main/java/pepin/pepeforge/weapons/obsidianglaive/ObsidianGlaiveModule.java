@@ -31,7 +31,7 @@ public final class ObsidianGlaiveModule implements ItemModule {
         recipes.registerAll();
         combat = GlaiveCombatAdapter.create(plugin, factory);
         plugin.getServer().getPluginManager().registerEvents(combat, plugin);
-        listener = new ObsidianGlaiveListener(plugin, factory,
+        listener = new ObsidianGlaiveListener(plugin, factory, plugin.getPluginLang(),
                 ObsidianGlaiveSettings.fromConfig(plugin.getConfig()), combat);
         listener.start();
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
@@ -62,9 +62,7 @@ public final class ObsidianGlaiveModule implements ItemModule {
         PlayerInventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack item = inventory.getItem(slot);
-            if (factory.refreshObsidianGlaive(item)) {
-                inventory.setItem(slot, item);
-            }
+            factory.refreshObsidianGlaive(item);
         }
         listener.refreshEquipment(player, false);
         recipes.discoverFor(player);

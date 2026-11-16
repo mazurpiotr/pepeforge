@@ -8,6 +8,12 @@ import pepin.pepeforge.util.itemmeta.AttackRangeAdapter;
 public final class PaperAttackRangeAdapter implements AttackRangeAdapter {
 
     @Override
+    public boolean reset(ItemStack item) {
+        item.resetData(DataComponentTypes.ATTACK_RANGE);
+        return true;
+    }
+
+    @Override
     public boolean apply(ItemStack item, double minReach, double maxReach,
                          double minCreativeReach, double maxCreativeReach, double hitboxMargin) {
         AttackRange existing = item.getData(DataComponentTypes.ATTACK_RANGE);
