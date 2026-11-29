@@ -10,6 +10,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChargeManagerTest {
 
@@ -44,10 +45,12 @@ class ChargeManagerTest {
         Player player = MockBukkit.getMock().addPlayer();
         ChargeManager manager = new ChargeManager(new NamespacedKey(plugin, "test_reset"));
 
-        manager.addCharge(player, 5, 10);
+        manager.addChargeOncePerTick(player, 5, 10);
         manager.reset(player);
 
         assertEquals(0, manager.getCharges(player));
-        assertEquals(0, manager.decay(player, 100, 1, 1));
+        ChargeManager.ChargeResult result = manager.addChargeOncePerTick(player, 5, 10);
+        assertEquals(1, result.charges());
+        assertTrue(result.added());
     }
 }
