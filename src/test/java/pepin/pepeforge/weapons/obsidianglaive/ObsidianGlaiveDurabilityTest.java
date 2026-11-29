@@ -31,6 +31,10 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.MockedStatic;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemFactoryTestSupport;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRuntime;
+import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
 import pepin.pepeforge.util.itemmeta.AttackRangeCompat;
@@ -63,7 +67,7 @@ class ObsidianGlaiveDurabilityTest {
                 f.hitAndWear();
                 assertSame(original, f.held());
                 assertEquals(hit, f.wear());
-                assertEquals(hit % 3, f.factory.getObsidianGlaiveStage(f.held()));
+                assertEquals(hit % 3, f.state.getStage(f.held()));
                 assertSame(offHand, f.slots.get(40));
             }
             verify(f.inventory, never()).setItemInMainHand(any());
@@ -80,8 +84,8 @@ class ObsidianGlaiveDurabilityTest {
                 f.hitAndWear();
                 assertSame(captured, f.held());
                 assertEquals(1, f.wear());
-                assertEquals(1, f.factory.getObsidianGlaiveStage(f.held()));
-                assertTrue(f.factory.hasCurrentGlaiveRevision(f.held()));
+                assertEquals(1, f.state.getStage(f.held()));
+                assertTrue(f.state.hasCurrentRevision(f.held()));
                 verify(f.inventory, never()).setItemInMainHand(any());
                 verify(f.inventory, never()).setItem(anyInt(), any());
             }
@@ -98,7 +102,7 @@ class ObsidianGlaiveDurabilityTest {
             f.hitAndWear();
             assertSame(captured, f.held());
             assertEquals(3, f.wear());
-            assertEquals(1, f.factory.getObsidianGlaiveStage(f.held()));
+            assertEquals(1, f.state.getStage(f.held()));
             verify(f.inventory, never()).setItemInMainHand(any());
             verify(f.inventory, never()).setItem(anyInt(), any());
         }
@@ -139,7 +143,7 @@ class ObsidianGlaiveDurabilityTest {
             assertSame(captured, f.held());
             assertSame(shield, f.slots.get(40));
             assertEquals(1, f.wear());
-            assertEquals(0, f.factory.getObsidianGlaiveStage(f.held()));
+            assertEquals(0, f.state.getStage(f.held()));
             verify(f.inventory, never()).setItemInMainHand(any());
             verify(f.inventory, never()).setItem(anyInt(), any());
         }
@@ -158,6 +162,7 @@ class ObsidianGlaiveDurabilityTest {
         private final MockedStatic<AttackRangeCompat> range = mockStatic(AttackRangeCompat.class);
         private final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
         private final ItemFactory factory;
+        private final ObsidianGlaiveItemState state;
         private final ObsidianGlaiveListener listener;
 
         private Fixture(boolean outdated) {
@@ -176,10 +181,17 @@ class ObsidianGlaiveDurabilityTest {
             animation.when(() -> AttackAnimationCompat.apply(any(), anyBoolean())).thenReturn(true);
             range.when(() -> AttackRangeCompat.apply(any(), anyDouble(), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(true);
-            ItemFactory originalFactory = new ItemFactory(plugin, lang, null);
-            slots.put(0, originalFactory.createObsidianGlaive());
+            ObsidianGlaiveSettings settings = ObsidianGlaiveSettings.fromConfig(config);
+            ObsidianGlaiveItemState originalState = new ObsidianGlaiveItemState(plugin, settings);
+            ItemRuntime originalRuntime = ItemFactoryTestSupport.createRuntime(plugin, lang, null,
+                    new ItemTextRenderer(plugin, lang), originalState);
+            ItemFactory originalFactory = originalRuntime.factory();
+            slots.put(0, originalFactory.create(ItemIds.OBSIDIAN_GLAIVE));
             slots.put(40, new ItemStack(Material.AIR));
-            factory = outdated ? new ItemFactory(plugin, lang, null) : originalFactory;
+            state = outdated ? new ObsidianGlaiveItemState(plugin, settings) : originalState;
+            ItemRuntime runtime = outdated ? ItemFactoryTestSupport.createRuntime(plugin, lang, null,
+                    new ItemTextRenderer(plugin, lang), state) : originalRuntime;
+            factory = runtime.factory();
 
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.getInventory()).thenReturn(inventory);
@@ -214,7 +226,8 @@ class ObsidianGlaiveDurabilityTest {
                     });
             GlaiveCombatAdapter combat = mock(GlaiveCombatAdapter.class);
             when(combat.capture(player, target)).thenReturn(mock(GlaiveCombatAdapter.Attack.class));
-            listener = new ObsidianGlaiveListener(plugin, factory, lang, ObsidianGlaiveSettings.fromConfig(config), combat);
+            listener = new ObsidianGlaiveListener(plugin, runtime.identification(), runtime.availability(),
+                    lang, settings, combat, state);
             listener.start();
         }
 

@@ -20,7 +20,9 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.NonNull;
 
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.tools.chisel.ChiselDefinition;
 
 import java.util.EnumMap;
 
@@ -73,10 +75,12 @@ public final class ChiselListener implements Listener {
         );
     }
 
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
 
-    public ChiselListener(ItemFactory itemFactory) {
-        this.itemFactory = itemFactory;
+    public ChiselListener(ItemIdentificationService identification, ItemAvailabilityService availability) {
+        this.identification = identification;
+        this.availability = availability;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -87,7 +91,8 @@ public final class ChiselListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack tool = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isChisel(tool)) {
+        if (!availability.isEnabled(ChiselDefinition.ITEM_ID)
+                || !identification.matches(tool, ChiselDefinition.ITEM_ID)) {
             return;
         }
 

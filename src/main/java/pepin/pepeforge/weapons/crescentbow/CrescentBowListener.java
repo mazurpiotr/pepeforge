@@ -14,15 +14,18 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
 
 public final class CrescentBowListener implements Listener {
 
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
 
-    public CrescentBowListener(ItemFactory itemFactory) {
-        this.itemFactory = itemFactory;
+    public CrescentBowListener(ItemIdentificationService identification, ItemAvailabilityService availability) {
+        this.identification = identification;
+        this.availability = availability;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -32,7 +35,8 @@ public final class CrescentBowListener implements Listener {
         }
 
         ItemStack bow = event.getBow();
-        if (!itemFactory.isCrescentBow(bow)) {
+        if (!availability.isEnabled(CrescentBowDefinition.ITEM_ID)
+                || !identification.matches(bow, CrescentBowDefinition.ITEM_ID)) {
             return;
         }
 

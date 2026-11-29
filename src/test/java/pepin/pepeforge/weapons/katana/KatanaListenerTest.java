@@ -25,7 +25,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockbukkit.mockbukkit.MockBukkit;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -59,21 +60,26 @@ class KatanaListenerTest {
 
     @Test
     void droppingKatanaRestoresTheDroppedStacksNormalVisual() {
-        ItemFactory itemFactory = mock(ItemFactory.class);
+        ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        KatanaVisualUpdater visualUpdater = mock(KatanaVisualUpdater.class);
         KatanaListener listener = new KatanaListener(
                 plugin,
-                itemFactory,
+                identification,
+                availability,
+                visualUpdater,
                 mock(PluginLang.class),
                 mock(CooldownManager.class));
         Player player = MockBukkit.getMock().addPlayer();
         Item droppedEntity = mock(Item.class);
         ItemStack droppedStack = new ItemStack(Material.DIAMOND_SWORD);
         when(droppedEntity.getItemStack()).thenReturn(droppedStack);
-        when(itemFactory.isKatana(droppedStack)).thenReturn(true);
+        when(identification.matches(droppedStack, KatanaDefinition.ITEM_ID)).thenReturn(true);
+        when(availability.isEnabled(KatanaDefinition.ITEM_ID)).thenReturn(true);
 
         listener.onDrop(new PlayerDropItemEvent(player, droppedEntity));
 
-        verify(itemFactory).setKatanaVisual(droppedStack, KatanaDefinition.VisualState.NORMAL);
+        verify(visualUpdater).setVisual(droppedStack, KatanaDefinition.VisualState.NORMAL);
         verify(droppedEntity).setItemStack(droppedStack);
     }
     @Test
@@ -141,7 +147,7 @@ class KatanaListenerTest {
             when(fixture.inventory.getHeldItemSlot()).thenReturn(1);
             when(fixture.inventory.getItemInMainHand()).thenReturn(new ItemStack(Material.AIR));
             fixture.listener.refreshEquipment(fixture.player, true);
-            verify(fixture.factory).setKatanaVisual(fixture.katana, KatanaDefinition.VisualState.NORMAL);
+            verify(fixture.factory).setVisual(fixture.katana, KatanaDefinition.VisualState.NORMAL);
             verify(fixture.timers.getFirst().task).cancel();
         }
     }
@@ -240,7 +246,7 @@ class KatanaListenerTest {
             when(death.getEntity()).thenReturn(fixture.player);
             when(death.getDrops()).thenReturn(List.of(drop));
             fixture.listener.onDeath(death);
-            verify(fixture.factory, atLeastOnce()).setKatanaVisual(drop, KatanaDefinition.VisualState.NORMAL);
+            verify(fixture.factory, atLeastOnce()).setVisual(drop, KatanaDefinition.VisualState.NORMAL);
             assertFalse(drop.getItemMeta().getPersistentDataContainer()
                     .has(new NamespacedKey(plugin, "katana_parry_session"), PersistentDataType.STRING));
         }
@@ -262,7 +268,7 @@ class KatanaListenerTest {
             fixture.listener.onRightClick(fixture.click());
             clearInvocations(fixture.factory);
             cleanup.getFirst().run();
-            verify(fixture.factory, never()).setKatanaVisual(any(), eq(KatanaDefinition.VisualState.NORMAL));
+            verify(fixture.factory, never()).setVisual(any(), eq(KatanaDefinition.VisualState.NORMAL));
         }
     }
 
@@ -307,7 +313,7 @@ class KatanaListenerTest {
 
             assertEquals(initialUntil + KatanaDefinition.PARRY_EXTENSION_TICKS * 50L,
                     fixture.sessionLong("until"));
-            verify(fixture.factory).setKatanaVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_B);
+            verify(fixture.factory).setVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_B);
             verifyNoInteractions(fixture.cooldowns);
         }
     }
@@ -326,9 +332,9 @@ class KatanaListenerTest {
             assertEquals((KatanaDefinition.PARRY_DURATION_TICKS + KatanaDefinition.PARRY_EXTENSION_TICKS) * 50L,
                     fixture.sessionLong("until") - activationTime);
             verify(fixture.factory, times(1))
-                    .setKatanaVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_B);
+                    .setVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_B);
             verify(fixture.factory, times(1))
-                    .setKatanaVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_A);
+                    .setVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_A);
         }
     }
 
@@ -347,9 +353,9 @@ class KatanaListenerTest {
             assertEquals(KatanaDefinition.PARRY_MAX_DURATION_TICKS * 50L,
                     fixture.sessionLong("until") - activationTime);
             verify(fixture.factory, times(5))
-                    .setKatanaVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_B);
+                    .setVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_B);
             verify(fixture.factory, times(5))
-                    .setKatanaVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_A);
+                    .setVisual(fixture.katana, KatanaDefinition.VisualState.PARRY_A);
         }
     }
 
@@ -361,7 +367,9 @@ class KatanaListenerTest {
         private final PlayerInventory inventory = mock(PlayerInventory.class);
         private final World world = mock(World.class);
         private final ItemStack katana = new ItemStack(Material.DIAMOND_SWORD);
-        private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        private final KatanaVisualUpdater factory = mock(KatanaVisualUpdater.class);
         private final CooldownManager cooldowns = mock(CooldownManager.class);
         private final List<Timer> timers = new ArrayList<>();
         private final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
@@ -380,8 +388,9 @@ class KatanaListenerTest {
             when(player.getLocation()).thenReturn(new Location(world, 0, 0, 0));
             when(player.getEyeLocation()).thenAnswer(ignored -> new Location(world, 0, 1.6, 0));
             when(inventory.getItemInMainHand()).thenReturn(katana);
-            when(factory.isKatana(katana)).thenReturn(true);
-            doNothing().when(factory).setKatanaVisual(eq(katana), any(KatanaDefinition.VisualState.class));
+            when(identification.matches(katana, KatanaDefinition.ITEM_ID)).thenReturn(true);
+            when(availability.isEnabled(KatanaDefinition.ITEM_ID)).thenReturn(true);
+            doNothing().when(factory).setVisual(eq(katana), any(KatanaDefinition.VisualState.class));
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(org.bukkit.entity.Entity.class)))
                     .thenReturn(true);
             scheduler.when(() -> SchedulerCompat.runTimerForEntity(eq(player), eq(plugin), any(Runnable.class),
@@ -391,7 +400,7 @@ class KatanaListenerTest {
                         invocation.getArgument(5)));
                 return task;
             });
-            listener = new KatanaListener(plugin, factory, lang, cooldowns);
+            listener = new KatanaListener(plugin, identification, availability, factory, lang, cooldowns);
             listener.start();
         }
 

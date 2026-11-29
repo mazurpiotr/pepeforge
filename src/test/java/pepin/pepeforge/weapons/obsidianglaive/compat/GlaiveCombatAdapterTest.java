@@ -23,7 +23,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.MockedStatic;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,7 +46,8 @@ class GlaiveCombatAdapterTest {
     @Test
     void paperSnapshotSurvivesCooldownResetAndCanOnlyBeConsumedForItsOriginalHit() {
         try (Fixture f = new Fixture()) {
-            PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(f.plugin, f.factory, null);
+            PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             adapter.onPreAttack(f.preAttack());
             when(f.player.getAttackCooldown()).thenReturn(0.0F);
             GlaiveCombatAdapter.Attack captured = adapter.capture(f.player, f.target);
@@ -67,7 +70,8 @@ class GlaiveCombatAdapterTest {
     @Test
     void cancelledPreAttacksAndClearedOrStoppedProvidersCannotAuthorizeSweeps() {
         try (Fixture f = new Fixture()) {
-            PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(f.plugin, f.factory, null);
+            PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             PrePlayerAttackEntityEvent cancelled = f.preAttack();
             when(cancelled.isCancelled()).thenReturn(true);
             adapter.onPreAttack(cancelled);
@@ -84,7 +88,8 @@ class GlaiveCombatAdapterTest {
     @Test
     void fallbackSweepRequiresStrictChargeGroundedNonSprintAndSlowMovement() {
         try (Fixture f = new Fixture()) {
-            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(f.plugin, f.factory, null);
+            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             when(f.player.getAttackCooldown()).thenReturn(0.9F);
             assertFalse(adapter.capture(f.player, f.target).sweepAllowed());
             when(f.player.getAttackCooldown()).thenReturn(1.0F);
@@ -107,7 +112,8 @@ class GlaiveCombatAdapterTest {
     void fallbackDamageUsesSweepRatioAndIndependentTargetEnchantments() {
         try (Fixture f = new Fixture()) {
             f.item.addUnsafeEnchantment(Enchantment.SMITE, 2);
-            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(f.plugin, f.factory, null);
+            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             GlaiveCombatAdapter.Attack attack = adapter.capture(f.player, f.target);
             assertEquals(4.5D, attack.sweepDamage(f.target));
             LivingEntity undead = mock(LivingEntity.class);
@@ -123,7 +129,8 @@ class GlaiveCombatAdapterTest {
     void stabSnapshotRetainsChargeDamageAndWeaponForIndependentTargets() {
         try (Fixture f = new Fixture()) {
             f.item.addUnsafeEnchantment(Enchantment.SMITE, 2);
-            PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(f.plugin, f.factory, null);
+            PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             adapter.onPreAttack(f.preAttack());
             when(f.player.getAttackCooldown()).thenReturn(0.0F);
             f.attribute(Attribute.ATTACK_DAMAGE, 100.0D);
@@ -147,7 +154,8 @@ class GlaiveCombatAdapterTest {
             f.item.addUnsafeEnchantment(Enchantment.SMITE, 2);
             when(f.player.isOnGround()).thenReturn(false);
             when(f.player.getFallDistance()).thenReturn(0.5F);
-            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(f.plugin, f.factory, null);
+            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             GlaiveCombatAdapter.Attack attack = adapter.capture(f.player, f.target);
             LivingEntity undead = mock(LivingEntity.class);
             f.configureTarget(undead);
@@ -167,7 +175,8 @@ class GlaiveCombatAdapterTest {
         try (Fixture f = new Fixture()) {
             f.item.addUnsafeEnchantment(Enchantment.SMITE, 2);
             when(f.player.getAttackCooldown()).thenReturn(0.5F);
-            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(f.plugin, f.factory, null);
+            BukkitGlaiveCombatAdapter adapter = new BukkitGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
             GlaiveCombatAdapter.Attack attack = adapter.capture(f.player, f.target);
             LivingEntity undead = mock(LivingEntity.class);
             f.configureTarget(undead);
@@ -190,7 +199,8 @@ class GlaiveCombatAdapterTest {
 
     private static final class Fixture implements AutoCloseable {
         private final JavaPlugin plugin = mock(JavaPlugin.class);
-        private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService factory = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         private final Player player = mock(Player.class);
         private final LivingEntity target = mock(LivingEntity.class);
         private final World world = mock(World.class);
@@ -202,7 +212,8 @@ class GlaiveCombatAdapterTest {
             PlayerInventory inventory = mock(PlayerInventory.class);
             when(player.getInventory()).thenReturn(inventory);
             when(inventory.getItemInMainHand()).thenReturn(item);
-            when(factory.isObsidianGlaive(item)).thenReturn(true);
+            when(factory.matches(item, ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
+            when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.getTicksLived()).thenReturn(100);
             when(player.isOnline()).thenReturn(true);

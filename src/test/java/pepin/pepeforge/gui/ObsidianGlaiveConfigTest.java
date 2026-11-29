@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.itemconfig.obsidianglaive.ObsidianGlaiveConfigListener;
-import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveSettings;
 
@@ -38,7 +38,7 @@ class ObsidianGlaiveConfigTest {
     @Test
     void itemMenuShowsAvailabilityRecipeAndAllGlaiveControls() {
         PepeForgePlugin plugin = mock(PepeForgePlugin.class);
-        ItemFactory factory = mock(ItemFactory.class);
+        ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         FileConfiguration config = new YamlConfiguration();
         when(plugin.getConfig()).thenReturn(config);
         PluginLang lang = mock(PluginLang.class);
@@ -46,10 +46,10 @@ class ObsidianGlaiveConfigTest {
         when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
         when(lang.text("messages.config.obsidian_glaive.damage.title"))
                 .thenReturn("Damage {damage} HP");
-        when(factory.isItemEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
-        when(factory.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
+        when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
+        when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
 
-        Inventory inventory = ItemConfigMenu.create(ItemIds.OBSIDIAN_GLAIVE, factory, plugin);
+        Inventory inventory = ItemConfigMenu.create(ItemIds.OBSIDIAN_GLAIVE, availability, plugin);
 
         assertNotNull(inventory.getItem(11));
         assertNotNull(inventory.getItem(15));

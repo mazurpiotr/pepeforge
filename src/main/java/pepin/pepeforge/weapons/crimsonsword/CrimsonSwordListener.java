@@ -8,7 +8,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraManager;
 import pepin.pepeforge.util.combat.DamageFlow;
 
@@ -19,14 +20,17 @@ import java.util.UUID;
 
 public final class CrimsonSwordListener implements Listener {
 
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final CrimsonSwordManager manager;
     private final AuraManager auraManager;
     private final Map<UUID, Double> auraDamageProgress = new ConcurrentHashMap<>();
     private final Set<UUID> auraDrainingPlayers = ConcurrentHashMap.newKeySet();
 
-    public CrimsonSwordListener(ItemFactory itemFactory, CrimsonSwordManager manager, AuraManager auraManager) {
-        this.itemFactory = itemFactory;
+    public CrimsonSwordListener(ItemIdentificationService identification, ItemAvailabilityService availability,
+            CrimsonSwordManager manager, AuraManager auraManager) {
+        this.identification = identification;
+        this.availability = availability;
         this.manager = manager;
         this.auraManager = auraManager;
     }
@@ -41,7 +45,7 @@ public final class CrimsonSwordListener implements Listener {
     }
 
     public boolean isHoldingCrimsonSword(Player player) {
-        return itemFactory.isCrimsonSword(player.getInventory().getItemInMainHand());
+        return isCrimsonSword(player.getInventory().getItemInMainHand());
     }
 
     public void setAuraDraining(UUID playerId, boolean draining) {
@@ -65,7 +69,7 @@ public final class CrimsonSwordListener implements Listener {
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrimsonSword(weapon)) {
+        if (!isCrimsonSword(weapon)) {
             return;
         }
 
@@ -90,7 +94,7 @@ public final class CrimsonSwordListener implements Listener {
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrimsonSword(weapon)) {
+        if (!isCrimsonSword(weapon)) {
             return;
         }
 
@@ -121,7 +125,7 @@ public final class CrimsonSwordListener implements Listener {
         }
 
         ItemStack weapon = killer.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrimsonSword(weapon)) {
+        if (!isCrimsonSword(weapon)) {
             return;
         }
 
@@ -169,5 +173,10 @@ public final class CrimsonSwordListener implements Listener {
                 new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(150, 0, 18), 1.25f)
         );
         victim.getWorld().spawnParticle(org.bukkit.Particle.DAMAGE_INDICATOR, location, 8, 0.35D, 0.25D, 0.35D, 0.02D);
+    }
+
+    private boolean isCrimsonSword(ItemStack item) {
+        return availability.isEnabled(CrimsonSwordDefinition.ITEM_ID)
+                && identification.matches(item, CrimsonSwordDefinition.ITEM_ID);
     }
 }

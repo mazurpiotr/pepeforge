@@ -16,28 +16,35 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import java.util.Objects;
 
 public final class IceRapierListener implements Listener {
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final RapierItemUpdater updater;
     private final IceRapierSettings settings;
     private final Tag<EntityType> immuneEntityTypes;
     private final Tag<Material> immuneWearables;
     private volatile boolean running;
 
-    public IceRapierListener(ItemFactory itemFactory, IceRapierSettings settings) {
-        this(itemFactory, settings,
+    public IceRapierListener(ItemIdentificationService identification, ItemAvailabilityService availability,
+            RapierItemUpdater updater, IceRapierSettings settings) {
+        this(identification, availability, updater, settings,
                 Bukkit.getTag(Tag.REGISTRY_ENTITY_TYPES, NamespacedKey.minecraft("freeze_immune_entity_types"), EntityType.class),
                 Bukkit.getTag(Tag.REGISTRY_ITEMS, NamespacedKey.minecraft("freeze_immune_wearables"), Material.class));
     }
 
-    IceRapierListener(ItemFactory itemFactory, IceRapierSettings settings,
+    IceRapierListener(ItemIdentificationService identification, ItemAvailabilityService availability,
+            RapierItemUpdater updater, IceRapierSettings settings,
             Tag<EntityType> immuneEntityTypes, Tag<Material> immuneWearables) {
-        this.itemFactory = Objects.requireNonNull(itemFactory);
+        this.identification = Objects.requireNonNull(identification);
+        this.availability = Objects.requireNonNull(availability);
+        this.updater = Objects.requireNonNull(updater);
         this.settings = Objects.requireNonNull(settings);
         this.immuneEntityTypes = Objects.requireNonNull(immuneEntityTypes, "Freeze-immune entity tag");
         this.immuneWearables = Objects.requireNonNull(immuneWearables, "Freeze-immune wearable tag");
@@ -69,9 +76,10 @@ public final class IceRapierListener implements Listener {
             return;
         }
         ItemStack weapon = attacker.getInventory().getItemInMainHand();
-        if (itemFactory.getRapierTier(weapon) != RapierTier.ICE
+        String itemId = identification.getItemId(weapon);
+        if (itemId == null || !availability.isEnabled(itemId) || updater.getTier(weapon) != RapierTier.ICE
                 || (event.getCause() == DamageCause.ENTITY_SWEEP_ATTACK
-                        && itemFactory.getRapierMode(weapon) != RapierMode.CUT)
+                        && updater.getMode(weapon) != RapierMode.CUT)
                 || isImmune(victim)) {
             return;
         }

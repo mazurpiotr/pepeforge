@@ -31,7 +31,8 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -83,7 +84,8 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
     private final Object equipmentOwner = new Object();
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final NamespacedKey reachModifierKey;
     private final NamespacedKey projectileKnockbackResistanceKey;
@@ -101,9 +103,11 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private volatile long generation;
     private boolean transientModifierLogged = false;
 
-    public GreatswordListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang) {
+    public GreatswordListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.reachModifierKey = new NamespacedKey(plugin, "greatsword_reach_bonus");
         this.projectileKnockbackResistanceKey = new NamespacedKey(plugin, "greatsword_projectile_knockback");
@@ -123,7 +127,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         }
         UUID playerId = player.getUniqueId();
         equipmentOwners.put(playerId, equipmentOwner);
-        GreatswordTier tier = itemFactory.getGreatswordTier(player.getInventory().getItemInMainHand());
+        GreatswordTier tier = getEnabledTier(player.getInventory().getItemInMainHand());
         if (tier == null) {
             invalidEquipment.remove(playerId);
             clearPlayerState(player);
@@ -146,7 +150,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private boolean canUse(Player player) {
         refreshEquipment(player, true);
         return running
-                && itemFactory.getGreatswordTier(player.getInventory().getItemInMainHand()) != null
+                && getEnabledTier(player.getInventory().getItemInMainHand()) != null
                 && CombatUtils.hasEmptyOffHand(player);
     }
 
@@ -240,7 +244,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         }
 
         Player player = event.getPlayer();
-        GreatswordTier tier = itemFactory.getGreatswordTier(player.getInventory().getItemInMainHand());
+        GreatswordTier tier = getEnabledTier(player.getInventory().getItemInMainHand());
         if (tier == null) {
             return;
         }
@@ -277,7 +281,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        GreatswordTier tier = itemFactory.getGreatswordTier(weapon);
+        GreatswordTier tier = getEnabledTier(weapon);
         if (tier == null) {
             return;
         }
@@ -317,7 +321,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
                         "mechanics.greatsword.projectile_knockback_immunity",
                         GreatswordDefinition.DEFAULT_PROJECTILE_KNOCKBACK_IMMUNITY)
                 || currentStage(player.getUniqueId()) < 1
-                || itemFactory.getGreatswordTier(player.getInventory().getItemInMainHand()) == null
+                || getEnabledTier(player.getInventory().getItemInMainHand()) == null
                 || !canUse(player)) {
             return;
         }
@@ -334,7 +338,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
             return;
         }
 
-        GreatswordTier tier = itemFactory.getGreatswordTier(player.getInventory().getItemInMainHand());
+        GreatswordTier tier = getEnabledTier(player.getInventory().getItemInMainHand());
         if (tier == null || !canUse(player)) {
             return;
         }
@@ -449,7 +453,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     }
 
     private void markNonCombatInteractionIfGreatsword(Player player) {
-        if (itemFactory.getGreatswordTier(player.getInventory().getItemInMainHand()) == null) {
+        if (getEnabledTier(player.getInventory().getItemInMainHand()) == null) {
             return;
         }
         nonCombatInteractionTicks.put(player.getUniqueId(), currentTick(player));
@@ -944,5 +948,10 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     }
 
     private record AreaCandidate(LivingEntity target, double distanceSquared) {
+    }
+
+    private GreatswordTier getEnabledTier(ItemStack item) {
+        String itemId = identification.getItemId(item);
+        return availability.isEnabled(itemId) ? GreatswordTier.fromItemId(itemId) : null;
     }
 }

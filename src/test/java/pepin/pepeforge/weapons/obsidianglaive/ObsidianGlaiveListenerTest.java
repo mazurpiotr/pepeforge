@@ -43,8 +43,9 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.MockedStatic;
 import com.google.common.base.Function;
-import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -108,7 +109,7 @@ class ObsidianGlaiveListenerTest {
             assertFalse(sweep.isCancelled());
             oldExpiry.run();
             assertEquals(0, f.stage.get());
-            verify(f.factory, atLeastOnce()).suspendObsidianGlaive(f.item);
+            verify(f.state, atLeastOnce()).suspend(f.item);
             verify(f.world, never()).getNearbyEntities(any(BoundingBox.class));
             verify(f.primary, never()).setVelocity(any());
             verify(f.combat, never()).knockback(any(), any(), any(), anyDouble(), any(), any(), anyDouble());
@@ -152,7 +153,7 @@ class ObsidianGlaiveListenerTest {
             assertEquals(0, f.stage.get());
             verify(f.primary, never()).setVelocity(any());
             verify(f.world, never()).getNearbyEntities(any(BoundingBox.class));
-            verify(f.factory).suspendObsidianGlaive(f.item);
+            verify(f.state).suspend(f.item);
         }
     }
 
@@ -581,7 +582,7 @@ class ObsidianGlaiveListenerTest {
             when(f.player.getItemOnCursor()).thenReturn(f.item);
             f.tasks.getLast().run();
             assertEquals(0, f.stage.get());
-            verify(f.factory, atLeastOnce()).prepareObsidianGlaive(f.item, 0);
+            verify(f.state, atLeastOnce()).prepare(f.item, 0);
             verify(container, never()).setItem(anyInt(), any());
             verify(f.player, never()).setItemOnCursor(any());
         }
@@ -608,7 +609,7 @@ class ObsidianGlaiveListenerTest {
             when(quit.getPlayer()).thenReturn(f.player);
             f.listener.onQuit(quit);
             assertEquals(0, f.stage.get());
-            verify(f.factory, atLeastOnce()).prepareObsidianGlaive(f.item, 0);
+            verify(f.state, atLeastOnce()).prepare(f.item, 0);
             verify(container, never()).setItem(anyInt(), any());
             clearInvocations(container);
             queued.run();
@@ -623,7 +624,9 @@ class ObsidianGlaiveListenerTest {
         private final World world = mock(World.class);
         private final JavaPlugin plugin = mock(JavaPlugin.class);
         private final ItemStack item = new ItemStack(Material.DIAMOND_SWORD);
-        private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        private final ObsidianGlaiveItemState state = mock(ObsidianGlaiveItemState.class);
         private final PluginLang lang = mock(PluginLang.class);
         private final GlaiveCombatAdapter combat = mock(GlaiveCombatAdapter.class);
         private final GlaiveCombatAdapter.Attack attack = mock(GlaiveCombatAdapter.Attack.class);
@@ -647,16 +650,17 @@ class ObsidianGlaiveListenerTest {
             when(inventory.getItemInMainHand()).thenReturn(item);
             when(inventory.getItem(0)).thenReturn(item);
             when(inventory.getSize()).thenReturn(9);
-            when(factory.isObsidianGlaive(item)).thenReturn(true);
-            when(factory.getItemId(item)).thenReturn(ItemIds.OBSIDIAN_GLAIVE);
-            when(factory.getObsidianGlaiveIdentity(item)).thenReturn("glaive-1");
-            when(factory.getObsidianGlaiveStage(item)).thenAnswer(i -> stage.get());
-            when(factory.hasCurrentGlaiveRevision(item)).thenReturn(true);
+            when(identification.matches(item, ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
+            when(identification.getItemId(item)).thenReturn(ItemIds.OBSIDIAN_GLAIVE);
+            when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
+            when(state.getIdentity(item)).thenReturn("glaive-1");
+            when(state.getStage(item)).thenAnswer(i -> stage.get());
+            when(state.hasCurrentRevision(item)).thenReturn(true);
             when(lang.text("messages.two_handed.offhand_required")).thenReturn("offhand");
             doAnswer(i -> { stage.set(i.getArgument(1)); return null; })
-                    .when(factory).prepareObsidianGlaive(eq(item), anyInt());
-            doAnswer(i -> { stage.set(0); return null; }).when(factory).beginObsidianGlaiveCombo(item);
-            doAnswer(i -> { stage.set(0); return null; }).when(factory).suspendObsidianGlaive(item);
+                    .when(state).prepare(eq(item), anyInt());
+            doAnswer(i -> { stage.set(0); return null; }).when(state).beginCombo(item);
+            doAnswer(i -> { stage.set(0); return null; }).when(state).suspend(item);
             when(world.getGameTime()).thenAnswer(i -> tick.get());
             when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
             when(world.getNearbyEntities(any(BoundingBox.class))).thenReturn(List.of());
@@ -670,7 +674,8 @@ class ObsidianGlaiveListenerTest {
                         return (pepin.pepeforge.util.scheduler.ScheduledTaskCompat) () -> {};
                     });
             place(primary, 2.5D);
-            listener = new ObsidianGlaiveListener(plugin, factory, lang, new ObsidianGlaiveSettings(7, stab, lift), combat);
+            listener = new ObsidianGlaiveListener(plugin, identification, availability, lang,
+                    new ObsidianGlaiveSettings(7, stab, lift), combat, state);
             listener.start();
         }
 

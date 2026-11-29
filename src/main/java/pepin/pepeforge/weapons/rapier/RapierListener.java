@@ -15,7 +15,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.weapons.rapier.compat.RapierAttackCharge;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -27,20 +28,20 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class RapierListener implements Listener {
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final RapierItemUpdater updater;
     private final PluginLang lang;
     private final RapierSettings settings;
     private final RapierAttackCharge attackCharge;
     private final Map<UUID, Integer> switchTicks = new ConcurrentHashMap<>();
     private volatile boolean running;
 
-    public RapierListener(ItemFactory itemFactory, PluginLang lang, RapierSettings settings) {
-        this(itemFactory, lang, settings, RapierAttackCharge.bukkit());
-    }
-
-    public RapierListener(ItemFactory itemFactory, PluginLang lang, RapierSettings settings,
-            RapierAttackCharge attackCharge) {
-        this.itemFactory = itemFactory;
+    public RapierListener(ItemIdentificationService identification, ItemAvailabilityService availability,
+            RapierItemUpdater updater, PluginLang lang, RapierSettings settings, RapierAttackCharge attackCharge) {
+        this.identification = identification;
+        this.availability = availability;
+        this.updater = updater;
         this.lang = lang;
         this.settings = settings;
         this.attackCharge = attackCharge;
@@ -78,7 +79,7 @@ public final class RapierListener implements Listener {
             return;
         }
         ItemStack item = player.getInventory().getItemInMainHand();
-        if (itemFactory.getRapierTier(item) == null) {
+        if (getEnabledTier(item) == null) {
             return;
         }
         if (event.useItemInHand() == Event.Result.DENY
@@ -86,8 +87,8 @@ public final class RapierListener implements Listener {
             return;
         }
         if (!switchedThisTick) {
-            RapierMode mode = itemFactory.getRapierMode(item).next();
-            itemFactory.updateRapierMode(item, mode);
+            RapierMode mode = updater.getMode(item).next();
+            updater.updateMode(item, mode);
             player.getInventory().setItemInMainHand(item);
             switchTicks.put(playerId, tick);
             ActionBarHelper.showActionBar(player, lang.text("messages.rapier.mode_changed")
@@ -105,7 +106,7 @@ public final class RapierListener implements Listener {
             return;
         }
         ItemStack item = attacker.getInventory().getItemInMainHand();
-        if (itemFactory.getRapierTier(item) == null || itemFactory.getRapierMode(item) != RapierMode.THRUST) {
+        if (getEnabledTier(item) == null || updater.getMode(item) != RapierMode.THRUST) {
             return;
         }
         if (event.getCause() == DamageCause.ENTITY_SWEEP_ATTACK) {
@@ -124,6 +125,12 @@ public final class RapierListener implements Listener {
         if (Double.isFinite(boostedDamage) && damage > 0.0D) {
             event.setDamage(boostedDamage);
         }
+    }
+
+    private RapierTier getEnabledTier(ItemStack item) {
+        if (item == null) return null;
+        String itemId = identification.getItemId(item);
+        return itemId != null && availability.isEnabled(itemId) ? updater.getTier(item) : null;
     }
 
     @EventHandler

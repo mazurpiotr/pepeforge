@@ -17,7 +17,8 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraManager;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.combat.TemporaryShieldManager;
@@ -25,11 +26,12 @@ import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
 
 public final class CrescentKhopeshListener implements Listener {
-    private static final String CONFIG_PATH = "mechanics.crescent_khopesh.";
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final TemporaryShieldManager shield;
     private final AuraManager auraManager;
+    private final CrescentKhopeshSettings settings;
     private final Map<UUID, Integer> hits = new ConcurrentHashMap<>();
     private final Map<UUID, Object> activations = new ConcurrentHashMap<>();
     private final Map<UUID, MoonSweepAuraEffect> sweeps = new ConcurrentHashMap<>();
@@ -37,12 +39,15 @@ public final class CrescentKhopeshListener implements Listener {
     private final Object lifecycleLock = new Object();
     private volatile boolean running = true;
 
-    public CrescentKhopeshListener(JavaPlugin plugin, ItemFactory itemFactory, TemporaryShieldManager shield,
-            AuraManager auraManager) {
+    public CrescentKhopeshListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, TemporaryShieldManager shield,
+            AuraManager auraManager, CrescentKhopeshSettings settings) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.shield = shield;
         this.auraManager = auraManager;
+        this.settings = settings;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -52,7 +57,7 @@ public final class CrescentKhopeshListener implements Listener {
                 || !(event.getEntity() instanceof LivingEntity target) || target == player
                 || !SchedulerCompat.isOwnedByCurrentRegion(player)
                 || !SchedulerCompat.isOwnedByCurrentRegion(target)
-                || !itemFactory.isCrescentKhopesh(player.getInventory().getItemInMainHand())) {
+                || !isCrescentKhopesh(player.getInventory().getItemInMainHand())) {
             return;
         }
         event.setDamage(Math.max(0.0D, event.getDamage() + CrescentMoonPower.getDamageModifier(player)));
@@ -66,12 +71,10 @@ public final class CrescentKhopeshListener implements Listener {
                 || !(event.getEntity() instanceof LivingEntity target) || target == player
                 || !SchedulerCompat.isOwnedByCurrentRegion(player)
                 || !SchedulerCompat.isOwnedByCurrentRegion(target)
-                || !itemFactory.isCrescentKhopesh(player.getInventory().getItemInMainHand())
-                || !itemFactory.isItemEnabled(CrescentKhopeshDefinition.ITEM_ID)) {
+                || !isCrescentKhopesh(player.getInventory().getItemInMainHand())) {
             return;
         }
-        int required = Math.max(1, Math.min(100, plugin.getConfig().getInt(CONFIG_PATH + "hits_required",
-                CrescentKhopeshDefinition.DEFAULT_HITS_REQUIRED)));
+        int required = settings.hitsRequired();
         UUID playerId = player.getUniqueId();
         int count = hits.merge(playerId, 1, Integer::sum);
         if (count >= required) {
@@ -86,8 +89,7 @@ public final class CrescentKhopeshListener implements Listener {
                 return;
             }
             double shieldGain = CrescentKhopeshDefinition.SHIELD_ABSORPTION_PER_HIT;
-            double shieldLimit = value("shield_absorption", CrescentKhopeshDefinition.DEFAULT_SHIELD_ABSORPTION,
-                    0.0D, 40.0D);
+            double shieldLimit = settings.shieldLimit();
             UUID playerId = player.getUniqueId();
             Object activation = activations.computeIfAbsent(playerId, ignored -> new Object());
             Location activationLocation = player.getLocation().clone();
@@ -105,9 +107,9 @@ public final class CrescentKhopeshListener implements Listener {
             player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.3F, 1.35F);
             double damage = CrescentKhopeshDefinition.BASE_ATTACK_DAMAGE
                     * CrescentKhopeshDefinition.WAVE_DAMAGE_MULTIPLIER;
-            if (MoonstrikeMode.fromConfig(plugin.getConfig()) == MoonstrikeMode.SWEEP) {
-                double width = value("sweep_width", CrescentKhopeshDefinition.DEFAULT_SWEEP_WIDTH, 0.1D, 16.0D);
-                double range = value("sweep_range", CrescentKhopeshDefinition.DEFAULT_SWEEP_RANGE, 0.1D, 16.0D);
+            if (settings.mode() == MoonstrikeMode.SWEEP) {
+                double width = settings.sweepWidth();
+                double range = settings.sweepRange();
                 MoonSweepAuraEffect effect = sweeps.get(playerId);
                 if (effect == null || effect.isExpired()) {
                     effect = new MoonSweepAuraEffect(plugin);
@@ -125,18 +127,13 @@ public final class CrescentKhopeshListener implements Listener {
             }
             MoonWave wave = new MoonWave(plugin, player, excludedTarget,
                     damage,
-                    value("wave_range", CrescentKhopeshDefinition.DEFAULT_WAVE_RANGE, 0.1D, 16.0D),
-                    value("wave_width", CrescentKhopeshDefinition.DEFAULT_WAVE_WIDTH, 0.1D, 16.0D),
-                    value("wave_speed", CrescentKhopeshDefinition.DEFAULT_WAVE_SPEED, 0.05D, 16.0D),
+                    settings.waveRange(),
+                    settings.waveWidth(),
+                    settings.waveSpeed(),
                     acceptedHit, waves::remove);
             waves.add(wave);
             wave.start();
         }
-    }
-
-    private double value(String key, double fallback, double min, double max) {
-        double configured = plugin.getConfig().getDouble(CONFIG_PATH + key, fallback);
-        return Double.isFinite(configured) ? Math.max(min, Math.min(max, configured)) : fallback;
     }
 
     @EventHandler
@@ -167,6 +164,11 @@ public final class CrescentKhopeshListener implements Listener {
             }
             shield.clearSource(player, CrescentKhopeshDefinition.SHIELD_SOURCE_ID);
         }
+    }
+
+    private boolean isCrescentKhopesh(org.bukkit.inventory.ItemStack item) {
+        return availability.isEnabled(CrescentKhopeshDefinition.ITEM_ID)
+                && identification.matches(item, CrescentKhopeshDefinition.ITEM_ID);
     }
 
     public void stop() {

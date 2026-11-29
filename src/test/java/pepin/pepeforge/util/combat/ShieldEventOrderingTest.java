@@ -15,7 +15,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.ui.BossBarManager;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -51,17 +52,19 @@ class ShieldEventOrderingTest {
         Player attacker = MockBukkit.getMock().addPlayer();
         Player defender = MockBukkit.getMock().addPlayer();
         attacker.getInventory().setItemInMainHand(new ItemStack(Material.DIAMOND_SWORD));
-        ItemFactory factory = mock(ItemFactory.class);
-        when(factory.isCrescentKhopesh(any(ItemStack.class))).thenReturn(true);
-        when(factory.isItemEnabled(anyString())).thenReturn(true);
+        ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        when(identification.matches(any(ItemStack.class), eq("crescent_khopesh"))).thenReturn(true);
+        when(availability.isEnabled(anyString())).thenReturn(true);
         PluginLang lang = mock(PluginLang.class);
         when(lang.text("messages.temporary_shield.bar"))
                 .thenReturn("{name} · {current} / {limit} HP · {seconds} s");
         when(lang.text("messages.temporary_shield.sources.moonshield")).thenReturn("Moonshield");
         BossBarManager bars = mock(BossBarManager.class);
         TemporaryShieldManager shields = new TemporaryShieldManager(plugin, lang, bars);
-        CrescentKhopeshListener weapon = new CrescentKhopeshListener(plugin, factory, shields,
-                mock(pepin.pepeforge.util.aura.AuraManager.class));
+        CrescentKhopeshListener weapon = new CrescentKhopeshListener(plugin, identification, availability, shields,
+                mock(pepin.pepeforge.util.aura.AuraManager.class),
+                pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings.fromConfig(plugin.getConfig()));
         plugin.getServer().getPluginManager().registerEvents(weapon, plugin);
         plugin.getServer().getPluginManager().registerEvents(shields, plugin);
         try (var moon = mockStatic(CrescentMoonPower.class);

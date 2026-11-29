@@ -20,7 +20,8 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.aura.AuraManager;
 import pepin.pepeforge.util.cooldown.CooldownManager;
@@ -30,6 +31,7 @@ import pepin.pepeforge.weapons.anchor.AnchorListener;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordListener;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordManager;
 import pepin.pepeforge.weapons.katana.KatanaListener;
+import pepin.pepeforge.weapons.katana.KatanaVisualUpdater;
 import pepin.pepeforge.weapons.greatsword.GreatswordListener;
 
 class CombatProtectionTest {
@@ -42,7 +44,8 @@ class CombatProtectionTest {
         org.mockbukkit.mockbukkit.MockBukkit.unmock();
     }
 
-    private final ItemFactory items = mock(ItemFactory.class);
+    private final ItemIdentificationService items = mock(ItemIdentificationService.class);
+    private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
     private final CrimsonSwordManager manager = mock(CrimsonSwordManager.class);
     private final AuraManager auras = mock(AuraManager.class);
     private final Player attacker = mock(Player.class);
@@ -61,7 +64,8 @@ class CombatProtectionTest {
         when(attacker.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(sword);
         when(defender.getInventory()).thenReturn(mock(PlayerInventory.class));
-        when(items.isCrimsonSword(sword)).thenReturn(true);
+        when(availability.isEnabled(anyString())).thenReturn(true);
+        when(items.matches(sword, "crimson_sword")).thenReturn(true);
         when(manager.getLevel(sword)).thenReturn(5);
         when(manager.lifesteal(5)).thenReturn(0.1D);
         when(defender.getHealth()).thenReturn(20.0D);
@@ -76,7 +80,7 @@ class CombatProtectionTest {
         when(defender.getEyeLocation()).thenAnswer(call -> new Location(world, 0, 65, 0));
         when(attacker.getLocation()).thenAnswer(call -> new Location(world, 0, 64, 8, 180, 0));
         when(attacker.getEyeLocation()).thenAnswer(call -> new Location(world, 0, 65, 8, 180, 0));
-        crimson = new CrimsonSwordListener(items, manager, auras);
+        crimson = new CrimsonSwordListener(items, availability, manager, auras);
     }
 
     @Test
@@ -115,8 +119,9 @@ class CombatProtectionTest {
 
     @Test
     void cancelledAnchorHitCannotApplySnareOrStartItsTask() {
-        var anchor = new AnchorListener(plugin, items, mock(CooldownManager.class), mock(PluginLang.class));
-        when(items.isAnchor(sword)).thenReturn(true);
+        var anchor = new AnchorListener(plugin, items, availability, mock(CooldownManager.class),
+                mock(PluginLang.class));
+        when(items.matches(sword, "anchor")).thenReturn(true);
         var event = event();
         new DamageEvents(anchor, new DamageFlowTest.Canceller()).dispatch(event);
         assertTrue(event.isCancelled());
@@ -204,7 +209,8 @@ class CombatProtectionTest {
     }
 
     private KatanaListener katana() {
-        var listener = new KatanaListener(plugin, items, mock(PluginLang.class), mock(CooldownManager.class));
+        var listener = new KatanaListener(plugin, items, availability, mock(KatanaVisualUpdater.class),
+                mock(PluginLang.class), mock(CooldownManager.class));
         listener.start();
         return listener;
     }
@@ -212,7 +218,7 @@ class CombatProtectionTest {
     private void activateParry(KatanaListener katana, Player player) {
         ItemStack katanaItem = new ItemStack(Material.DIAMOND_SWORD);
         when(player.getInventory().getItemInMainHand()).thenReturn(katanaItem);
-        when(items.isKatana(katanaItem)).thenReturn(true);
+        when(items.matches(katanaItem, "katana")).thenReturn(true);
         PlayerInteractEvent event = mock(PlayerInteractEvent.class);
         when(event.getPlayer()).thenReturn(player);
         when(event.getHand()).thenReturn(EquipmentSlot.HAND);
@@ -248,7 +254,8 @@ class CombatProtectionTest {
     }
 
     private void hitWithAnchor() throws ReflectiveOperationException {
-        var anchor = new AnchorListener(plugin, items, mock(CooldownManager.class), mock(PluginLang.class));
+        var anchor = new AnchorListener(plugin, items, availability, mock(CooldownManager.class),
+                mock(PluginLang.class));
         var method = AnchorListener.class.getDeclaredMethod("hitEntity", Player.class,
                 org.bukkit.entity.LivingEntity.class, Location.class);
         method.setAccessible(true);
@@ -257,7 +264,7 @@ class CombatProtectionTest {
 
     @Test
     void cancelledCleaveDoesNotApplyKnockback() throws ReflectiveOperationException {
-        var greatsword = new GreatswordListener(plugin, items, mock(PluginLang.class));
+        var greatsword = new GreatswordListener(plugin, items, availability, mock(PluginLang.class));
         var method = GreatswordListener.class.getDeclaredMethod("applyAreaAttack",
                 Player.class, java.util.List.class, double.class, int.class, boolean.class);
         method.setAccessible(true);

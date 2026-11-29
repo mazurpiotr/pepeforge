@@ -20,9 +20,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -36,6 +40,9 @@ class CrescentKhopeshConfigTest {
     private static final String PATH = "mechanics.crescent_khopesh.";
     private PepeForgePlugin plugin;
     private ItemFactory factory;
+    private ItemRegistry registry;
+    private ItemAvailabilityService availability;
+    private ItemIdentificationService identification;
     private Player player;
     private YamlConfiguration config;
     private ConfigMenuListener listener;
@@ -55,19 +62,22 @@ class CrescentKhopeshConfigTest {
     void setup() {
         plugin = mock(PepeForgePlugin.class);
         factory = mock(ItemFactory.class);
+        registry = mock(ItemRegistry.class);
+        availability = mock(ItemAvailabilityService.class);
+        identification = mock(ItemIdentificationService.class);
         player = mock(Player.class);
         config = new YamlConfiguration();
-        config.set(MoonstrikeMode.CONFIG_PATH, MoonstrikeMode.WAVE.name());
+        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, MoonstrikeMode.WAVE.name());
         when(plugin.getConfig()).thenReturn(config);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
         when(player.hasPermission("pepeforge.config")).thenReturn(true);
-        when(factory.isItemEnabled(ItemIds.CRESCENT_KHOPESH)).thenReturn(true);
-        when(factory.isRecipeEnabled(ItemIds.CRESCENT_KHOPESH)).thenReturn(true);
-        when(factory.getAllCanonicalIds()).thenReturn(List.of(ItemIds.CRESCENT_KHOPESH));
+        when(availability.isEnabled(ItemIds.CRESCENT_KHOPESH)).thenReturn(true);
+        when(availability.isRecipeEnabled(ItemIds.CRESCENT_KHOPESH)).thenReturn(true);
+        when(registry.itemIds()).thenReturn(List.of(ItemIds.CRESCENT_KHOPESH));
         ItemStack item = new ItemStack(Material.DIAMOND_SWORD);
-        when(factory.createByName(ItemIds.CRESCENT_KHOPESH)).thenReturn(item);
-        when(factory.getItemId(item)).thenReturn(ItemIds.CRESCENT_KHOPESH);
+        when(factory.create(ItemIds.CRESCENT_KHOPESH)).thenReturn(item);
+        when(identification.getItemId(any(ItemStack.class))).thenReturn(ItemIds.CRESCENT_KHOPESH);
         InventoryView view = mock(InventoryView.class);
         when(view.getTopInventory()).thenAnswer(call -> inventory);
         when(player.getOpenInventory()).thenReturn(view);
@@ -77,7 +87,8 @@ class CrescentKhopeshConfigTest {
         }).when(player).openInventory(any(Inventory.class));
         PluginLang lang = mock(PluginLang.class);
         when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
-        listener = new ConfigMenuListener(plugin, factory, lang);
+        listener = new ConfigMenuListener(
+                plugin, registry, factory, identification, availability, lang);
         AtomicReference<Runnable> navigation = new AtomicReference<>();
         try (var scheduler = mockStatic(SchedulerCompat.class)) {
             scheduler.when(() -> SchedulerCompat.runLaterForPlayer(
@@ -167,7 +178,7 @@ class CrescentKhopeshConfigTest {
         assertEquals(4.0D, config.getDouble(PATH + "shield_absorption"));
         assertEquals(3.0D, config.getDouble(PATH + "sweep_width"));
         assertEquals(2.0D, config.getDouble(PATH + "sweep_range"));
-        assertEquals(MoonstrikeMode.SWEEP, MoonstrikeMode.fromConfig(config));
+        assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
         assertFalse(config.getBoolean("items.crescent_khopesh.enabled"));
         assertFalse(config.getBoolean("items.crescent_khopesh.recipe_enabled"));
         assertEquals(8, config.getInt("mechanics.stormcleaver.charges_required"));
@@ -176,9 +187,9 @@ class CrescentKhopeshConfigTest {
 
     @Test
     void missingOrInvalidModeUsesSweepAndShowsSweepDimensionsWithoutSpeed() {
-        config.set(MoonstrikeMode.CONFIG_PATH, null);
-        assertEquals(MoonstrikeMode.SWEEP, MoonstrikeMode.fromConfig(config));
-        ItemConfigMenu.refresh(inventory, factory, plugin);
+        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, null);
+        assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
+        ItemConfigMenu.refresh(inventory, availability, plugin);
         assertTrue(inventory.getItem(21).getItemMeta().getDisplayName().contains("2.00 blocks"));
         assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("3.00 blocks"));
         assertNull(inventory.getItem(23));
@@ -187,10 +198,10 @@ class CrescentKhopeshConfigTest {
         listener.onClick(click(23, false, true));
         assertFalse(config.contains(PATH + "wave_speed"));
         verify(plugin, never()).saveConfig();
-        config.set(MoonstrikeMode.CONFIG_PATH, "unknown");
-        assertEquals(MoonstrikeMode.SWEEP, MoonstrikeMode.fromConfig(config));
-        config.set(MoonstrikeMode.CONFIG_PATH, " wave ");
-        assertEquals(MoonstrikeMode.WAVE, MoonstrikeMode.fromConfig(config));
+        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, "unknown");
+        assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
+        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, " wave ");
+        assertEquals(MoonstrikeMode.WAVE, CrescentKhopeshSettings.fromConfig(config).mode());
     }
 
     @Test
@@ -198,12 +209,12 @@ class CrescentKhopeshConfigTest {
         config.set(PATH + "wave_width", 5.0D);
         config.set(PATH + "sweep_width", 4.0D);
         listener.onClick(click(24, true, false));
-        assertEquals(MoonstrikeMode.SWEEP, MoonstrikeMode.fromConfig(config));
+        assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
         assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("4.00 blocks"));
         assertNull(inventory.getItem(23));
 
         listener.onClick(click(24, false, true));
-        assertEquals(MoonstrikeMode.WAVE, MoonstrikeMode.fromConfig(config));
+        assertEquals(MoonstrikeMode.WAVE, CrescentKhopeshSettings.fromConfig(config).mode());
         assertEquals(5.0D, config.getDouble(PATH + "wave_width"));
         assertEquals(4.0D, config.getDouble(PATH + "sweep_width"));
         verify(plugin, times(2)).saveConfig();
@@ -213,7 +224,7 @@ class CrescentKhopeshConfigTest {
     @ParameterizedTest
     @MethodSource("sweepSettings")
     void sweepDimensionControlsReachTheirOwnPathsAndRespectBounds(int slot, String key, double defaultValue) {
-        config.set(MoonstrikeMode.CONFIG_PATH, MoonstrikeMode.SWEEP.name());
+        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, MoonstrikeMode.SWEEP.name());
         listener.onClick(click(slot, false, true));
         assertEquals(defaultValue + 0.1D, config.getDouble(PATH + key), 1.0E-8);
         assertFalse(config.contains(PATH + (slot == 21 ? "wave_range" : "wave_width")));

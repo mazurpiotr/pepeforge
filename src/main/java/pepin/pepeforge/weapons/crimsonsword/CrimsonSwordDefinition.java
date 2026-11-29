@@ -1,6 +1,7 @@
 package pepin.pepeforge.weapons.crimsonsword;
 
 import org.bukkit.Material;
+import pepin.pepeforge.item.text.ItemTextDefinition;
 import org.bukkit.NamespacedKey;
 import pepin.pepeforge.item.CustomModelDataIds;
 import pepin.pepeforge.item.ItemIds;
@@ -15,6 +16,10 @@ public final class CrimsonSwordDefinition {
     public static final ItemNameColor NAME_COLOR = ItemNameColor.CRIMSON;
     public static final int LORE_LINE_COUNT = 7;
     public static final ItemRarity RARITY = ItemRarity.LEGENDARY;
+    public static final ItemTextDefinition TEXT = new ItemTextDefinition(
+            LANG_PATH, TRANSLATION_KEY_BASE, RARITY, NAME_COLOR,
+            java.util.Map.of(0, "1", 1, "level", 2, "2", 3, "3", 4, "unlocked", 6, "rarity", 7, "1"),
+            java.util.Map.of(6, "gold"));
 
     public static final Material BASE_MATERIAL = Material.DIAMOND_SWORD;
     public static final NamespacedKey MODEL_KEY = new NamespacedKey("pepeforge", "crimson_sword");

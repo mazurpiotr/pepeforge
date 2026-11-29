@@ -17,7 +17,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
@@ -33,20 +35,23 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
         }
     };
 
-    protected final ItemFactory factory;
+    protected final ItemIdentificationService identification;
+    protected final ItemAvailabilityService availability;
     protected final NativeGlaiveCombat nativeCombat;
     protected final NativeGlaiveKnockback nativeKnockback;
     private final JavaPlugin plugin;
     protected volatile boolean running = true;
     private final Map<UUID, Movement> movements = new ConcurrentHashMap<>();
 
-    public BukkitGlaiveCombatAdapter(JavaPlugin plugin, ItemFactory factory, NativeGlaiveCombat nativeCombat) {
-        this(plugin, factory, nativeCombat, true);
+    public BukkitGlaiveCombatAdapter(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, NativeGlaiveCombat nativeCombat) {
+        this(plugin, identification, availability, nativeCombat, true);
     }
 
-    protected BukkitGlaiveCombatAdapter(JavaPlugin plugin, ItemFactory factory,
-            NativeGlaiveCombat nativeCombat, boolean bukkitChargeTiming) {
-        this.factory = factory;
+    protected BukkitGlaiveCombatAdapter(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, NativeGlaiveCombat nativeCombat, boolean bukkitChargeTiming) {
+        this.identification = identification;
+        this.availability = availability;
         this.nativeCombat = nativeCombat;
         this.plugin = plugin;
         this.nativeKnockback = bukkitChargeTiming ? null : NativeGlaiveKnockback.discover(plugin);
@@ -79,7 +84,8 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
                 && SchedulerCompat.isOwnedByCurrentRegion(primary)
                 && player.isOnline() && primary.isValid() && !primary.isDead()
                 && primary.getWorld() == player.getWorld()
-                && factory.isObsidianGlaive(player.getInventory().getItemInMainHand());
+                && availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)
+                && identification.matches(player.getInventory().getItemInMainHand(), ItemIds.OBSIDIAN_GLAIVE);
     }
 
     protected Attack snapshot(Player player, LivingEntity primary, boolean nativeCharge) {
@@ -146,7 +152,8 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
                 || event.getFrom().getWorld() != event.getTo().getWorld()) {
             return;
         }
-        if (!factory.isObsidianGlaive(event.getPlayer().getInventory().getItemInMainHand())) {
+        if (!availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)
+                || !identification.matches(event.getPlayer().getInventory().getItemInMainHand(), ItemIds.OBSIDIAN_GLAIVE)) {
             movements.remove(event.getPlayer().getUniqueId());
             return;
         }

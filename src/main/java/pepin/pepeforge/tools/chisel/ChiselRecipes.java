@@ -5,6 +5,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class ChiselRecipes {
@@ -15,10 +16,12 @@ public final class ChiselRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public ChiselRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public ChiselRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
@@ -27,11 +30,11 @@ public final class ChiselRecipes {
 
         RecipeRegistrar.remove(plugin, key);
         
-        if (!itemFactory.isRecipeEnabled(ChiselDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(ChiselDefinition.ITEM_ID)) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.createChisel());
+        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.create(ChiselDefinition.ITEM_ID));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [ ][I][ ]

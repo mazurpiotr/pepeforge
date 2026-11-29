@@ -14,6 +14,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraManager;
 import pepin.pepeforge.util.combat.DamageEvents;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -26,6 +28,8 @@ class CrescentKhopeshListenerTest {
     private final Player player = mock(Player.class);
     private final LivingEntity target = mock(LivingEntity.class);
     private final ItemFactory factory = mock(ItemFactory.class);
+    private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+    private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
     private final TemporaryShieldManager shield = mock(TemporaryShieldManager.class);
     private final World world = mock(World.class);
     private final AuraManager auraManager = mock(AuraManager.class);
@@ -41,9 +45,14 @@ class CrescentKhopeshListenerTest {
         when(player.getWorld()).thenReturn(world);
         when(player.getLocation()).thenAnswer(ignored -> new Location(world, 0.0D, 64.0D, 0.0D));
         when(world.getEnvironment()).thenReturn(World.Environment.NORMAL);
-        when(factory.isCrescentKhopesh(null)).thenReturn(true);
-        when(factory.isItemEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(true);
-        listener = spy(new CrescentKhopeshListener(plugin, factory, shield, auraManager));
+        when(identification.matches(null, CrescentKhopeshDefinition.ITEM_ID)).thenReturn(true);
+        when(availability.isEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(true);
+        rebuildListener();
+    }
+
+    private void rebuildListener() {
+        listener = spy(new CrescentKhopeshListener(plugin, identification, availability, shield, auraManager,
+                CrescentKhopeshSettings.fromConfig(plugin.getConfig())));
         doNothing().when(listener).activate(any(Player.class), any(UUID.class));
     }
 
@@ -53,6 +62,7 @@ class CrescentKhopeshListenerTest {
         plugin.getConfig().set(path + "moonstrike_mode", null);
         plugin.getConfig().set(path + "sweep_width", 4.0D);
         plugin.getConfig().set(path + "sweep_range", 3.0D);
+        rebuildListener();
         java.util.List<Runnable> acceptedHits = new java.util.ArrayList<>();
         try (var animations = mockConstruction(MoonSweepAuraEffect.class);
                 var attacks = mockConstruction(MoonSweep.class, (sweep, context) -> {
@@ -82,22 +92,18 @@ class CrescentKhopeshListenerTest {
     }
 
     @Test
-    void overlappingActivationsShareControllerAndModeSwitchPreservesWave() {
-        String path = "mechanics.crescent_khopesh.";
+    void overlappingActivationsShareControllerUntilStop() {
+        plugin.getConfig().set("mechanics.crescent_khopesh.moonstrike_mode", "SWEEP");
+        rebuildListener();
         try (var animations = mockConstruction(MoonSweepAuraEffect.class);
                 var attacks = mockConstruction(MoonSweep.class); var waves = mockConstruction(MoonWave.class)) {
             doCallRealMethod().when(listener).activate(any(), any());
-            listener.activate(player, target.getUniqueId());
-            MoonWave wave = waves.constructed().getFirst();
-            plugin.getConfig().set(path + "moonstrike_mode", "SWEEP");
             listener.activate(player, target.getUniqueId());
             listener.activate(player, target.getUniqueId());
             org.junit.jupiter.api.Assertions.assertEquals(1, animations.constructed().size());
             org.junit.jupiter.api.Assertions.assertEquals(2, attacks.constructed().size());
             verify(animations.constructed().getFirst(), times(2)).addSweep(eq(player), any(Location.class), eq(3.0D), eq(2.0D));
-            verify(wave, never()).stop();
             listener.stop();
-            verify(wave).stop();
             verify(auraManager).removeActiveAura(player.getUniqueId(), MoonSweepAuraEffect.class);
             verify(animations.constructed().getFirst()).stop();
         }
@@ -106,6 +112,7 @@ class CrescentKhopeshListenerTest {
     @Test
     void interruptionDuringDisplaySpawnPreventsLateDamageAndAuraRegistration() {
         plugin.getConfig().set("mechanics.crescent_khopesh.moonstrike_mode", "SWEEP");
+        rebuildListener();
         try (var animations = mockConstruction(MoonSweepAuraEffect.class, (effect, context) -> {
             when(effect.addSweep(eq(player), any(Location.class), anyDouble(), anyDouble())).thenAnswer(call -> {
                 listener.onQuit(new org.bukkit.event.player.PlayerQuitEvent(player, ""));
@@ -123,6 +130,7 @@ class CrescentKhopeshListenerTest {
     @Test
     void configuredHitRequirementControlsActivation() {
         plugin.getConfig().set("mechanics.crescent_khopesh.hits_required", 5);
+        rebuildListener();
         for (int count = 0; count < 4; count++) {
             listener.onDamage(hit());
         }
@@ -141,6 +149,7 @@ class CrescentKhopeshListenerTest {
         config.set(path + "shield_absorption", 6.0D);
         config.set(path + "wave_damage_multiplier", 5.0D);
         config.set(path + "shield_absorption_per_hit", 20.0D);
+        rebuildListener();
         java.util.List<Runnable> acceptedHits = new java.util.ArrayList<>();
         try (var construction = mockConstruction(MoonWave.class, (wave, context) -> {
             org.junit.jupiter.api.Assertions.assertEquals(2.4D, (double) context.arguments().get(3), 1.0E-6);
@@ -155,6 +164,39 @@ class CrescentKhopeshListenerTest {
             config.set(path + "shield_absorption", 10.0D);
             acceptedHits.getFirst().run();
             verify(shield, times(2)).grant(player, "moonshield", 0.5D, 6.0D, 80);
+            listener.stop();
+        }
+    }
+
+    @Test
+    void draftConfigurationDoesNotChangeCombatUntilRuntimeIsRebuilt() {
+        var config = plugin.getConfig();
+        config.set("mechanics.crescent_khopesh.hits_required", 1);
+        config.set("mechanics.crescent_khopesh.moonstrike_mode", "SWEEP");
+        config.set("mechanics.crescent_khopesh.wave_range", 10);
+        config.set("mechanics.crescent_khopesh.wave_width", 9);
+        config.set("mechanics.crescent_khopesh.wave_speed", 3);
+        config.set("mechanics.crescent_khopesh.shield_absorption", 7.5);
+        try (var waves = mockConstruction(MoonWave.class, (wave, context) -> {
+                    org.junit.jupiter.api.Assertions.assertEquals(4.5D, context.arguments().get(4));
+                    org.junit.jupiter.api.Assertions.assertEquals(2.8D, context.arguments().get(5));
+                    org.junit.jupiter.api.Assertions.assertEquals(0.65D, context.arguments().get(6));
+                }); var sweeps = mockConstruction(MoonSweep.class);
+                var visuals = mockConstruction(MoonSweepAuraEffect.class)) {
+            doCallRealMethod().when(listener).activate(any(), any());
+            listener.onDamage(hit());
+            listener.onDamage(hit());
+            verifyNoInteractions(shield);
+            listener.onDamage(hit());
+            org.junit.jupiter.api.Assertions.assertEquals(1, waves.constructed().size());
+            org.junit.jupiter.api.Assertions.assertTrue(sweeps.constructed().isEmpty());
+            verify(shield).grant(player, "moonshield", 0.5D, 4.0D, 80);
+            listener.stop();
+            rebuildListener();
+            doCallRealMethod().when(listener).activate(any(), any());
+            listener.onDamage(hit());
+            org.junit.jupiter.api.Assertions.assertEquals(1, sweeps.constructed().size());
+            verify(shield).grant(player, "moonshield", 0.5D, 7.5D, 80);
             listener.stop();
         }
     }
@@ -200,9 +242,9 @@ class CrescentKhopeshListenerTest {
 
     @Test
     void disabledItemAndStoppedModuleCannotTrigger() {
-        when(factory.isItemEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(false);
+        when(availability.isEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(false);
         listener.onDamage(hit());
-        when(factory.isItemEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(true);
+        when(availability.isEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(true);
         listener.onDamage(hit());
         listener.onDamage(hit());
         listener.stop();
@@ -265,12 +307,15 @@ class CrescentKhopeshListenerTest {
         org.bukkit.plugin.PluginManager pluginManager = mock(org.bukkit.plugin.PluginManager.class);
         when(ownerPlugin.getServer()).thenReturn(server);
         when(server.getPluginManager()).thenReturn(pluginManager);
-        when(factory.isItemEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(false);
+        when(availability.isEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(false);
+        CrescentKhopeshSettings settings = CrescentKhopeshSettings.fromConfig(plugin.getConfig());
         try (var recipes = mockConstruction(CrescentKhopeshRecipes.class);
                 var discovery = mockConstruction(CrescentKhopeshRecipeDiscovery.class);
                 var legacy = mockConstruction(Moonshield.class);
-                var combat = mockConstruction(CrescentKhopeshListener.class)) {
-            CrescentKhopeshModule module = new CrescentKhopeshModule(ownerPlugin, factory, shield, auraManager);
+                var combat = mockConstruction(CrescentKhopeshListener.class, (value, context) ->
+                        org.junit.jupiter.api.Assertions.assertSame(settings, context.arguments().get(5)))) {
+            CrescentKhopeshModule module = new CrescentKhopeshModule(ownerPlugin, factory, identification,
+                    availability, shield, auraManager, settings);
             module.onEnable();
             Moonshield migration = legacy.constructed().getFirst();
             verify(pluginManager).registerEvents(migration, ownerPlugin);
@@ -312,7 +357,7 @@ class CrescentKhopeshListenerTest {
         listener.onPrimaryDamage(cancelled);
         verify(cancelled, never()).setDamage(anyDouble());
 
-        when(factory.isCrescentKhopesh(null)).thenReturn(false);
+        when(identification.matches(null, CrescentKhopeshDefinition.ITEM_ID)).thenReturn(false);
         EntityDamageByEntityEvent otherWeapon = hit();
         listener.onPrimaryDamage(otherWeapon);
         verify(otherWeapon, never()).setDamage(anyDouble());

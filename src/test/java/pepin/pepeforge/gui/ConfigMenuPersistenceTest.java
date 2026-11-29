@@ -31,6 +31,9 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -116,7 +119,10 @@ class ConfigMenuPersistenceTest {
     private static final class Fixture implements AutoCloseable {
         private final PepeForgePlugin plugin = mock(PepeForgePlugin.class);
         private final Player player = mock(Player.class);
+        private final ItemRegistry registry = mock(ItemRegistry.class);
         private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         private final PluginLang lang = mock(PluginLang.class);
         private final List<Runnable> pending = new ArrayList<>();
         private final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
@@ -165,12 +171,12 @@ class ConfigMenuPersistenceTest {
                 inventory = Bukkit.createInventory(null, 9);
                 return null;
             }).when(player).closeInventory();
-            when(factory.getAllCanonicalIds()).thenReturn(List.of(ItemIds.ANCHOR));
-            when(factory.createByName(ItemIds.ANCHOR)).thenAnswer(call -> new ItemStack(Material.HEAVY_CORE));
-            when(factory.getItemId(any(ItemStack.class))).thenReturn(ItemIds.ANCHOR);
-            when(factory.isItemEnabled(ItemIds.ANCHOR)).thenAnswer(call ->
+            when(registry.itemIds()).thenReturn(List.of(ItemIds.ANCHOR));
+            when(factory.create(ItemIds.ANCHOR)).thenAnswer(call -> new ItemStack(Material.HEAVY_CORE));
+            when(identification.getItemId(any(ItemStack.class))).thenReturn(ItemIds.ANCHOR);
+            when(availability.isEnabled(ItemIds.ANCHOR)).thenAnswer(call ->
                     plugin.getConfig().getBoolean("items.anchor.enabled", true));
-            when(factory.isRecipeEnabled(ItemIds.ANCHOR)).thenAnswer(call ->
+            when(availability.isRecipeEnabled(ItemIds.ANCHOR)).thenAnswer(call ->
                     plugin.getConfig().getBoolean("items.anchor.enabled", true)
                             && plugin.getConfig().getBoolean("items.anchor.recipe_enabled", true));
             when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
@@ -182,8 +188,13 @@ class ConfigMenuPersistenceTest {
                         pending.add(call.getArgument(2));
                         return (ScheduledTaskCompat) () -> { };
                     });
-            listener = new ConfigMenuListener(plugin, factory, lang);
+            listener = newListener();
             listener.open(player);
+        }
+
+        private ConfigMenuListener newListener() {
+            return new ConfigMenuListener(
+                    plugin, registry, factory, identification, availability, lang);
         }
 
         private void setPluginField(String name, Object value) throws ReflectiveOperationException {
@@ -233,7 +244,7 @@ class ConfigMenuPersistenceTest {
 
         private void reopenWithFreshListener() {
             listener.stop();
-            listener = new ConfigMenuListener(plugin, factory, lang);
+            listener = newListener();
             listener.open(player);
         }
 

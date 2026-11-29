@@ -17,7 +17,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
@@ -38,16 +39,19 @@ public final class CrescentSpearListener implements Listener {
     private static final String CONFIG_PATH = "mechanics.crescent_spear";
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final ChargeManager chargeManager;
     private final Map<UUID, Long> specialAttackUntilTick = new ConcurrentHashMap<>();
     private final Object taskLock = new Object();
     private final Map<UUID, Set<ScheduledTaskCompat>> activeSkillTasks = new ConcurrentHashMap<>();
 
-    public CrescentSpearListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang) {
+    public CrescentSpearListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.chargeManager = new ChargeManager(
             new NamespacedKey(plugin, CrescentSpearDefinition.CHARGES_KEY_STRING));
@@ -95,7 +99,7 @@ public final class CrescentSpearListener implements Listener {
                                     CrescentSpearDefinition.CHARGE_DECAY_PER_INTERVAL,
                                     chargesRequired);
                         }
-                        boolean holdingSpear = itemFactory.isCrescentSpear(player.getInventory().getItemInMainHand());
+                        boolean holdingSpear = isCrescentSpear(player.getInventory().getItemInMainHand());
                         if (holdingSpear) {
                             if (currentCharge >= chargesRequired) {
                                 showReadyActionBar(player);
@@ -170,7 +174,7 @@ public final class CrescentSpearListener implements Listener {
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrescentSpear(weapon)) {
+        if (!isCrescentSpear(weapon)) {
             return;
         }
 
@@ -189,7 +193,7 @@ public final class CrescentSpearListener implements Listener {
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrescentSpear(weapon)) {
+        if (!isCrescentSpear(weapon)) {
             return;
         }
 
@@ -414,6 +418,11 @@ public final class CrescentSpearListener implements Listener {
         String message = lang.text("messages.crescent_spear.ready")
                 .replace("{bar}", ActionBarHelper.buildProgressBar(1.0D));
         ActionBarHelper.showActionBar(player, message);
+    }
+
+    private boolean isCrescentSpear(ItemStack item) {
+        return availability.isEnabled(CrescentSpearDefinition.ITEM_ID)
+                && identification.matches(item, CrescentSpearDefinition.ITEM_ID);
     }
 
 }

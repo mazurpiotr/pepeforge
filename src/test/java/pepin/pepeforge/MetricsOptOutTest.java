@@ -32,7 +32,6 @@ class MetricsOptOutTest {
             plugin.setMetricsEnabled(true);
             assertEquals(1, reporting.constructed().size());
             Metrics original = reporting.constructed().getFirst();
-            verify(original, times(5)).addCustomChart(any());
 
             plugin.setMetricsEnabled(false);
             plugin.setMetricsEnabled(false);

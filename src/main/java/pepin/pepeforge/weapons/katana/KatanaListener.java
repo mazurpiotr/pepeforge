@@ -28,7 +28,8 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -48,7 +49,9 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
     private static final String PARRY_COOLDOWN_KEY = "katana:parry";
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final KatanaVisualUpdater visualUpdater;
     private final PluginLang lang;
     private final CooldownManager cooldownManager;
     private final NamespacedKey reflectUntilKey;
@@ -60,10 +63,13 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
     private volatile boolean running;
     private volatile long lifecycleGeneration;
 
-    public KatanaListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang,
-            CooldownManager cooldownManager) {
+    public KatanaListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, KatanaVisualUpdater visualUpdater,
+            PluginLang lang, CooldownManager cooldownManager) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
+        this.visualUpdater = visualUpdater;
         this.lang = lang;
         this.cooldownManager = cooldownManager;
         this.reflectUntilKey = new NamespacedKey(plugin, "katana_reflect_until");
@@ -110,7 +116,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             clearActiveParry(session);
             session = null;
         }
-        if (!itemFactory.isKatana(player.getInventory().getItemInMainHand()) || player.isDead()) {
+        if (!isKatana(player.getInventory().getItemInMainHand()) || player.isDead()) {
             invalidEquipment.remove(playerId);
             stopCooldown(playerId);
             return;
@@ -137,7 +143,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
         Player player = event.getPlayer();
         ItemStack mainHandItem = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isKatana(mainHandItem)) {
+        if (!isKatana(mainHandItem)) {
             return;
         }
 
@@ -260,13 +266,13 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
     public void onDrop(PlayerDropItemEvent event) {
         Item droppedEntity = event.getItemDrop();
         ItemStack droppedItem = droppedEntity.getItemStack();
-        if (!itemFactory.isKatana(droppedItem)) {
+        if (!isKatana(droppedItem)) {
             return;
         }
 
         ParrySession session = activeParries.get(event.getPlayer().getUniqueId());
         boolean activeStackDropped = session != null && matchesSession(droppedItem, session);
-        itemFactory.setKatanaVisual(droppedItem, KatanaDefinition.VisualState.NORMAL);
+        visualUpdater.setVisual(droppedItem, KatanaDefinition.VisualState.NORMAL);
         if (droppedItem.hasItemMeta()) {
             var meta = droppedItem.getItemMeta();
             meta.getPersistentDataContainer().remove(parrySessionKey);
@@ -286,7 +292,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
         cooldownManager.setCooldown(player, PARRY_COOLDOWN_KEY, cooldownMillis);
         ParrySession session = new ParrySession(player, katana, activeUntil, maxUntil, lifecycleGeneration);
-        itemFactory.setKatanaVisual(katana, session.visualState);
+        visualUpdater.setVisual(katana, session.visualState);
         synchronized (taskLock) {
             if (!running || session.generation != lifecycleGeneration) {
                 resetMatchingStack(katana, session);
@@ -340,7 +346,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
         session.visualState = session.visualState == KatanaDefinition.VisualState.PARRY_A
                 ? KatanaDefinition.VisualState.PARRY_B
                 : KatanaDefinition.VisualState.PARRY_A;
-        itemFactory.setKatanaVisual(session.katana, session.visualState);
+        visualUpdater.setVisual(session.katana, session.visualState);
     }
 
     private boolean isProjectileReflectable(Player player, Projectile projectile, long now) {
@@ -420,7 +426,12 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
         PlayerInventory inventory = session.player.getInventory();
         ItemStack held = inventory.getItemInMainHand();
         return inventory.getHeldItemSlot() == session.slot
-                && itemFactory.isKatana(held) && matchesSession(held, session);
+                && isKatana(held) && matchesSession(held, session);
+    }
+
+    private boolean isKatana(ItemStack item) {
+        return identification.matches(item, KatanaDefinition.ITEM_ID)
+                && availability.isEnabled(KatanaDefinition.ITEM_ID);
     }
 
     private void clearActiveParry(ParrySession session) {
@@ -465,7 +476,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
         if (!matchesSession(item, session)) {
             return false;
         }
-        itemFactory.setKatanaVisual(item, KatanaDefinition.VisualState.NORMAL);
+        visualUpdater.setVisual(item, KatanaDefinition.VisualState.NORMAL);
         var meta = item.getItemMeta();
         meta.getPersistentDataContainer().remove(parrySessionKey);
         item.setItemMeta(meta);
@@ -573,7 +584,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             }
             long remaining = cooldownManager.getRemainingCooldownMillis(player, PARRY_COOLDOWN_KEY);
             if (!player.isOnline() || player.isDead()
-                    || !itemFactory.isKatana(player.getInventory().getItemInMainHand()) || remaining <= 0L) {
+                    || !isKatana(player.getInventory().getItemInMainHand()) || remaining <= 0L) {
                 retire();
                 return;
             }

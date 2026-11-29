@@ -26,6 +26,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Transformation;
 import org.jspecify.annotations.NonNull;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -38,6 +40,8 @@ public final class ThrowingKnifeListener implements Listener {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final CooldownManager cooldownManager;
     private static final @NonNull PersistentDataType<Byte, Byte> PROJECTILE_DATA_TYPE = Objects.requireNonNull(
             PersistentDataType.BYTE);
@@ -45,9 +49,13 @@ public final class ThrowingKnifeListener implements Listener {
     private final @NonNull NamespacedKey projectileKey;
     private final Set<ItemDisplay> activeDisplays = ConcurrentHashMap.newKeySet();
 
-    public ThrowingKnifeListener(JavaPlugin plugin, ItemFactory itemFactory, CooldownManager cooldownManager) {
+    public ThrowingKnifeListener(JavaPlugin plugin, ItemFactory itemFactory,
+            ItemIdentificationService identification, ItemAvailabilityService availability,
+            CooldownManager cooldownManager) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.cooldownManager = cooldownManager;
         this.projectileKey = new NamespacedKey(plugin, "throwing_knife_projectile");
     }
@@ -78,7 +86,8 @@ public final class ThrowingKnifeListener implements Listener {
     public void onPlayerInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         ItemStack item = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isThrowingKnife(item)) {
+        if (!availability.isEnabled(ThrowingKnifeDefinition.ITEM_ID)
+                || !identification.matches(item, ThrowingKnifeDefinition.ITEM_ID)) {
             return;
         }
 
@@ -98,7 +107,7 @@ public final class ThrowingKnifeListener implements Listener {
             return;
         }
 
-        if (!itemFactory.isItemEnabled(ThrowingKnifeDefinition.ITEM_ID)) {
+        if (!availability.isEnabled(ThrowingKnifeDefinition.ITEM_ID)) {
             return;
         }
 
@@ -122,7 +131,7 @@ public final class ThrowingKnifeListener implements Listener {
                     sb.getPersistentDataContainer().set(projectileKey, PROJECTILE_DATA_TYPE, (byte) 1);
                 }));
 
-        ItemStack visualItem = itemFactory.createThrowingKnife();
+        ItemStack visualItem = itemFactory.create(ThrowingKnifeDefinition.ITEM_ID);
         visualItem.setAmount(1);
 
         Location spawnLoc = snowball.getLocation();
@@ -206,7 +215,7 @@ public final class ThrowingKnifeListener implements Listener {
 
             @NonNull World projectileWorld = Objects.requireNonNull(snowball.getWorld());
             projectileWorld.playSound(hitLoc, Sound.BLOCK_METAL_HIT, 0.5f, 1.8f);
-            projectileWorld.dropItemNaturally(hitLoc, itemFactory.createThrowingKnife());
+            projectileWorld.dropItemNaturally(hitLoc, itemFactory.create(ThrowingKnifeDefinition.ITEM_ID));
         }
     }
 

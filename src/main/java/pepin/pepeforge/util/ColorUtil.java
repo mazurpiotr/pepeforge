@@ -36,6 +36,31 @@ public final class ColorUtil {
     private ColorUtil() {
     }
 
+    public static String namedColor(String name) {
+        if (name.startsWith("#")) {
+            return translate("&" + name);
+        }
+        return switch (name.toLowerCase(java.util.Locale.ROOT)) {
+            case "black" -> BLACK;
+            case "dark_blue" -> DARK_BLUE;
+            case "dark_green" -> DARK_GREEN;
+            case "dark_aqua" -> DARK_AQUA;
+            case "dark_red" -> DARK_RED;
+            case "dark_purple" -> DARK_PURPLE;
+            case "gold" -> GOLD;
+            case "gray" -> GRAY;
+            case "dark_gray" -> DARK_GRAY;
+            case "blue" -> BLUE;
+            case "green" -> GREEN;
+            case "aqua" -> AQUA;
+            case "red" -> RED;
+            case "light_purple" -> LIGHT_PURPLE;
+            case "yellow" -> YELLOW;
+            case "white" -> WHITE;
+            default -> throw new IllegalArgumentException("Unknown item text color: " + name);
+        };
+    }
+
     /**
      * Translates alternate color codes (&amp;) and hex colors (&amp;#ffffff) to Minecraft formatting codes.
      *

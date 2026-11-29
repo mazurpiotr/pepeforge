@@ -5,12 +5,17 @@ import pepin.pepeforge.util.env.AdventureReflect;
 import pepin.pepeforge.util.env.ServerEnv;
 
 import java.util.List;
+import pepin.pepeforge.item.text.RenderedItemText;
 
 public final class DataComponentCompat {
 
     private static final DataComponentAdapter ADAPTER = createAdapter();
 
     private DataComponentCompat() {
+    }
+
+    public static boolean applyItemText(ItemStack item, RenderedItemText text) {
+        return ADAPTER.applyItemText(item, text);
     }
 
     public static void applyTranslatableItemTextData(ItemStack item, String nameTranslationKey, String nameColorName,
@@ -28,7 +33,9 @@ public final class DataComponentCompat {
                 return (DataComponentAdapter) Class.forName(
                         "pepin.pepeforge.util.itemmeta.paper.PaperDataComponentAdapter"
                 ).getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException | LinkageError ignored) {
+            } catch (ReflectiveOperationException | LinkageError error) {
+                java.util.logging.Logger.getLogger("PepeForge").log(java.util.logging.Level.WARNING,
+                        "Could not initialize item data components; using server-language text.", error);
             }
         }
         return new pepin.pepeforge.util.itemmeta.spigot.NoOpDataComponentAdapter();

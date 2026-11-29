@@ -23,7 +23,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockbukkit.mockbukkit.MockBukkit;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -95,7 +96,7 @@ class IceRapierListenerTest {
     @Test
     void otherRapiersAndDisabledItemsDoNotFreeze() {
         try (Fixture fixture = new Fixture()) {
-            when(fixture.factory.getRapierTier(fixture.item)).thenReturn(RapierTier.IRON, (RapierTier) null);
+            when(fixture.factory.getTier(fixture.item)).thenReturn(RapierTier.IRON, (RapierTier) null);
             fixture.listener.onDamage(fixture.damage(DamageCause.ENTITY_ATTACK));
             fixture.listener.onDamage(fixture.damage(DamageCause.ENTITY_ATTACK));
             verify(fixture.victim, never()).getFreezeTicks();
@@ -107,7 +108,7 @@ class IceRapierListenerTest {
     void bothModesFreezeTheirPrimaryTarget() {
         for (RapierMode mode : RapierMode.values()) {
             try (Fixture fixture = new Fixture()) {
-                when(fixture.factory.getRapierMode(fixture.item)).thenReturn(mode);
+                when(fixture.factory.getMode(fixture.item)).thenReturn(mode);
                 fixture.listener.onDamage(fixture.damage(DamageCause.ENTITY_ATTACK));
                 verify(fixture.victim).setFreezeTicks(200);
             }
@@ -117,7 +118,7 @@ class IceRapierListenerTest {
     @Test
     void cutFreezesAcceptedSecondaryTargetsAndSkipsCancelledOrAbsorbedTargetsIndividually() {
         try (Fixture fixture = new Fixture()) {
-            when(fixture.factory.getRapierMode(fixture.item)).thenReturn(RapierMode.CUT);
+            when(fixture.factory.getMode(fixture.item)).thenReturn(RapierMode.CUT);
             LivingEntity secondary = mock(LivingEntity.class);
             fixture.configureVictim(secondary);
             LivingEntity protectedTarget = mock(LivingEntity.class);
@@ -267,7 +268,9 @@ class IceRapierListenerTest {
         private final LivingEntity victim = mock(LivingEntity.class);
         private final World world = mock(World.class);
         private final ItemStack item = new ItemStack(Material.IRON_SWORD);
-        private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        private final RapierItemUpdater factory = mock(RapierItemUpdater.class);
         @SuppressWarnings("unchecked")
         private final Tag<EntityType> immuneTypes = mock(Tag.class);
         @SuppressWarnings("unchecked")
@@ -286,13 +289,16 @@ class IceRapierListenerTest {
             when(player.getWorld()).thenReturn(world);
             when(player.getInventory()).thenReturn(inventory);
             when(inventory.getItemInMainHand()).thenReturn(item);
-            when(factory.getRapierTier(item)).thenReturn(RapierTier.ICE);
-            when(factory.getRapierMode(item)).thenReturn(RapierMode.THRUST);
+            when(identification.getItemId(item)).thenReturn(RapierTier.ICE.itemId());
+            when(availability.isEnabled(RapierTier.ICE.itemId())).thenReturn(true);
+            when(factory.getTier(item)).thenReturn(RapierTier.ICE);
+            when(factory.getMode(item)).thenReturn(RapierMode.THRUST);
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(Entity.class))).thenReturn(true);
             configureVictim(victim);
             YamlConfiguration config = new YamlConfiguration();
             config.set("mechanics.ice_rapier.freeze_ticks", freezeTicks);
-            listener = new IceRapierListener(factory, IceRapierSettings.fromConfig(config), immuneTypes, immuneWearables);
+            listener = new IceRapierListener(identification, availability, factory,
+                    IceRapierSettings.fromConfig(config), immuneTypes, immuneWearables);
             listener.start();
         }
 

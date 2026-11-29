@@ -5,6 +5,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class CrescentBowRecipes {
@@ -15,10 +16,12 @@ public final class CrescentBowRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public CrescentBowRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public CrescentBowRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
@@ -29,11 +32,11 @@ public final class CrescentBowRecipes {
         RecipeRegistrar.remove(plugin, key);
         RecipeRegistrar.remove(plugin, legacyMirroredKey);
 
-        if (!itemFactory.isRecipeEnabled(CrescentBowDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(CrescentBowDefinition.ITEM_ID)) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.createCrescentBow());
+        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.create(CrescentBowDefinition.ITEM_ID));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [P][A][S]

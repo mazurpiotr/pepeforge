@@ -19,8 +19,8 @@ import pepin.pepeforge.gui.itemconfig.obsidianglaive.ObsidianGlaiveConfig;
 import pepin.pepeforge.gui.itemconfig.greatsword.GreatswordConfig;
 import pepin.pepeforge.gui.itemconfig.stormcleaver.StormcleaverConfig;
 import pepin.pepeforge.gui.itemconfig.windblade.WindBladeConfig;
-import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.util.ColorUtil;
 
 public final class ItemConfigMenu {
@@ -28,23 +28,25 @@ public final class ItemConfigMenu {
     private ItemConfigMenu() {
     }
 
-    public static @NonNull Inventory create(String itemId, ItemFactory itemFactory, PepeForgePlugin plugin) {
+    public static @NonNull Inventory create(String itemId, ItemAvailabilityService itemAvailability,
+                                            PepeForgePlugin plugin) {
         Inventory inventory = Objects.requireNonNull(Bukkit.createInventory(
                 new Holder(itemId),
                 27,
                 ColorUtil.DARK_GRAY + "Config: " + itemId));
 
-        refresh(inventory, itemFactory, plugin);
+        refresh(inventory, itemAvailability, plugin);
         return inventory;
     }
 
-    public static void refresh(Inventory inventory, ItemFactory itemFactory, PepeForgePlugin plugin) {
+    public static void refresh(Inventory inventory, ItemAvailabilityService itemAvailability,
+                               PepeForgePlugin plugin) {
         String itemId = getItemId(inventory);
         if (itemId == null) {
             throw new IllegalArgumentException("Expected an item configuration inventory");
         }
         inventory.clear();
-        buildCommonButtons(itemId, itemFactory, inventory);
+        buildCommonButtons(itemId, itemAvailability, inventory);
 
         if ("anchor".equals(itemId)) {
             AnchorConfig anchorConfig = new AnchorConfig(plugin);
@@ -87,9 +89,10 @@ public final class ItemConfigMenu {
 
     }
 
-    private static void buildCommonButtons(String itemId, ItemFactory itemFactory, Inventory inventory) {
-        boolean isEnabled = itemFactory.isItemEnabled(itemId);
-        boolean isRecipeEnabled = itemFactory.isRecipeEnabled(itemId);
+    private static void buildCommonButtons(String itemId, ItemAvailabilityService itemAvailability,
+                                           Inventory inventory) {
+        boolean isEnabled = itemAvailability.isEnabled(itemId);
+        boolean isRecipeEnabled = itemAvailability.isRecipeEnabled(itemId);
 
         ItemStack enabledBtn = ConfigIconography.createStateButton(isEnabled);
         ItemMeta enabledMeta = enabledBtn.getItemMeta();

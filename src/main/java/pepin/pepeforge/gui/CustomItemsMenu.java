@@ -10,6 +10,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.event.inventory.InventoryType;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.lang.PluginLang;
 
 public final class CustomItemsMenu {
@@ -17,7 +19,9 @@ public final class CustomItemsMenu {
     private CustomItemsMenu() {
     }
 
-    public static @NonNull Inventory create(PluginLang lang, ItemFactory itemFactory) {
+    public static @NonNull Inventory create(PluginLang lang, ItemRegistry itemRegistry,
+                                            ItemFactory itemFactory,
+                                            ItemAvailabilityService itemAvailability) {
         Holder holder = new Holder();
 
         Inventory inventory = Objects.requireNonNull(
@@ -30,8 +34,10 @@ public final class CustomItemsMenu {
         holder.setInventory(inventory);
 
         int slot = 0;
-        for (var item : itemFactory.createAllCustomItems()) {
-            inventory.setItem(slot++, item);
+        for (String itemId : itemRegistry.itemIds()) {
+            if (itemAvailability.isEnabled(itemId)) {
+                inventory.setItem(slot++, itemFactory.create(itemId));
+            }
         }
 
         return inventory;

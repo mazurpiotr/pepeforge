@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,6 +30,7 @@ class ObsidianGlaiveRecipesTest {
     private ServerMock server;
     private World world;
     private ItemFactory factory;
+    private ItemAvailabilityService availability;
     private ObsidianGlaiveRecipes recipes;
 
     @BeforeEach
@@ -35,13 +38,15 @@ class ObsidianGlaiveRecipesTest {
         server = MockBukkit.mock();
         world = server.addSimpleWorld("obsidian_glaive_recipes");
         factory = mock(ItemFactory.class);
-        when(factory.isRecipeEnabled("obsidian_glaive")).thenReturn(true);
+        availability = mock(ItemAvailabilityService.class);
+        when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
+        when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
         ItemStack result = new ItemStack(Material.DIAMOND_SWORD);
         var meta = result.getItemMeta();
         meta.getPersistentDataContainer().set(ITEM_ID, PersistentDataType.STRING, "obsidian_glaive");
         result.setItemMeta(meta);
-        when(factory.createObsidianGlaive()).thenReturn(result);
-        recipes = new ObsidianGlaiveRecipes(MockBukkit.createMockPlugin(), factory);
+        when(factory.create(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(result);
+        recipes = new ObsidianGlaiveRecipes(MockBukkit.createMockPlugin(), factory, availability);
     }
 
     @AfterEach
@@ -82,7 +87,7 @@ class ObsidianGlaiveRecipesTest {
     @Test
     void disablingRecipeRemovesRegistrationAndBothCraftingOrientations() {
         recipes.registerAll();
-        when(factory.isRecipeEnabled("obsidian_glaive")).thenReturn(false);
+        when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(false);
 
         recipes.registerAll();
 
@@ -106,7 +111,7 @@ class ObsidianGlaiveRecipesTest {
         recipes.discoverFor(player);
         verify(player).discoverRecipe(ObsidianGlaiveRecipes.KEY);
         clearInvocations(player);
-        when(factory.isRecipeEnabled("obsidian_glaive")).thenReturn(false);
+        when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(false);
         recipes.discoverFor(player);
         verify(player, never()).discoverRecipe(any(NamespacedKey.class));
     }

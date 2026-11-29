@@ -20,7 +20,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -44,7 +45,8 @@ public final class StormcleaverListener implements Listener {
     private static final int MAX_LEAP_CLEARANCE_BLOCKS = 8;
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final ChargeManager chargeManager;
     private final Map<UUID, LeapState> activeLeaps = new ConcurrentHashMap<>();
@@ -53,9 +55,11 @@ public final class StormcleaverListener implements Listener {
     private final Set<UUID> suppressedChargePlayers = ConcurrentHashMap.newKeySet();
     private ScheduledTaskCompat statusTask;
 
-    public StormcleaverListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang) {
+    public StormcleaverListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.chargeManager = new ChargeManager(
             new org.bukkit.NamespacedKey(plugin, StormcleaverDefinition.CHARGES_KEY_STRING));
@@ -77,12 +81,17 @@ public final class StormcleaverListener implements Listener {
         chargeManager.clear();
     }
 
+    private boolean isStormcleaver(ItemStack item) {
+        return availability.isEnabled(StormcleaverDefinition.ITEM_ID)
+                && identification.matches(item, StormcleaverDefinition.ITEM_ID);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player)
                 || !(event.getEntity() instanceof LivingEntity target)
                 || target == player
-                || !itemFactory.isStormcleaver(player.getInventory().getItemInMainHand())
+                || !isStormcleaver(player.getInventory().getItemInMainHand())
                 || DamageFlow.isSecondaryDamage(event)
                 || suppressedChargePlayers.contains(player.getUniqueId())) {
             return;
@@ -104,7 +113,7 @@ public final class StormcleaverListener implements Listener {
             return;
         }
         ItemStack item = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isStormcleaver(item) || !player.isOnGround()) {
+        if (!isStormcleaver(item) || !player.isOnGround()) {
             return;
         }
 
@@ -194,7 +203,7 @@ public final class StormcleaverListener implements Listener {
         long currentTick = player.getWorld().getGameTime();
         charges = chargeManager.decay(player, currentTick, getChargeDecayInterval(), 1, requiredCharges);
 
-        if (itemFactory.isStormcleaver(player.getInventory().getItemInMainHand())) {
+        if (isStormcleaver(player.getInventory().getItemInMainHand())) {
             if (charges >= requiredCharges) {
                 showReadyCharge(player);
             } else if (charges > 0) {

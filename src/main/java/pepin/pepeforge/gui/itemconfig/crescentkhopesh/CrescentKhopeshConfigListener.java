@@ -1,6 +1,7 @@
 package pepin.pepeforge.gui.itemconfig.crescentkhopesh;
 
 import org.bukkit.event.inventory.InventoryClickEvent;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.itemconfig.crescentkhopesh.CrescentKhopeshConfig.Setting;
 import pepin.pepeforge.weapons.crescentkhopesh.MoonstrikeMode;
@@ -21,13 +22,13 @@ public final class CrescentKhopeshConfigListener {
             for (Setting setting : Setting.values()) {
                 setting.save(plugin.getConfig(), setting.defaultValue);
             }
-            plugin.getConfig().set(MoonstrikeMode.CONFIG_PATH, MoonstrikeMode.SWEEP.name());
+            plugin.getConfig().set(CrescentKhopeshSettings.MODE_CONFIG_PATH, CrescentKhopeshSettings.DEFAULT_MODE.name());
             plugin.saveConfig();
             return true;
         }
-        MoonstrikeMode mode = MoonstrikeMode.fromConfig(plugin.getConfig());
+        MoonstrikeMode mode = CrescentKhopeshSettings.fromConfig(plugin.getConfig()).mode();
         if (event.getSlot() == 24) {
-            plugin.getConfig().set(MoonstrikeMode.CONFIG_PATH,
+            plugin.getConfig().set(CrescentKhopeshSettings.MODE_CONFIG_PATH,
                     (mode == MoonstrikeMode.SWEEP ? MoonstrikeMode.WAVE : MoonstrikeMode.SWEEP).name());
             plugin.saveConfig();
             return true;

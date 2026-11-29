@@ -1,6 +1,5 @@
 package pepin.pepeforge.weapons.solarshield;
 
-import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
@@ -23,17 +22,15 @@ import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.entity.Item;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,7 +40,9 @@ public final class SolarShieldListener implements Listener {
     private static final int OFF_HAND_INVENTORY_SLOT = 40;
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final SolarShieldVisualUpdater visualUpdater;
     private final PluginLang lang;
 
     private final Map<UUID, Double> activeProgress = new ConcurrentHashMap<>();
@@ -55,15 +54,16 @@ public final class SolarShieldListener implements Listener {
     private volatile long lifecycleGeneration;
     private volatile boolean running;
     private final pepin.pepeforge.util.ui.BossBarManager bossBarManager;
-    private final @NonNull NamespacedKey chargesKey;
 
-    public SolarShieldListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang,
-            pepin.pepeforge.util.ui.BossBarManager bossBarManager) {
+    public SolarShieldListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, SolarShieldVisualUpdater visualUpdater,
+            PluginLang lang, pepin.pepeforge.util.ui.BossBarManager bossBarManager) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
+        this.visualUpdater = visualUpdater;
         this.lang = lang;
         this.bossBarManager = bossBarManager;
-        this.chargesKey = new org.bukkit.NamespacedKey(plugin, SolarShieldDefinition.CHARGES_KEY_STRING);
     }
 
     public void startStatusTask() {
@@ -101,9 +101,9 @@ public final class SolarShieldListener implements Listener {
 
                         ItemStack activeShield = null;
                         boolean isMainHand = false;
-                        if (itemFactory.isSolarShield(offHand)) {
+                        if (isSolarShield(offHand)) {
                             activeShield = offHand;
-                        } else if (itemFactory.isSolarShield(mainHand)) {
+                        } else if (isSolarShield(mainHand)) {
                             activeShield = mainHand;
                             isMainHand = true;
                         }
@@ -115,10 +115,10 @@ public final class SolarShieldListener implements Listener {
                                     continue;
                                 }
                                 ItemStack item = inv.getItem(i);
-                                if (itemFactory.isSolarShield(item)) {
+                                if (isSolarShield(item)) {
                                     int currentCharges = getCharges(item);
                                     if (currentCharges > 0) {
-                                        itemFactory.updateSolarShieldVisuals(item, currentCharges - 1);
+                                        visualUpdater.updateVisuals(item, currentCharges - 1);
                                         inv.setItem(i, item);
                                     }
                                 }
@@ -137,7 +137,7 @@ public final class SolarShieldListener implements Listener {
                                     if (progress >= 1.0) {
                                         progress -= 1.0;
                                         int newCharges = charges + 1;
-                                        itemFactory.updateSolarShieldVisuals(activeShield, newCharges);
+                                        visualUpdater.updateVisuals(activeShield, newCharges);
                                         if (isMainHand) {
                                             inv.setItemInMainHand(activeShield);
                                         } else {
@@ -168,7 +168,7 @@ public final class SolarShieldListener implements Listener {
                                 if (charges > 0 || progress > 0.0) {
                                     if (progress <= 0.0 && charges > 0) {
                                         int newCharges = charges - 1;
-                                        itemFactory.updateSolarShieldVisuals(activeShield, newCharges);
+                                        visualUpdater.updateVisuals(activeShield, newCharges);
                                         if (isMainHand) {
                                             inv.setItemInMainHand(activeShield);
                                         } else {
@@ -183,7 +183,7 @@ public final class SolarShieldListener implements Listener {
                                         if (progress <= 0.0) {
                                             if (charges > 0) {
                                                 int newCharges = charges - 1;
-                                                itemFactory.updateSolarShieldVisuals(activeShield, newCharges);
+                                                visualUpdater.updateVisuals(activeShield, newCharges);
                                                 if (isMainHand) {
                                                     inv.setItemInMainHand(activeShield);
                                                 } else {
@@ -301,9 +301,9 @@ public final class SolarShieldListener implements Listener {
 
         ItemStack activeShield = null;
         boolean isMainHand = false;
-        if (itemFactory.isSolarShield(offHand)) {
+        if (isSolarShield(offHand)) {
             activeShield = offHand;
-        } else if (itemFactory.isSolarShield(mainHand)) {
+        } else if (isSolarShield(mainHand)) {
             activeShield = mainHand;
             isMainHand = true;
         }
@@ -314,7 +314,7 @@ public final class SolarShieldListener implements Listener {
 
         int charges = getCharges(activeShield);
         if (charges > 0) {
-            itemFactory.updateSolarShieldVisuals(activeShield, charges - 1);
+            visualUpdater.updateVisuals(activeShield, charges - 1);
             if (isMainHand) {
                 player.getInventory().setItemInMainHand(activeShield);
             } else {
@@ -379,7 +379,7 @@ public final class SolarShieldListener implements Listener {
 
         CraftingInventory inv = event.getInventory();
         for (ItemStack item : inv.getMatrix()) {
-            if (itemFactory.isSolarShield(item)) {
+            if (isSolarShield(item)) {
                 inv.setResult(null);
                 break;
             }
@@ -387,14 +387,12 @@ public final class SolarShieldListener implements Listener {
     }
 
     private int getCharges(ItemStack item) {
-        if (item == null || !item.hasItemMeta())
-            return 0;
-        @NonNull PersistentDataType<Integer, Integer> integerType = Objects.requireNonNull(
-                PersistentDataType.INTEGER);
-        Integer charges = item.getItemMeta().getPersistentDataContainer().get(
-                chargesKey,
-                integerType);
-        return charges == null ? 0 : charges;
+        return visualUpdater.getCharges(item);
+    }
+
+    private boolean isSolarShield(ItemStack item) {
+        return identification.matches(item, SolarShieldDefinition.ITEM_ID)
+                && availability.isEnabled(SolarShieldDefinition.ITEM_ID);
     }
 
     private void updateBossBar(Player player, double progress, int charges, boolean charging) {
@@ -417,7 +415,7 @@ public final class SolarShieldListener implements Listener {
     }
 
     private void resetShield(ItemStack shield) {
-        itemFactory.updateSolarShieldVisuals(shield, 0);
+        visualUpdater.updateVisuals(shield, 0);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -427,7 +425,7 @@ public final class SolarShieldListener implements Listener {
         }
         Item itemEntity = event.getEntity();
         ItemStack item = itemEntity.getItemStack();
-        if (itemFactory.isSolarShield(item)) {
+        if (isSolarShield(item)) {
             long generation = lifecycleGeneration;
             class DroppedShieldRunner implements Runnable {
                 volatile ScheduledTaskCompat taskRef;
@@ -461,7 +459,7 @@ public final class SolarShieldListener implements Listener {
                             if (progress >= 1.0) {
                                 progress -= 1.0;
                                 charges++;
-                                itemFactory.updateSolarShieldVisuals(shield, charges);
+                                visualUpdater.updateVisuals(shield, charges);
                                 updated = true;
                                 itemEntity.getWorld().spawnParticle(Particle.WAX_ON,
                                         itemEntity.getLocation().add(0, 0.5, 0), 5, 0.2, 0.2, 0.2, 0.05);
@@ -476,7 +474,7 @@ public final class SolarShieldListener implements Listener {
                         if (charges > 0 || progress > 0.0) {
                             if (progress <= 0.0 && charges > 0) {
                                 charges--;
-                                itemFactory.updateSolarShieldVisuals(shield, charges);
+                                visualUpdater.updateVisuals(shield, charges);
                                 updated = true;
                                 progress = 1.0;
                             }
@@ -485,7 +483,7 @@ public final class SolarShieldListener implements Listener {
                                 if (progress <= 0.0) {
                                     if (charges > 0) {
                                         charges--;
-                                        itemFactory.updateSolarShieldVisuals(shield, charges);
+                                        visualUpdater.updateVisuals(shield, charges);
                                         updated = true;
                                         progress = 1.0;
                                     } else {
@@ -524,7 +522,7 @@ public final class SolarShieldListener implements Listener {
         if (event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY
                 && clickedInv.getType() == InventoryType.PLAYER) {
             ItemStack item = event.getCurrentItem();
-            if (itemFactory.isSolarShield(item) && getCharges(item) > 0) {
+            if (isSolarShield(item) && getCharges(item) > 0) {
                 resetShield(item);
                 event.setCurrentItem(item);
             }
@@ -532,20 +530,20 @@ public final class SolarShieldListener implements Listener {
 
         if (clickedInv.equals(topInv)) {
             ItemStack cursorItem = event.getCursor();
-            if (itemFactory.isSolarShield(cursorItem) && getCharges(cursorItem) > 0) {
+            if (isSolarShield(cursorItem) && getCharges(cursorItem) > 0) {
                 resetShield(cursorItem);
             }
 
             if (event.getClick() == ClickType.SWAP_OFFHAND
                     && event.getWhoClicked() instanceof Player player) {
                 ItemStack offHandItem = player.getInventory().getItemInOffHand();
-                if (itemFactory.isSolarShield(offHandItem) && getCharges(offHandItem) > 0) {
+                if (isSolarShield(offHandItem) && getCharges(offHandItem) > 0) {
                     resetShield(offHandItem);
                     player.getInventory().setItemInOffHand(offHandItem);
                 }
 
                 ItemStack clickedItem = event.getCurrentItem();
-                if (itemFactory.isSolarShield(clickedItem) && getCharges(clickedItem) > 0) {
+                if (isSolarShield(clickedItem) && getCharges(clickedItem) > 0) {
                     resetShield(clickedItem);
                     event.setCurrentItem(clickedItem);
                 }
@@ -561,7 +559,7 @@ public final class SolarShieldListener implements Listener {
                 }
 
                 ItemStack hotbarItem = bottomInv.getItem(hotbarButton);
-                if (itemFactory.isSolarShield(hotbarItem) && getCharges(hotbarItem) > 0) {
+                if (isSolarShield(hotbarItem) && getCharges(hotbarItem) > 0) {
                     resetShield(hotbarItem);
                 }
             }
@@ -575,7 +573,7 @@ public final class SolarShieldListener implements Listener {
             return;
 
         ItemStack oldCursor = event.getOldCursor();
-        if (itemFactory.isSolarShield(oldCursor) && getCharges(oldCursor) > 0) {
+        if (isSolarShield(oldCursor) && getCharges(oldCursor) > 0) {
             for (java.util.Map.Entry<Integer, ItemStack> entry : event.getNewItems().entrySet()) {
                 if (entry.getKey() < topInv.getSize()) {
                     resetShield(entry.getValue());
@@ -587,7 +585,7 @@ public final class SolarShieldListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInventoryMoveItem(InventoryMoveItemEvent event) {
         ItemStack item = event.getItem();
-        if (itemFactory.isSolarShield(item) && getCharges(item) > 0) {
+        if (isSolarShield(item) && getCharges(item) > 0) {
             resetShield(item);
             event.setItem(item);
         }

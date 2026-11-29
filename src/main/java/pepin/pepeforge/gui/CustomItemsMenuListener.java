@@ -6,20 +6,24 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
 
 public final class CustomItemsMenuListener implements Listener {
 
     private final PluginLang lang;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService itemIdentification;
+    private final ItemAvailabilityService itemAvailability;
     private final TwoHandedEquipmentObserver equipmentObserver;
 
-    public CustomItemsMenuListener(PluginLang lang, ItemFactory itemFactory,
+    public CustomItemsMenuListener(PluginLang lang, ItemIdentificationService itemIdentification,
+            ItemAvailabilityService itemAvailability,
             TwoHandedEquipmentObserver equipmentObserver) {
         this.lang = lang;
-        this.itemFactory = itemFactory;
+        this.itemIdentification = itemIdentification;
+        this.itemAvailability = itemAvailability;
         this.equipmentObserver = equipmentObserver;
     }
 
@@ -48,8 +52,8 @@ public final class CustomItemsMenuListener implements Listener {
             return;
         }
 
-        String itemId = itemFactory.getItemId(clicked);
-        if (itemId == null || !itemFactory.isItemEnabled(itemId)) {
+        String itemId = itemIdentification.getItemId(clicked);
+        if (itemId == null || !itemAvailability.isEnabled(itemId)) {
             return;
         }
 

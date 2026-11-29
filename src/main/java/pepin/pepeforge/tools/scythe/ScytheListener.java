@@ -21,7 +21,8 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.NonNull;
 
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -50,10 +51,12 @@ public final class ScytheListener implements Listener {
 
     private static final ThreadLocal<Boolean> PROTECTION_CHECK = ThreadLocal.withInitial(() -> false);
 
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
 
-    public ScytheListener(ItemFactory itemFactory) {
-        this.itemFactory = itemFactory;
+    public ScytheListener(ItemIdentificationService identification, ItemAvailabilityService availability) {
+        this.identification = identification;
+        this.availability = availability;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -64,7 +67,8 @@ public final class ScytheListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack tool = player.getInventory().getItemInMainHand();
-        ScytheTier tier = itemFactory.getScytheTier(tool);
+        String itemId = identification.getItemId(tool);
+        ScytheTier tier = availability.isEnabled(itemId) ? ScytheTier.fromItemId(itemId) : null;
         if (tier == null) {
             return;
         }

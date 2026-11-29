@@ -6,10 +6,10 @@ import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import pepin.pepeforge.weapons.emberfang.EmberfangSettings;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.ConfigIconography;
 import pepin.pepeforge.util.ColorUtil;
-import pepin.pepeforge.weapons.emberfang.EmberfangDefinition;
 
 public final class EmberfangConfig {
 
@@ -33,15 +33,15 @@ public final class EmberfangConfig {
         ItemMeta damageMeta = damageButton.getItemMeta();
         if (damageMeta != null) {
             double fireDamage = plugin.getConfig().getDouble(
-                    EmberfangDefinition.FIRE_DAMAGE_CONFIG_PATH,
-                    EmberfangDefinition.FIRE_DAMAGE);
+                    EmberfangSettings.FIRE_DAMAGE_CONFIG_PATH,
+                    EmberfangSettings.DEFAULT_FIRE_DAMAGE);
             damageMeta.setDisplayName(ColorUtil.GOLD + "Bonus Fire Damage: "
                     + ColorUtil.GREEN + formatDamage(fireDamage));
             damageMeta.setLore(List.of(
-                    ColorUtil.GRAY + "Range: " + formatDamage(EmberfangDefinition.MIN_FIRE_DAMAGE)
-                            + "-" + formatDamage(EmberfangDefinition.MAX_FIRE_DAMAGE),
-                    ColorUtil.GRAY + "Left-Click: -" + formatDamage(EmberfangDefinition.FIRE_DAMAGE_STEP),
-                    ColorUtil.GRAY + "Right-Click: +" + formatDamage(EmberfangDefinition.FIRE_DAMAGE_STEP)));
+                    ColorUtil.GRAY + "Range: " + formatDamage(EmberfangSettings.MIN_FIRE_DAMAGE)
+                            + "-" + formatDamage(EmberfangSettings.GUI_MAX_FIRE_DAMAGE),
+                    ColorUtil.GRAY + "Left-Click: -" + formatDamage(EmberfangSettings.FIRE_DAMAGE_STEP),
+                    ColorUtil.GRAY + "Right-Click: +" + formatDamage(EmberfangSettings.FIRE_DAMAGE_STEP)));
             damageButton.setItemMeta(damageMeta);
         }
         inventory.setItem(19, damageButton);

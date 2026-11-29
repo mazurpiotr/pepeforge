@@ -16,23 +16,27 @@ import org.bukkit.persistence.PersistentDataType;
 
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
-import pepin.pepeforge.weapons.greatsword.GreatswordTier;
-import pepin.pepeforge.tools.scythe.ScytheTier;
-import pepin.pepeforge.weapons.windblade.WindBladeTier;
-import pepin.pepeforge.weapons.rapier.RapierTier;
+import pepin.pepeforge.weapons.rapier.RapierItemUpdater;
 
 import java.util.Map;
 
 public final class SmithingUpgradeListener implements Listener {
 
     private final ItemFactory itemFactory;
-    private final NamespacedKey itemIdKey;
+    private final ItemIdentificationService itemIdentification;
+    private final ItemAvailabilityService itemAvailability;
+    private final RapierItemUpdater rapierUpdater;
 
-    public SmithingUpgradeListener(ItemFactory itemFactory) {
+    public SmithingUpgradeListener(ItemFactory itemFactory, ItemIdentificationService itemIdentification,
+                                   ItemAvailabilityService itemAvailability,
+                                   RapierItemUpdater rapierUpdater) {
         this.itemFactory = itemFactory;
-        // Hardcoded key for storing custom item ID in PersistentDataContainer
-        this.itemIdKey = new NamespacedKey("pepeforge", "item_id"); 
+        this.itemIdentification = itemIdentification;
+        this.itemAvailability = itemAvailability;
+        this.rapierUpdater = rapierUpdater;
     }
 
     // 1. EVENT: Show the custom result in the smithing table UI
@@ -72,7 +76,7 @@ public final class SmithingUpgradeListener implements Listener {
         if (template == null || template.getType() != Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE) return null;
         if (addition == null || addition.getType() != Material.NETHERITE_INGOT) return null;
 
-        String customId = getCustomItemId(baseItem);
+        String customId = itemIdentification.getItemId(baseItem);
         if (customId == null) return null; // Not our custom item, let vanilla handle it
 
         ItemStack properResult = null;
@@ -81,24 +85,24 @@ public final class SmithingUpgradeListener implements Listener {
         switch (customId) {
             case ItemIds.DIAMOND_RAPIER:
                 if (baseItem.getType() != Material.DIAMOND_SWORD
-                        || !itemFactory.isItemEnabled(ItemIds.DIAMOND_RAPIER)
-                        || !itemFactory.isRecipeEnabled(ItemIds.NETHERITE_RAPIER)) {
+                        || !itemAvailability.isEnabled(ItemIds.DIAMOND_RAPIER)
+                        || !itemAvailability.isRecipeEnabled(ItemIds.NETHERITE_RAPIER)) {
                     return new ItemStack(Material.AIR);
                 }
-                properResult = itemFactory.createRapier(RapierTier.NETHERITE);
-                itemFactory.updateRapierMode(properResult, itemFactory.getRapierMode(baseItem));
+                properResult = itemFactory.create(ItemIds.NETHERITE_RAPIER);
+                rapierUpdater.updateMode(properResult, rapierUpdater.getMode(baseItem));
                 break;
-            case "diamond_greatsword":
-                properResult = itemFactory.createGreatsword(GreatswordTier.NETHERITE);
+            case ItemIds.DIAMOND_GREATSWORD:
+                properResult = itemFactory.create(ItemIds.NETHERITE_GREATSWORD);
                 break;
-            case "diamond_wind_blade":
-                properResult = itemFactory.createWindBlade(WindBladeTier.NETHERITE);
+            case ItemIds.DIAMOND_WIND_BLADE:
+                properResult = itemFactory.create(ItemIds.NETHERITE_WIND_BLADE);
                 break;
-            case "diamond_scythe":
-                properResult = itemFactory.createScythe(ScytheTier.NETHERITE);
+            case ItemIds.DIAMOND_SCYTHE:
+                properResult = itemFactory.create(ItemIds.NETHERITE_SCYTHE);
                 break;
-            case "crescent_spear":
-            case "crescent_khopesh":
+            case ItemIds.CRESCENT_SPEAR:
+            case ItemIds.CRESCENT_KHOPESH:
                 // Prevent unsupported upgrades from losing custom item identity.
                 return new ItemStack(Material.AIR);
             default:
@@ -110,15 +114,6 @@ public final class SmithingUpgradeListener implements Listener {
         }
 
         return properResult;
-    }
-
-    private String getCustomItemId(ItemStack item) {
-        if (!item.hasItemMeta()) return null;
-        ItemMeta meta = item.getItemMeta();
-        if (meta.getPersistentDataContainer().has(itemIdKey, PersistentDataType.STRING)) {
-            return meta.getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING);
-        }
-        return null;
     }
 
     private static void applyEnchantmentsAndDamage(ItemStack source, ItemStack target) {

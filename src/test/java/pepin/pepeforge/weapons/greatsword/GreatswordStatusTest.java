@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockbukkit.mockbukkit.MockBukkit;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -216,7 +217,8 @@ class GreatswordStatusTest {
             fixture.listener.stop();
             assertEquals(1, cleanups.size());
 
-            GreatswordListener replacement = new GreatswordListener(fixture.plugin, fixture.items, fixture.lang);
+            GreatswordListener replacement = new GreatswordListener(fixture.plugin, fixture.items,
+                    fixture.availability, fixture.lang);
             replacement.start();
             replacement.refreshEquipment(fixture.player, false);
             fixture.actionBars.clearInvocations();
@@ -270,7 +272,8 @@ class GreatswordStatusTest {
         final Server server = mock(Server.class);
         final Player player = mock(Player.class);
         final PlayerInventory inventory = mock(PlayerInventory.class);
-        final ItemFactory items = mock(ItemFactory.class);
+        final ItemIdentificationService items = mock(ItemIdentificationService.class);
+        final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         final PluginLang lang = mock(PluginLang.class);
         final World world = mock(World.class);
         final ItemStack weapon = mock(ItemStack.class);
@@ -293,7 +296,8 @@ class GreatswordStatusTest {
             when(player.getLocation()).thenAnswer(ignored -> new Location(world, 0, 64, 0));
             when(world.getGameTime()).thenAnswer(ignored -> time.get());
             when(inventory.getItemInMainHand()).thenReturn(weapon);
-            when(items.getGreatswordTier(weapon)).thenReturn(GreatswordTier.IRON);
+            when(items.getItemId(weapon)).thenReturn(GreatswordTier.IRON.itemId());
+            when(availability.isEnabled(GreatswordTier.IRON.itemId())).thenReturn(true);
             when(lang.text("messages.two_handed.offhand_required")).thenReturn("offhand");
             when(lang.text("messages.greatsword.rhythm")).thenReturn("{bar} {stage}/{max_stage}");
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(player)).thenReturn(true);
@@ -304,7 +308,7 @@ class GreatswordStatusTest {
                         tasks.add(task);
                         return task;
                     });
-            listener = new GreatswordListener(plugin, items, lang);
+            listener = new GreatswordListener(plugin, items, availability, lang);
             listener.start();
         }
 

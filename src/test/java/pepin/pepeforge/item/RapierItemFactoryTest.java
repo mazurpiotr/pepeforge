@@ -31,6 +31,7 @@ import pepin.pepeforge.recipe.SmithingUpgradeListener;
 import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 import pepin.pepeforge.weapons.rapier.RapierMode;
+import pepin.pepeforge.weapons.rapier.RapierItemUpdater;
 import pepin.pepeforge.weapons.rapier.RapierTier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,7 +42,9 @@ class RapierItemFactoryTest {
     private JavaPlugin plugin;
     private PluginLang lang;
     private YamlConfiguration config;
+    private ItemRuntime runtime;
     private ItemFactory factory;
+    private RapierItemUpdater updater;
 
     @BeforeAll
     static void startServer() {
@@ -66,7 +69,9 @@ class RapierItemFactoryTest {
         when(lang.getItemLoreForLang(anyString(), anyString())).thenAnswer(call -> new ArrayList<>(
                 List.of("---", "Attack", "Left-click", "Sneak + right-click", "One-Handed", "Rare", "---")));
         when(lang.getTextForLang(anyString(), anyString())).thenAnswer(call -> call.getArgument(0));
-        factory = new ItemFactory(plugin, lang, null);
+        runtime = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
+        factory = runtime.factory();
+        updater = runtime.rapierUpdater();
     }
 
     @ParameterizedTest
@@ -74,14 +79,14 @@ class RapierItemFactoryTest {
     void tiersHaveTheirOwnIdentityModelAndFinalCombatAttributes(RapierTier tier) {
         try (MockedStatic<AttackAnimationCompat> animation = animations();
                 MockedStatic<ItemMetaCompat> metadata = mockStatic(ItemMetaCompat.class, CALLS_REAL_METHODS)) {
-            ItemStack item = factory.createRapier(tier);
+            ItemStack item = factory.create(tier.itemId());
             assertEquals(tier.baseMaterial(), item.getType());
-            assertEquals(tier.itemId(), factory.getItemId(item));
-            assertEquals(tier, factory.getRapierTier(item));
+            assertEquals(tier.itemId(), runtime.identification().getItemId(item));
+            assertEquals(tier, updater.getTier(item));
             // MockBukkit 4.110.0 drops item_model when cloning item metadata.
             metadata.verify(() -> ItemMetaCompat.setItemModel(any(ItemMeta.class), eq(tier.modelKey())), atLeastOnce());
-            assertEquals(RapierMode.THRUST, factory.getRapierMode(item));
-            assertTrue(factory.getAllCanonicalIds().contains(tier.itemId()));
+            assertEquals(RapierMode.THRUST, updater.getMode(item));
+            assertTrue(runtime.registry().itemIds().contains(tier.itemId()));
             double expectedDamage = switch (tier) {
                 case IRON -> 5;
                 case DIAMOND -> 6;
@@ -102,17 +107,17 @@ class RapierItemFactoryTest {
     @EnumSource(RapierTier.class)
     void refreshingLegacyModesPreservesTheirCombatBehaviorAndWritesCurrentNames(RapierTier tier) {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemFactory reloaded = new ItemFactory(plugin, lang, null);
+            ItemRuntime reloaded = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
             NamespacedKey modeKey = new NamespacedKey("pepeforge", "rapier_mode");
             for (String legacyMode : List.of("STAB", "SWEEP")) {
-                ItemStack item = factory.createRapier(tier);
+                ItemStack item = factory.create(tier.itemId());
                 ItemMeta meta = item.getItemMeta();
                 meta.getPersistentDataContainer().set(modeKey, PersistentDataType.STRING, legacyMode);
                 item.setItemMeta(meta);
                 RapierMode expected = legacyMode.equals("SWEEP") ? RapierMode.CUT : RapierMode.THRUST;
 
-                assertEquals(expected, reloaded.getRapierMode(item));
-                assertTrue(reloaded.refreshRapier(item));
+                assertEquals(expected, reloaded.rapierUpdater().getMode(item));
+                assertTrue(reloaded.rapierUpdater().refresh(item));
                 assertEquals(expected.name(), item.getItemMeta().getPersistentDataContainer()
                         .get(modeKey, PersistentDataType.STRING));
                 assertEquals(3 + expected.attackRangeBonus(),
@@ -125,7 +130,7 @@ class RapierItemFactoryTest {
     @Test
     void repeatedModeSwitchesPreserveItemDataAndForeignAttributesWithoutDuplicatingStats() {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemStack item = factory.createRapier(RapierTier.DIAMOND);
+            ItemStack item = factory.create(RapierTier.DIAMOND.itemId());
             var meta = item.getItemMeta();
             ItemMetaCompat.setDisplayName(meta, "My Rapier");
             ((Damageable) meta).setDamage(21);
@@ -134,11 +139,11 @@ class RapierItemFactoryTest {
                     foreignKey, 2, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
             item.setItemMeta(meta);
 
-            factory.updateRapierMode(item, RapierMode.CUT);
-            factory.updateRapierMode(item, RapierMode.THRUST);
-            factory.updateRapierMode(item, RapierMode.CUT);
+            updater.updateMode(item, RapierMode.CUT);
+            updater.updateMode(item, RapierMode.THRUST);
+            updater.updateMode(item, RapierMode.CUT);
 
-            assertEquals(RapierMode.CUT, factory.getRapierMode(item.clone()));
+            assertEquals(RapierMode.CUT, updater.getMode(item.clone()));
             assertEquals("My Rapier", ItemMetaCompat.getDisplayName(item.getItemMeta()));
             assertEquals(21, ((Damageable) item.getItemMeta()).getDamage());
             assertEquals(2, item.getItemMeta().getAttributeModifiers(Attribute.ATTACK_DAMAGE).size());
@@ -154,30 +159,33 @@ class RapierItemFactoryTest {
     @Test
     void reloadRefreshesExistingItemsOnceAndPreservesMode() {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemStack item = factory.createRapier(RapierTier.IRON);
-            factory.updateRapierMode(item, RapierMode.CUT);
-            assertFalse(factory.refreshRapier(item));
+            ItemStack item = factory.create(RapierTier.IRON.itemId());
+            updater.updateMode(item, RapierMode.CUT);
+            assertFalse(updater.refresh(item));
             config.set("mechanics.rapier.attack_speed", 2.5);
             config.set("mechanics.rapier.damage.iron", 4.0);
-            ItemFactory reloaded = new ItemFactory(plugin, lang, null);
+            ItemStack beforeReload = factory.create(RapierTier.IRON.itemId());
+            assertEquals(5, 1 + modifierTotal(beforeReload, Attribute.ATTACK_DAMAGE));
+            assertEquals(2, 4 + modifierTotal(beforeReload, Attribute.ATTACK_SPEED));
+            ItemRuntime reloaded = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
 
-            assertTrue(reloaded.refreshRapier(item));
-            assertFalse(reloaded.refreshRapier(item));
-            assertEquals(RapierMode.CUT, reloaded.getRapierMode(item));
+            assertTrue(reloaded.rapierUpdater().refresh(item));
+            assertFalse(reloaded.rapierUpdater().refresh(item));
+            assertEquals(RapierMode.CUT, reloaded.rapierUpdater().getMode(item));
             assertEquals(0, modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
             assertEquals(2.5, 4 + modifierTotal(item, Attribute.ATTACK_SPEED));
             assertEquals(4, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             config.set("items.iron_rapier.enabled", false);
-            assertNull(reloaded.getRapierTier(item));
-            assertFalse(reloaded.knownGiveNames().contains("iron_rapier"));
+            assertEquals(RapierTier.IRON, reloaded.rapierUpdater().getTier(item));
+            assertFalse(reloaded.availability().enabledItemIds().contains("iron_rapier"));
         }
     }
 
     @Test
     void smithingPreservesModeEnchantmentsWearAndCustomName() {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemStack diamond = factory.createRapier(RapierTier.DIAMOND);
-            factory.updateRapierMode(diamond, RapierMode.CUT);
+            ItemStack diamond = factory.create(RapierTier.DIAMOND.itemId());
+            updater.updateMode(diamond, RapierMode.CUT);
             var meta = diamond.getItemMeta();
             ItemMetaCompat.setDisplayName(meta, "Duelist");
             ((Damageable) meta).setDamage(37);
@@ -187,13 +195,14 @@ class RapierItemFactoryTest {
             SmithingInventory inventory = smithingInventory(diamond);
             when(event.getInventory()).thenReturn(inventory);
 
-            new SmithingUpgradeListener(factory).onPrepareSmithing(event);
+            new SmithingUpgradeListener(factory, runtime.identification(), runtime.availability(), updater)
+                    .onPrepareSmithing(event);
 
             ArgumentCaptor<ItemStack> result = ArgumentCaptor.forClass(ItemStack.class);
             verify(event).setResult(result.capture());
             ItemStack netherite = result.getValue();
-            assertEquals(RapierTier.NETHERITE, factory.getRapierTier(netherite));
-            assertEquals(RapierMode.CUT, factory.getRapierMode(netherite));
+            assertEquals(RapierTier.NETHERITE, updater.getTier(netherite));
+            assertEquals(RapierMode.CUT, updater.getMode(netherite));
             assertEquals(0, modifierTotal(netherite, Attribute.ENTITY_INTERACTION_RANGE));
             assertEquals(37, ((Damageable) netherite.getItemMeta()).getDamage());
             assertEquals(3, netherite.getEnchantmentLevel(Enchantment.SWEEPING_EDGE));
@@ -204,14 +213,15 @@ class RapierItemFactoryTest {
     @Test
     void disabledSmithingBlocksTheVanillaUpgradeAndDoesNotConsumeIngredients() {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemStack diamond = factory.createRapier(RapierTier.DIAMOND);
+            ItemStack diamond = factory.create(RapierTier.DIAMOND.itemId());
             config.set("items.netherite_rapier.recipe_enabled", false);
             SmithingInventory inventory = smithingInventory(diamond);
             PrepareSmithingEvent prepare = mock(PrepareSmithingEvent.class);
             when(prepare.getInventory()).thenReturn(inventory);
             SmithItemEvent take = mock(SmithItemEvent.class);
             when(take.getInventory()).thenReturn(inventory);
-            SmithingUpgradeListener listener = new SmithingUpgradeListener(factory);
+            SmithingUpgradeListener listener = new SmithingUpgradeListener(
+                    factory, runtime.identification(), runtime.availability(), updater);
 
             listener.onPrepareSmithing(prepare);
             listener.onSmithItem(take);
@@ -233,8 +243,8 @@ class RapierItemFactoryTest {
     @Test
     void iceDamageTracksActualWearAndRepairWithoutChangingModeOrForeignAttributes() {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemStack item = factory.createRapier(RapierTier.ICE);
-            factory.updateRapierMode(item, RapierMode.CUT);
+            ItemStack item = factory.create(RapierTier.ICE.itemId());
+            updater.updateMode(item, RapierMode.CUT);
             var meta = item.getItemMeta();
             ItemMetaCompat.setDisplayName(meta, "Winter");
             meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
@@ -243,18 +253,18 @@ class RapierItemFactoryTest {
             ((Damageable) meta).setDamage(16);
             item.setItemMeta(meta);
 
-            assertTrue(factory.refreshRapier(item));
-            assertFalse(factory.refreshRapier(item));
+            assertTrue(updater.refresh(item));
+            assertFalse(updater.refresh(item));
             assertEquals(8.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             assertEquals(2, item.getItemMeta().getAttributeModifiers(Attribute.ATTACK_DAMAGE).size());
             assertEquals("Winter", ItemMetaCompat.getDisplayName(item.getItemMeta()));
-            assertEquals(RapierMode.CUT, factory.getRapierMode(item));
+            assertEquals(RapierMode.CUT, updater.getMode(item));
             meta = item.getItemMeta();
             ((Damageable) meta).setDamage(0);
             item.setItemMeta(meta);
-            assertTrue(factory.refreshRapier(item));
+            assertTrue(updater.refresh(item));
             assertEquals(10.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
-            factory.updateRapierMode(item, RapierMode.THRUST);
+            updater.updateMode(item, RapierMode.THRUST);
             assertEquals(32, ((Damageable) item.getItemMeta()).getMaxDamage());
             assertEquals(0, ((Damageable) item.getItemMeta()).getDamage());
         }
@@ -263,18 +273,19 @@ class RapierItemFactoryTest {
     @Test
     void changingIceDurabilityOnReloadPreservesWearFractionAndDamage() {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
-            ItemStack item = factory.createRapier(RapierTier.ICE);
+            ItemStack item = factory.create(RapierTier.ICE.itemId());
             var meta = item.getItemMeta();
             ((Damageable) meta).setDamage(16);
             item.setItemMeta(meta);
             config.set("mechanics.ice_rapier.max_durability", 64);
-            ItemFactory reloaded = new ItemFactory(plugin, lang, null);
+            assertEquals(32, ((Damageable) factory.create(RapierTier.ICE.itemId()).getItemMeta()).getMaxDamage());
+            ItemRuntime reloaded = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
 
-            assertTrue(reloaded.refreshRapier(item));
+            assertTrue(reloaded.rapierUpdater().refresh(item));
             assertEquals(64, ((Damageable) item.getItemMeta()).getMaxDamage());
             assertEquals(32, ((Damageable) item.getItemMeta()).getDamage());
             assertEquals(6.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
-            assertFalse(reloaded.refreshRapier(item));
+            assertFalse(reloaded.rapierUpdater().refresh(item));
         }
     }
 

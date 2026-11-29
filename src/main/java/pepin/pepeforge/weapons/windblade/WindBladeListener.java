@@ -20,7 +20,8 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.aura.AuraManager;
@@ -49,19 +50,22 @@ public final class WindBladeListener implements Listener {
             true);
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final CooldownManager cooldownManager;
     private final AuraManager auraManager;
 
     public WindBladeListener(
             JavaPlugin plugin,
-            ItemFactory itemFactory,
+            ItemIdentificationService identification,
+            ItemAvailabilityService availability,
             PluginLang lang,
             CooldownManager cooldownManager,
             AuraManager auraManager) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.cooldownManager = cooldownManager;
         this.auraManager = auraManager;
@@ -80,7 +84,7 @@ public final class WindBladeListener implements Listener {
                         return;
                     }
                     ItemStack held = player.getInventory().getItemInMainHand();
-                    WindBladeTier tier = itemFactory.getWindBladeTier(held);
+                    WindBladeTier tier = getEnabledTier(held);
                     if (tier == null || !tier.grantsHoldingSpeed()) {
                         return;
                     }
@@ -109,7 +113,7 @@ public final class WindBladeListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack mainHandItem = player.getInventory().getItemInMainHand();
-        if (itemFactory.getWindBladeTier(mainHandItem) == null) {
+        if (getEnabledTier(mainHandItem) == null) {
             return;
         }
 
@@ -153,7 +157,7 @@ public final class WindBladeListener implements Listener {
             return;
         }
 
-        WindBladeTier tier = itemFactory.getWindBladeTier(player.getInventory().getItemInMainHand());
+        WindBladeTier tier = getEnabledTier(player.getInventory().getItemInMainHand());
         if (tier == null || tier.hitSpeedDurationTicks() <= 0) {
             return;
         }
@@ -203,7 +207,7 @@ public final class WindBladeListener implements Listener {
             }
         }
         player.addPotionEffect(candidate);
-        auraManager.addOrExtendActiveAura(player, new WindAuraEffect(itemFactory), candidate.getDuration());
+        auraManager.addOrExtendActiveAura(player, new WindAuraEffect(identification, availability), candidate.getDuration());
     }
 
     private void denyInteraction(PlayerInteractEvent event) {
@@ -239,6 +243,11 @@ public final class WindBladeListener implements Listener {
     private boolean isDashWhileGlidingEnabled() {
         return plugin.getConfig().getBoolean(DASH_WHILE_GLIDING_CONFIG_PATH,
             WindBladeTier.DEFAULT_DASH_WHILE_GLIDING);
+    }
+
+    private WindBladeTier getEnabledTier(ItemStack item) {
+        String itemId = identification.getItemId(item);
+        return availability.isEnabled(itemId) ? WindBladeTier.fromItemId(itemId) : null;
     }
 
 }

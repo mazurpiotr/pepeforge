@@ -155,11 +155,14 @@ items:
     lore:
       - "&6---------------"
       - "&eUmiejętność: &dKsiężycowe Uderzenie"
-      - "&3Co trzecie trafienie wręcz wyzwala księżycowe cięcie."
-      - "&3Każdy cel daje 0,5 HP tarczy, do 4 HP na 4 sekundy."
+      - "&3Trafienia wręcz do aktywacji: {hits}. Tryb: {mode}."
+      - "&3Każdy cel daje 0,5 HP tarczy, do {shield_limit} HP na 4 sekundy."
       - "&3Za dnia zadaje 1 mniej obrażeń, ale pod światłem księżyca zadaje 2 więcej."
       - "Epicki"
       - "&6---------------"
+    dynamic_text:
+      mode_sweep: "Zamach"
+      mode_wave: "Fala"
   chisel:
     fallback_name: "Dłuto"
     lore:

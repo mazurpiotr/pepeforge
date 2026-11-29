@@ -1,5 +1,7 @@
 package pepin.pepeforge.item;
 
+import java.util.List;
+
 public final class ItemIds {
 
     public static final String CRESCENT_BOW = "crescent_bow";
@@ -27,6 +29,33 @@ public final class ItemIds {
     public static final String THROWING_KNIFE = "throwing_knife";
     public static final String STORMCLEAVER = "stormcleaver";
     public static final String EMBERFANG = "emberfang";
+
+    public static final List<String> ALL = List.of(
+            CRESCENT_BOW,
+            CRESCENT_SPEAR,
+            CRESCENT_KHOPESH,
+            OBSIDIAN_GLAIVE,
+            CHISEL,
+            KATANA,
+            IRON_WIND_BLADE,
+            DIAMOND_WIND_BLADE,
+            NETHERITE_WIND_BLADE,
+            IRON_GREATSWORD,
+            DIAMOND_GREATSWORD,
+            NETHERITE_GREATSWORD,
+            IRON_RAPIER,
+            DIAMOND_RAPIER,
+            NETHERITE_RAPIER,
+            ICE_RAPIER,
+            IRON_SCYTHE,
+            DIAMOND_SCYTHE,
+            NETHERITE_SCYTHE,
+            CRIMSON_SWORD,
+            SOLAR_SHIELD,
+            ANCHOR,
+            THROWING_KNIFE,
+            STORMCLEAVER,
+            EMBERFANG);
 
     private ItemIds() {
     }

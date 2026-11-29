@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,8 +52,11 @@ class MetricsConfigMenuTest {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
         when(player.hasPermission("pepeforge.config")).thenReturn(true);
+        ItemRegistry registry = mock(ItemRegistry.class);
+        when(registry.itemIds()).thenReturn(List.of());
         ItemFactory factory = mock(ItemFactory.class);
-        when(factory.getAllCanonicalIds()).thenReturn(List.of());
+        ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         PluginLang lang = mock(PluginLang.class);
         when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
         when(lang.message(anyString())).thenAnswer(call -> call.getArgument(0));
@@ -58,7 +64,8 @@ class MetricsConfigMenuTest {
             config.set("metrics.enabled", call.getArgument(0, Boolean.class));
             return null;
         }).when(plugin).setMetricsEnabled(anyBoolean());
-        listener = new ConfigMenuListener(plugin, factory, lang);
+        listener = new ConfigMenuListener(
+                plugin, registry, factory, identification, availability, lang);
         InventoryView view = mock(InventoryView.class);
         when(view.getTopInventory()).thenAnswer(call -> inventory);
         when(player.getOpenInventory()).thenReturn(view);

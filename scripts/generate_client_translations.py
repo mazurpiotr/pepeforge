@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 LANG_DIR = ROOT / "src/main/resources/lang"
 OUTPUT_DIR = ROOT / "resourcepack/assets/pepeforge/lang"
 ITEM_IDS_SOURCE = ROOT / "src/main/java/pepin/pepeforge/item/ItemIds.java"
-ITEM_FACTORY_SOURCE = ROOT / "src/main/java/pepin/pepeforge/item/ItemFactory.java"
 CRIMSON_LORE_KEYS = {
     0: "1",
     1: "level",
@@ -105,21 +104,20 @@ def generate_language(items: dict[str, Any]) -> dict[str, str]:
                 raise ValueError("items.crimson_sword.features must be a mapping")
             if set(features) != set(CRIMSON_FEATURE_KEYS):
                 raise ValueError("items.crimson_sword.features keys do not match Crimson Sword runtime keys")
-            for feature_key in CRIMSON_FEATURE_KEYS:
-                add_translation(
-                    result,
-                    f"{base}.feature.{feature_key}",
-                    features[feature_key],
-                    drop_legacy_colors=True,
-                )
             dynamic_text = item.get("dynamic_text")
             if not isinstance(dynamic_text, dict) or set(dynamic_text) != set(CRIMSON_DYNAMIC_TEXT_KEYS):
                 raise ValueError("items.crimson_sword.dynamic_text keys do not match Crimson Sword runtime keys")
-            for dynamic_key in CRIMSON_DYNAMIC_TEXT_KEYS:
-                add_translation(result, f"{base}.dynamic.{dynamic_key}", dynamic_text[dynamic_key])
         else:
             for index, line in enumerate(lore, start=1):
                 add_translation(result, f"{base}.lore.{index}", line)
+        for section, suffix in (("features", "feature"), ("dynamic_text", "dynamic")):
+            entries = item.get(section, {})
+            if not isinstance(entries, dict):
+                raise ValueError(f"items.{item_id}.{section} must be a mapping")
+            for name, value in entries.items():
+                if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_]+", name):
+                    raise ValueError(f"Invalid key in items.{item_id}.{section}: {name!r}")
+                add_translation(result, f"{base}.{suffix}.{name}", value, drop_legacy_colors=section == "features")
     return result
 
 
@@ -130,13 +128,12 @@ def placeholder_names(value: str) -> list[str]:
 def canonical_item_ids() -> set[str]:
     ids_source = ITEM_IDS_SOURCE.read_text(encoding="utf-8")
     constants = dict(re.findall(r'public static final String (\w+) = "([^"]+)";', ids_source))
-    factory_source = ITEM_FACTORY_SOURCE.read_text(encoding="utf-8")
-    match = re.search(r"CANONICAL_ITEM_IDS\s*=\s*List\.of\((.*?)\);", factory_source, re.DOTALL)
+    match = re.search(r"ALL\s*=\s*List\.of\((.*?)\);", ids_source, re.DOTALL)
     if match is None:
-        raise ValueError(f"Could not find ItemFactory.CANONICAL_ITEM_IDS in {ITEM_FACTORY_SOURCE}")
-    constant_names = re.findall(r"ItemIds\.(\w+)", match.group(1))
+        raise ValueError(f"Could not find ItemIds.ALL in {ITEM_IDS_SOURCE}")
+    constant_names = re.findall(r"\b([A-Z][A-Z0-9_]*)\b", match.group(1))
     if not constant_names or any(name not in constants for name in constant_names):
-        raise ValueError("ItemFactory.CANONICAL_ITEM_IDS contains an unknown or missing ItemIds constant")
+        raise ValueError("ItemIds.ALL contains an unknown or missing ItemIds constant")
     return {constants[name] for name in constant_names}
 
 
@@ -185,13 +182,12 @@ def main() -> int:
             if item_id == "crimson_sword":
                 for index, semantic_key in CRIMSON_LORE_KEYS.items():
                     source_values[locale][f"{base}.lore.{semantic_key}"] = item["lore"][index]
-                for feature_key in CRIMSON_FEATURE_KEYS:
-                    source_values[locale][f"{base}.feature.{feature_key}"] = item["features"][feature_key]
-                for dynamic_key in CRIMSON_DYNAMIC_TEXT_KEYS:
-                    source_values[locale][f"{base}.dynamic.{dynamic_key}"] = item["dynamic_text"][dynamic_key]
             else:
                 for index, line in enumerate(item["lore"], start=1):
                     source_values[locale][f"{base}.lore.{index}"] = line
+            for section, suffix in (("features", "feature"), ("dynamic_text", "dynamic")):
+                for name, value in item.get(section, {}).items():
+                    source_values[locale][f"{base}.{suffix}.{name}"] = value
 
     for key in sorted(reference_keys):
         reference = placeholder_names(source_values[reference_locale][key])

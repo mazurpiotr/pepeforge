@@ -7,7 +7,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.NonNull;
 
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveItemState;
+import pepin.pepeforge.weapons.rapier.RapierItemUpdater;
 import pepin.pepeforge.weapons.solarshield.SolarShieldDefinition;
+import pepin.pepeforge.weapons.solarshield.SolarShieldVisualUpdater;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -16,18 +21,31 @@ public class ItemMigrator {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemIdentificationService itemIdentification;
+    private final ItemAvailabilityService itemAvailability;
+    private final RapierItemUpdater rapierUpdater;
+    private final SolarShieldVisualUpdater solarShieldUpdater;
+    private final ObsidianGlaiveItemState obsidianGlaiveItemState;
     private final Map<String, NamespacedKey> defaultModelKeys = new HashMap<>();
     private boolean active;
 
-    public ItemMigrator(JavaPlugin plugin, ItemFactory itemFactory, boolean initialState) {
+    public ItemMigrator(JavaPlugin plugin, ItemFactory itemFactory,
+            ItemIdentificationService itemIdentification, ItemAvailabilityService itemAvailability,
+            RapierItemUpdater rapierUpdater, SolarShieldVisualUpdater solarShieldUpdater,
+            boolean initialState, ObsidianGlaiveItemState obsidianGlaiveItemState) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.itemIdentification = itemIdentification;
+        this.itemAvailability = itemAvailability;
+        this.rapierUpdater = rapierUpdater;
+        this.solarShieldUpdater = solarShieldUpdater;
+        this.obsidianGlaiveItemState = obsidianGlaiveItemState;
         this.active = initialState;
 
         // Cache default item_models for each known custom item to avoid creating ItemStacks during hot migration
-        for (String itemId : itemFactory.knownGiveNames()) {
-            ItemStack reference = itemFactory.createByName(itemId);
-            if (reference != null && reference.hasItemMeta()) {
+        for (String itemId : itemAvailability.enabledItemIds()) {
+            ItemStack reference = itemFactory.create(itemId);
+            if (reference.hasItemMeta()) {
                 ItemMeta refMeta = reference.getItemMeta();
                 if (refMeta.hasItemModel()) {
                     defaultModelKeys.put(itemId, refMeta.getItemModel());
@@ -49,15 +67,15 @@ public class ItemMigrator {
             return false;
         }
 
-        String itemId = itemFactory.getItemId(item);
+        String itemId = itemIdentification.getItemId(item);
         if (itemId == null) {
             return false;
         }
 
-        if (itemFactory.refreshRapier(item)) {
+        if (rapierUpdater.refresh(item)) {
             return true;
         }
-        if (itemFactory.refreshObsidianGlaive(item)) {
+        if (obsidianGlaiveItemState.refresh(item)) {
             return true;
         }
 
@@ -72,10 +90,11 @@ public class ItemMigrator {
             item.setItemMeta(oldMeta);
 
             // Re-apply any dynamic visuals that might depend on NBT state (e.g. Solar Shield charges)
-            if (itemFactory.isSolarShield(item)) {
+            if (itemAvailability.isEnabled(itemId)
+                    && itemIdentification.matches(item, SolarShieldDefinition.ITEM_ID)) {
                 @NonNull NamespacedKey chargesKey = new NamespacedKey(plugin, SolarShieldDefinition.CHARGES_KEY_STRING);
                 int charges = oldMeta.getPersistentDataContainer().getOrDefault(chargesKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
-                itemFactory.updateSolarShieldVisuals(item, charges);
+                solarShieldUpdater.updateVisuals(item, charges);
             }
             return true;
         }

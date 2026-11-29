@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,6 +28,7 @@ class RapierRecipesTest {
     private ServerMock server;
     private World world;
     private ItemFactory factory;
+    private ItemAvailabilityService availability;
     private RapierRecipes recipes;
 
     @BeforeEach
@@ -35,17 +37,18 @@ class RapierRecipesTest {
         world = server.addSimpleWorld("rapier_recipes");
         JavaPlugin plugin = MockBukkit.createMockPlugin();
         factory = mock(ItemFactory.class);
+        availability = mock(ItemAvailabilityService.class);
         for (RapierTier tier : RapierTier.values()) {
-            when(factory.isItemEnabled(tier.itemId())).thenReturn(true);
-            when(factory.isRecipeEnabled(tier.itemId())).thenReturn(true);
+            when(availability.isEnabled(tier.itemId())).thenReturn(true);
+            when(availability.isRecipeEnabled(tier.itemId())).thenReturn(true);
             ItemStack item = new ItemStack(tier.baseMaterial());
             var meta = item.getItemMeta();
             meta.getPersistentDataContainer().set(new NamespacedKey("pepeforge", "item_id"),
                     PersistentDataType.STRING, tier.itemId());
             item.setItemMeta(meta);
-            when(factory.createRapier(tier)).thenReturn(item);
+            when(factory.create(tier.itemId())).thenReturn(item);
         }
-        recipes = new RapierRecipes(plugin, factory);
+        recipes = new RapierRecipes(plugin, factory, availability);
     }
 
     @AfterEach
@@ -55,7 +58,7 @@ class RapierRecipesTest {
 
     @Test
     void craftableRapiersRequireOneStickAndTwoBladeMaterialsInOneRow() {
-        when(factory.isRecipeEnabled(RapierTier.NETHERITE.itemId())).thenReturn(false);
+        when(availability.isRecipeEnabled(RapierTier.NETHERITE.itemId())).thenReturn(false);
         recipes.registerAll();
         for (RapierTier tier : new RapierTier[]{RapierTier.IRON, RapierTier.DIAMOND, RapierTier.ICE}) {
             ShapedRecipe recipe = assertInstanceOf(ShapedRecipe.class, server.getRecipe(RapierRecipeKeys.forTier(tier)));
@@ -84,7 +87,7 @@ class RapierRecipesTest {
         recipes.registerAll();
         SmithingTransformRecipe recipe = assertInstanceOf(SmithingTransformRecipe.class,
                 server.getRecipe(RapierRecipeKeys.NETHERITE_RAPIER));
-        assertTrue(recipe.getBase().test(factory.createRapier(RapierTier.DIAMOND)));
+        assertTrue(recipe.getBase().test(factory.create(RapierTier.DIAMOND.itemId())));
         assertFalse(recipe.getBase().test(new ItemStack(Material.DIAMOND_SWORD)));
         assertTrue(recipe.getTemplate().test(new ItemStack(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE)));
         assertFalse(recipe.getTemplate().test(new ItemStack(Material.DIAMOND)));
@@ -94,9 +97,9 @@ class RapierRecipesTest {
     @Test
     void registrationAndDiscoveryRespectRecipeAndItemAvailabilityAndRemoveOldRecipes() {
         recipes.registerAll();
-        when(factory.isRecipeEnabled(RapierTier.IRON.itemId())).thenReturn(false);
-        when(factory.isItemEnabled(RapierTier.DIAMOND.itemId())).thenReturn(false);
-        when(factory.isItemEnabled(RapierTier.ICE.itemId())).thenReturn(false);
+        when(availability.isRecipeEnabled(RapierTier.IRON.itemId())).thenReturn(false);
+        when(availability.isEnabled(RapierTier.DIAMOND.itemId())).thenReturn(false);
+        when(availability.isEnabled(RapierTier.ICE.itemId())).thenReturn(false);
         recipes.registerAll();
         for (RapierTier tier : RapierTier.values()) {
             assertNull(server.getRecipe(RapierRecipeKeys.forTier(tier)));
@@ -105,7 +108,7 @@ class RapierRecipesTest {
         PlayerInventory inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.contains(any(Material.class))).thenReturn(true);
-        new RapierRecipeDiscovery(factory).discoverFor(player);
+        new RapierRecipeDiscovery(availability).discoverFor(player);
         verify(player, never()).discoverRecipe(any(NamespacedKey.class));
     }
 
@@ -116,8 +119,8 @@ class RapierRecipesTest {
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.contains(Material.DIAMOND)).thenReturn(true);
         when(inventory.contains(Material.NETHERITE_INGOT)).thenReturn(true);
-        when(factory.isRecipeEnabled(RapierTier.NETHERITE.itemId())).thenReturn(false);
-        new RapierRecipeDiscovery(factory).discoverFor(player);
+        when(availability.isRecipeEnabled(RapierTier.NETHERITE.itemId())).thenReturn(false);
+        new RapierRecipeDiscovery(availability).discoverFor(player);
         verify(player).discoverRecipe(RapierRecipeKeys.DIAMOND_RAPIER);
         verify(player, never()).discoverRecipe(RapierRecipeKeys.IRON_RAPIER);
         verify(player, never()).discoverRecipe(RapierRecipeKeys.NETHERITE_RAPIER);

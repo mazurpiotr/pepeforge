@@ -189,7 +189,7 @@ Moon-themed melee weapon with a lunar slash and temporary shield.
 
 | Feature | Details |
 |---------|---------|
-| Moonstrike | Every third hit by default unleashes a lunar slash. The hit count and mode are configurable.|
+| Moonstrike | Every third hit by default unleashes a lunar slash. The hit count, mode and slash geometry are configurable. |
 | Shield | Each accepted target grants 0.5 shield HP, up to 4 HP by default, for 4 seconds. The shield limit is configurable. |
 
 **Crafting** (Shaped Recipe):

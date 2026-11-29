@@ -21,7 +21,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -291,7 +292,8 @@ class GlaiveKnockbackTest {
                 mutation.accept(raised);
                 return null;
             }).when(events).callEvent(any());
-            adapter = new BukkitGlaiveCombatAdapter(plugin, mock(ItemFactory.class), null);
+            adapter = new BukkitGlaiveCombatAdapter(plugin, mock(ItemIdentificationService.class),
+                    mock(ItemAvailabilityService.class), null);
         }
 
         private boolean push(double strength) {

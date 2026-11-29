@@ -5,19 +5,23 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraEffect;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 public final class StormcleaverAuraEffect implements AuraEffect {
 
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final org.bukkit.NamespacedKey chargesKey;
     private final JavaPlugin plugin;
 
-    public StormcleaverAuraEffect(JavaPlugin plugin, ItemFactory itemFactory) {
+    public StormcleaverAuraEffect(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.chargesKey = new org.bukkit.NamespacedKey(plugin, StormcleaverDefinition.CHARGES_KEY_STRING);
     }
 
@@ -35,7 +39,8 @@ public final class StormcleaverAuraEffect implements AuraEffect {
         int requiredCharges = Math.max(1, Math.min(10, configuredCharges));
         int charges = PersistentDataCompat.getInt(player, chargesKey);
 
-        if (!itemFactory.isStormcleaver(held)
+        if (!availability.isEnabled(StormcleaverDefinition.ITEM_ID)
+                || !identification.matches(held, StormcleaverDefinition.ITEM_ID)
                 || (offHand != null && !offHand.getType().isAir())
                 || charges < requiredCharges) {
             return;

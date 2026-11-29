@@ -7,24 +7,27 @@ import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.recipe.CraftingBookCategory;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class ObsidianGlaiveRecipes {
     public static final NamespacedKey KEY = new NamespacedKey("pepeforge", "obsidian_glaive");
     private final JavaPlugin plugin;
     private final ItemFactory factory;
+    private final ItemAvailabilityService availability;
 
-    public ObsidianGlaiveRecipes(JavaPlugin plugin, ItemFactory factory) {
+    public ObsidianGlaiveRecipes(JavaPlugin plugin, ItemFactory factory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.factory = factory;
+        this.availability = availability;
     }
 
     public void registerAll() {
         unregisterAll();
-        if (!factory.isRecipeEnabled(ObsidianGlaiveDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(ObsidianGlaiveDefinition.ITEM_ID)) {
             return;
         }
-        ShapedRecipe recipe = new ShapedRecipe(KEY, factory.createObsidianGlaive());
+        ShapedRecipe recipe = new ShapedRecipe(KEY, factory.create(ObsidianGlaiveDefinition.ITEM_ID));
         recipe.setCategory(CraftingBookCategory.EQUIPMENT);
         recipe.shape("  O", " S ", "S  ");
         recipe.setIngredient('O', Material.OBSIDIAN);
@@ -37,7 +40,7 @@ public final class ObsidianGlaiveRecipes {
     }
 
     public void discoverFor(Player player) {
-        if (factory.isRecipeEnabled(ObsidianGlaiveDefinition.ITEM_ID)
+        if (availability.isRecipeEnabled(ObsidianGlaiveDefinition.ITEM_ID)
                 && player.getInventory().contains(Material.OBSIDIAN)) {
             player.discoverRecipe(KEY);
         }

@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.weapons.crescentbow.CrescentBowRecipes;
 import pepin.pepeforge.weapons.katana.KatanaRecipes;
 
@@ -35,6 +36,7 @@ class MirroredRecipesTest {
     private World world;
     private JavaPlugin plugin;
     private ItemFactory factory;
+    private ItemAvailabilityService availability;
 
     @BeforeEach
     void setUp() {
@@ -42,10 +44,11 @@ class MirroredRecipesTest {
         world = server.addSimpleWorld("recipes");
         plugin = MockBukkit.createMockPlugin();
         factory = mock(ItemFactory.class);
-        when(factory.isRecipeEnabled("katana")).thenReturn(true);
-        when(factory.isRecipeEnabled("crescent_bow")).thenReturn(true);
-        when(factory.createKatana()).thenReturn(result(Material.IRON_SWORD, "katana"));
-        when(factory.createCrescentBow()).thenReturn(result(Material.BOW, "crescent_bow"));
+        availability = mock(ItemAvailabilityService.class);
+        when(availability.isRecipeEnabled("katana")).thenReturn(true);
+        when(availability.isRecipeEnabled("crescent_bow")).thenReturn(true);
+        when(factory.create("katana")).thenReturn(result(Material.IRON_SWORD, "katana"));
+        when(factory.create("crescent_bow")).thenReturn(result(Material.BOW, "crescent_bow"));
     }
 
     @AfterEach
@@ -104,7 +107,7 @@ class MirroredRecipesTest {
     @EnumSource(Weapon.class)
     void disablingRecipeRemovesBothKeysAndBothOrientations(Weapon weapon) {
         register(weapon);
-        when(factory.isRecipeEnabled(weapon.itemId)).thenReturn(false);
+        when(availability.isRecipeEnabled(weapon.itemId)).thenReturn(false);
 
         register(weapon);
 
@@ -116,9 +119,9 @@ class MirroredRecipesTest {
 
     private void register(Weapon weapon) {
         if (weapon == Weapon.KATANA) {
-            new KatanaRecipes(plugin, factory).registerAll();
+            new KatanaRecipes(plugin, factory, availability).registerAll();
         } else {
-            new CrescentBowRecipes(plugin, factory).registerAll();
+            new CrescentBowRecipes(plugin, factory, availability).registerAll();
         }
     }
 

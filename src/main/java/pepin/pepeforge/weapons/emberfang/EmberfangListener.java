@@ -24,7 +24,8 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -37,13 +38,20 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class EmberfangListener implements Listener {
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final EmberfangItemUpdater itemUpdater;
+    private final EmberfangSettings settings;
     private final Set<UUID> selfBurningPlayers = ConcurrentHashMap.newKeySet();
     private ScheduledTaskCompat selfBurnTask;
 
-    public EmberfangListener(JavaPlugin plugin, ItemFactory itemFactory) {
+    public EmberfangListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, EmberfangItemUpdater itemUpdater, EmberfangSettings settings) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
+        this.itemUpdater = itemUpdater;
+        this.settings = settings;
     }
 
     public void start() {
@@ -68,13 +76,18 @@ public final class EmberfangListener implements Listener {
         selfBurningPlayers.clear();
     }
 
+    private boolean isEmberfang(ItemStack item) {
+        return identification.matches(item, EmberfangDefinition.ITEM_ID)
+                && availability.isEnabled(EmberfangDefinition.ITEM_ID);
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void addFireDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player)
                 || !(event.getEntity() instanceof LivingEntity target)
                 || target == player
                 || DamageFlow.isSecondaryDamage(event)
-                || !itemFactory.isEmberfang(player.getInventory().getItemInMainHand())) {
+                || !isEmberfang(player.getInventory().getItemInMainHand())) {
             return;
         }
 
@@ -94,7 +107,7 @@ public final class EmberfangListener implements Listener {
                 || !(event.getEntity() instanceof LivingEntity target)
                 || target == player
                 || DamageFlow.isSecondaryDamage(event)
-                || !itemFactory.isEmberfang(player.getInventory().getItemInMainHand())) {
+                || !isEmberfang(player.getInventory().getItemInMainHand())) {
             return;
         }
 
@@ -205,24 +218,24 @@ public final class EmberfangListener implements Listener {
         ItemStack[] storageContents = player.getInventory().getStorageContents();
         for (int slot = 0; slot < storageContents.length; slot++) {
             ItemStack item = storageContents[slot];
-            if (itemFactory.updateEmberfangText(item)) {
+            if (itemUpdater.updateText(item)) {
                 player.getInventory().setItem(slot, item);
             }
         }
         ItemStack offHand = player.getInventory().getItemInOffHand();
-        if (itemFactory.updateEmberfangText(offHand)) {
+        if (itemUpdater.updateText(offHand)) {
             player.getInventory().setItemInOffHand(offHand);
         }
         ItemStack cursor = player.getItemOnCursor();
-        if (itemFactory.updateEmberfangText(cursor)) {
+        if (itemUpdater.updateText(cursor)) {
             player.setItemOnCursor(cursor);
         }
     }
 
     private boolean refreshSelfBurnState(Player player) {
         UUID playerId = player.getUniqueId();
-        boolean shouldBurn = itemFactory.isEmberfang(player.getInventory().getItemInMainHand())
-                || itemFactory.isEmberfang(player.getInventory().getItemInOffHand());
+        boolean shouldBurn = isEmberfang(player.getInventory().getItemInMainHand())
+                || isEmberfang(player.getInventory().getItemInOffHand());
         if (shouldBurn && !hasFireProtectionArmor(player)) {
             selfBurningPlayers.add(playerId);
             return true;
@@ -261,6 +274,6 @@ public final class EmberfangListener implements Listener {
         double reduction = Math.min(
                 EmberfangDefinition.MAX_FIRE_PROTECTION_REDUCTION,
                 fireProtectionLevels * EmberfangDefinition.FIRE_PROTECTION_REDUCTION_PER_LEVEL);
-        return itemFactory.getEmberfangFireDamage() * (1.0D - reduction);
+        return settings.fireDamage() * (1.0D - reduction);
     }
 }

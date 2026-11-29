@@ -10,6 +10,9 @@ import org.bukkit.inventory.ItemStack;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.CustomItemsMenu;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.ColorUtil;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
@@ -27,6 +30,9 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
     private final PepeForgePlugin plugin;
     private final PluginLang lang;
     private final ItemFactory itemFactory;
+    private final ItemRegistry itemRegistry;
+    private final ItemIdentificationService itemIdentification;
+    private final ItemAvailabilityService itemAvailability;
     private final CrimsonSwordManager crimsonSwordManager;
     private final pepin.pepeforge.stats.StatisticsManager statsManager;
     private final pepin.pepeforge.item.ItemMigrator itemMigrator;
@@ -34,12 +40,17 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
     private final TwoHandedEquipmentObserver equipmentObserver;
 
     public PepeForgeCommand(PepeForgePlugin plugin, PluginLang lang, ItemFactory itemFactory,
+            ItemRegistry itemRegistry, ItemIdentificationService itemIdentification,
+            ItemAvailabilityService itemAvailability,
             CrimsonSwordManager crimsonSwordManager,
             pepin.pepeforge.stats.StatisticsManager statsManager, pepin.pepeforge.item.ItemMigrator itemMigrator,
             TwoHandedEquipmentObserver equipmentObserver) {
         this.plugin = plugin;
         this.lang = lang;
         this.itemFactory = itemFactory;
+        this.itemRegistry = itemRegistry;
+        this.itemIdentification = itemIdentification;
+        this.itemAvailability = itemAvailability;
         this.crimsonSwordManager = crimsonSwordManager;
         this.statsManager = statsManager;
         this.itemMigrator = itemMigrator;
@@ -63,7 +74,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(lang.message("messages.command.players_only"));
                 return true;
             }
-            player.openInventory(CustomItemsMenu.create(lang, itemFactory));
+            player.openInventory(CustomItemsMenu.create(lang, itemRegistry, itemFactory, itemAvailability));
             return true;
         }
 
@@ -107,7 +118,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             ItemStack item = player.getInventory().getItemInMainHand();
-            if (!CrimsonSwordDefinition.ITEM_ID.equals(itemFactory.getItemId(item))) {
+            if (!CrimsonSwordDefinition.ITEM_ID.equals(itemIdentification.getItemId(item))) {
                 sender.sendMessage(lang.message("messages.command.crimson_sword_only"));
                 return true;
             }
@@ -165,16 +176,17 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!itemFactory.isKnownItemName(args[1])) {
+        String itemId = itemRegistry.resolveId(args[1]).orElse(null);
+        if (itemId == null) {
             sender.sendMessage(lang.message("messages.command.unknown_item", Map.of("item", args[1])));
             return true;
         }
-        if (!itemFactory.isItemEnabledByName(args[1])) {
+        if (!itemAvailability.isEnabled(itemId)) {
             sender.sendMessage(lang.message("messages.command.item_disabled", Map.of("item", args[1])));
             return true;
         }
 
-        ItemStack item = itemFactory.createByName(args[1]);
+        ItemStack item = itemFactory.create(itemId);
 
         Player target = Bukkit.getPlayerExact(args[2]);
         if (target == null) {
@@ -182,8 +194,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        String itemName = itemFactory.getBestName(item);
-        String itemId = itemFactory.getItemId(item);
+        String itemName = itemIdentification.getBestName(item);
         String targetName = args[2];
         SchedulerCompat.runForPlayer(target, plugin, () -> {
             if (!target.isOnline()) {
@@ -272,7 +283,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                     .collect(Collectors.toList());
         }
         if (args.length == 2 && "give".equalsIgnoreCase(args[0])) {
-            return itemFactory.knownGiveNames().stream()
+            return itemAvailability.enabledItemIds().stream()
                     .filter(name -> name.startsWith(args[1].toLowerCase()))
                     .collect(Collectors.toList());
         }

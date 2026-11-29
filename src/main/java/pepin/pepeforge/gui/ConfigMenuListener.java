@@ -21,6 +21,9 @@ import pepin.pepeforge.gui.itemconfig.windblade.WindBladeConfigListener;
 import pepin.pepeforge.gui.itemconfig.stormcleaver.StormcleaverConfigListener;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -34,7 +37,10 @@ import java.util.function.Consumer;
 public final class ConfigMenuListener implements Listener {
 
     private final PepeForgePlugin plugin;
+    private final ItemRegistry itemRegistry;
     private final ItemFactory itemFactory;
+    private final ItemIdentificationService itemIdentification;
+    private final ItemAvailabilityService itemAvailability;
     private final PluginLang lang;
 
     // Listeners for specific item config menus
@@ -53,9 +59,14 @@ public final class ConfigMenuListener implements Listener {
     private final Object sessionLock = new Object();
     private volatile boolean running = true;
 
-    public ConfigMenuListener(PepeForgePlugin plugin, ItemFactory itemFactory, PluginLang lang) {
+    public ConfigMenuListener(PepeForgePlugin plugin, ItemRegistry itemRegistry, ItemFactory itemFactory,
+                              ItemIdentificationService itemIdentification,
+                              ItemAvailabilityService itemAvailability, PluginLang lang) {
         this.plugin = plugin;
+        this.itemRegistry = itemRegistry;
         this.itemFactory = itemFactory;
+        this.itemIdentification = itemIdentification;
+        this.itemAvailability = itemAvailability;
         this.lang = lang;
         this.anchorConfigListener = new AnchorConfigListener(plugin);
         this.rapierConfigListener = new RapierConfigListener(plugin);
@@ -143,7 +154,7 @@ public final class ConfigMenuListener implements Listener {
                 session.cancelPending();
             }
         }
-        show(session, ConfigMenu.create(itemFactory, plugin, lang));
+        show(session, ConfigMenu.create(itemRegistry, itemFactory, itemAvailability, plugin, lang));
     }
 
     public void stop() {
@@ -293,10 +304,10 @@ public final class ConfigMenuListener implements Listener {
             return;
         }
 
-        String itemId = itemFactory.getItemId(clicked);
+        String itemId = itemIdentification.getItemId(clicked);
         if (itemId != null) {
             defer(player, event.getView().getTopInventory(), session ->
-                    show(session, ItemConfigMenu.create(itemId, itemFactory, plugin)));
+                    show(session, ItemConfigMenu.create(itemId, itemAvailability, plugin)));
         }
     }
 
@@ -369,12 +380,12 @@ public final class ConfigMenuListener implements Listener {
 
         if (event.getSlot() == 26) {
             defer(player, event.getView().getTopInventory(), session ->
-                    show(session, ConfigMenu.create(itemFactory, plugin, lang)));
+                    show(session, ConfigMenu.create(itemRegistry, itemFactory, itemAvailability, plugin, lang)));
         }
 
         if (refresh) {
             markDirty(player);
-            ItemConfigMenu.refresh(event.getView().getTopInventory(), itemFactory, plugin);
+            ItemConfigMenu.refresh(event.getView().getTopInventory(), itemAvailability, plugin);
         }
     }
 

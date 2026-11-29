@@ -9,10 +9,10 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.ConfigIconography;
 import pepin.pepeforge.util.ColorUtil;
-import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshDefinition;
 import pepin.pepeforge.weapons.crescentkhopesh.MoonstrikeMode;
 
 public final class CrescentKhopeshConfig {
@@ -33,7 +33,7 @@ public final class CrescentKhopeshConfig {
         }
         inventory.setItem(18, reset);
 
-        MoonstrikeMode mode = MoonstrikeMode.fromConfig(plugin.getConfig());
+        MoonstrikeMode mode = CrescentKhopeshSettings.fromConfig(plugin.getConfig()).mode();
         inventory.setItem(23, null);
         for (Setting setting : Setting.values()) {
             if (!setting.isAvailable(mode)) {
@@ -72,19 +72,26 @@ public final class CrescentKhopeshConfig {
 
     enum Setting {
         HITS(19, "hits_required", "Required Hits", ConfigIconography.CHARGES,
-                CrescentKhopeshDefinition.DEFAULT_HITS_REQUIRED, 1, 100, 1, "hits", true),
+                CrescentKhopeshSettings.DEFAULT_HITS_REQUIRED,
+                CrescentKhopeshSettings.MIN_HITS_REQUIRED, CrescentKhopeshSettings.MAX_HITS_REQUIRED, 1, "hits", true),
         SHIELD_CAP(20, "shield_absorption", "Shield Limit", Material.GOLD_INGOT,
-                CrescentKhopeshDefinition.DEFAULT_SHIELD_ABSORPTION, 0, 40, 1, "hearts", false),
+                CrescentKhopeshSettings.DEFAULT_SHIELD_ABSORPTION,
+                CrescentKhopeshSettings.MIN_SHIELD_ABSORPTION, CrescentKhopeshSettings.MAX_SHIELD_ABSORPTION, 1, "hearts", false),
         RANGE(21, "wave_range", "Wave Range", ConfigIconography.RANGE,
-                CrescentKhopeshDefinition.DEFAULT_WAVE_RANGE, 0.1, 16, 0.1, "blocks", false),
+                CrescentKhopeshSettings.DEFAULT_WAVE_RANGE,
+                CrescentKhopeshSettings.MIN_DIMENSION, CrescentKhopeshSettings.MAX_DIMENSION, 0.1, "blocks", false),
         WIDTH(22, "wave_width", "Wave Width", ConfigIconography.RANGE,
-                CrescentKhopeshDefinition.DEFAULT_WAVE_WIDTH, 0.1, 16, 0.1, "blocks", false),
+                CrescentKhopeshSettings.DEFAULT_WAVE_WIDTH,
+                CrescentKhopeshSettings.MIN_DIMENSION, CrescentKhopeshSettings.MAX_DIMENSION, 0.1, "blocks", false),
         SPEED(23, "wave_speed", "Wave Speed", ConfigIconography.STRENGTH,
-                CrescentKhopeshDefinition.DEFAULT_WAVE_SPEED, 0.05, 16, 0.05, "blocks/tick", false),
+                CrescentKhopeshSettings.DEFAULT_WAVE_SPEED,
+                CrescentKhopeshSettings.MIN_WAVE_SPEED, CrescentKhopeshSettings.MAX_WAVE_SPEED, 0.05, "blocks/tick", false),
         SWEEP_RANGE(21, "sweep_range", "Sweep Forward Reach", ConfigIconography.RANGE,
-                CrescentKhopeshDefinition.DEFAULT_SWEEP_RANGE, 0.1, 16, 0.1, "blocks", false),
+                CrescentKhopeshSettings.DEFAULT_SWEEP_RANGE,
+                CrescentKhopeshSettings.MIN_DIMENSION, CrescentKhopeshSettings.MAX_DIMENSION, 0.1, "blocks", false),
         SWEEP_WIDTH(22, "sweep_width", "Sweep Width", ConfigIconography.RANGE,
-                CrescentKhopeshDefinition.DEFAULT_SWEEP_WIDTH, 0.1, 16, 0.1, "blocks", false);
+                CrescentKhopeshSettings.DEFAULT_SWEEP_WIDTH,
+                CrescentKhopeshSettings.MIN_DIMENSION, CrescentKhopeshSettings.MAX_DIMENSION, 0.1, "blocks", false);
 
         final int slot;
         final String path;
@@ -100,7 +107,7 @@ public final class CrescentKhopeshConfig {
         Setting(int slot, String key, String label, Material icon, double defaultValue,
                 double min, double max, double step, String unit, boolean integer) {
             this.slot = slot;
-            this.path = "mechanics.crescent_khopesh." + key;
+            this.path = CrescentKhopeshSettings.PREFIX + key;
             this.label = label;
             this.icon = icon;
             this.defaultValue = defaultValue;

@@ -5,7 +5,11 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.weapons.crescentbow.CrescentBowDefinition;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshDefinition;
+import pepin.pepeforge.weapons.crescentspear.CrescentSpearDefinition;
 import pepin.pepeforge.util.aura.AuraEffect;
 
 public final class CrescentAuraEffect implements AuraEffect {
@@ -14,10 +18,12 @@ public final class CrescentAuraEffect implements AuraEffect {
     private static final double SIDE_OFFSET = 0.18D;
     private static final double VERTICAL_OFFSET = -0.35D;
 
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
 
-    public CrescentAuraEffect(ItemFactory itemFactory) {
-        this.itemFactory = itemFactory;
+    public CrescentAuraEffect(ItemIdentificationService identification, ItemAvailabilityService availability) {
+        this.identification = identification;
+        this.availability = availability;
     }
 
     @Override
@@ -40,9 +46,11 @@ public final class CrescentAuraEffect implements AuraEffect {
     }
 
     private boolean isHoldingCrescentWeapon(ItemStack item) {
-        return itemFactory.isCrescentBow(item)
-                || itemFactory.isCrescentSpear(item)
-                || itemFactory.isCrescentKhopesh(item);
+        String itemId = identification.getItemId(item);
+        return availability.isEnabled(itemId)
+                && (CrescentBowDefinition.ITEM_ID.equals(itemId)
+                || CrescentSpearDefinition.ITEM_ID.equals(itemId)
+                || CrescentKhopeshDefinition.ITEM_ID.equals(itemId));
     }
 
     private void playCrescentMoonAura(Player player) {

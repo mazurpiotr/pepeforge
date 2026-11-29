@@ -6,33 +6,45 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.module.ItemModule;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
 import pepin.pepeforge.weapons.obsidianglaive.compat.GlaiveCombatAdapter;
 
 public final class ObsidianGlaiveModule implements ItemModule {
     private final PepeForgePlugin plugin;
+    private final ObsidianGlaiveSettings settings;
     private final ItemFactory factory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final ObsidianGlaiveItemState itemState;
     private final TwoHandedEquipmentObserver equipmentObserver;
     private ObsidianGlaiveRecipes recipes;
     private ObsidianGlaiveListener listener;
     private GlaiveCombatAdapter combat;
 
     public ObsidianGlaiveModule(PepeForgePlugin plugin, ItemFactory factory,
-            TwoHandedEquipmentObserver equipmentObserver) {
+            ItemIdentificationService identification, ItemAvailabilityService availability,
+            TwoHandedEquipmentObserver equipmentObserver, ObsidianGlaiveSettings settings,
+            ObsidianGlaiveItemState itemState) {
         this.plugin = plugin;
+        this.settings = settings;
         this.factory = factory;
+        this.identification = identification;
+        this.availability = availability;
+        this.itemState = itemState;
         this.equipmentObserver = equipmentObserver;
     }
 
     @Override
     public void onEnable() {
-        recipes = new ObsidianGlaiveRecipes(plugin, factory);
+        recipes = new ObsidianGlaiveRecipes(plugin, factory, availability);
         recipes.registerAll();
-        combat = GlaiveCombatAdapter.create(plugin, factory);
+        combat = GlaiveCombatAdapter.create(plugin, identification, availability);
         plugin.getServer().getPluginManager().registerEvents(combat, plugin);
-        listener = new ObsidianGlaiveListener(plugin, factory, plugin.getPluginLang(),
-                ObsidianGlaiveSettings.fromConfig(plugin.getConfig()), combat);
+        listener = new ObsidianGlaiveListener(plugin, identification, availability, plugin.getPluginLang(),
+                settings, combat, itemState);
         listener.start();
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         equipmentObserver.register(listener);
@@ -62,7 +74,7 @@ public final class ObsidianGlaiveModule implements ItemModule {
         PlayerInventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack item = inventory.getItem(slot);
-            factory.refreshObsidianGlaive(item);
+            itemState.refresh(item);
         }
         listener.refreshEquipment(player, false);
         recipes.discoverFor(player);

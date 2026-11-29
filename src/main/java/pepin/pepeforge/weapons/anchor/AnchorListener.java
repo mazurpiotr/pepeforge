@@ -32,7 +32,8 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.cooldown.CooldownManager;
@@ -50,7 +51,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class AnchorListener implements Listener {
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final CooldownManager cooldownManager;
     private final PluginLang lang;
     private final @NonNull NamespacedKey cooldownKey;
@@ -65,10 +67,12 @@ public final class AnchorListener implements Listener {
     private static final String ABILITY_COOLDOWN_KEY = "anchor:hook";
     private static final String CONFIG_PATH = "mechanics.anchor";
 
-    public AnchorListener(JavaPlugin plugin, ItemFactory itemFactory, CooldownManager cooldownManager,
+    public AnchorListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, CooldownManager cooldownManager,
             PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.cooldownManager = cooldownManager;
         this.lang = lang;
         this.cooldownKey = new NamespacedKey(plugin, "anchor_snare_cooldown");
@@ -77,6 +81,11 @@ public final class AnchorListener implements Listener {
     private long getAbilityCooldownMillis() {
         return Math.max(500L, Math.min(30_000L, plugin.getConfig().getLong(
                 CONFIG_PATH + ".ability_cooldown", AnchorDefinition.DEFAULT_ABILITY_COOLDOWN_MILLIS)));
+    }
+
+    private boolean isAnchor(ItemStack item) {
+        return availability.isEnabled(AnchorDefinition.ITEM_ID)
+                && identification.matches(item, AnchorDefinition.ITEM_ID);
     }
 
     private int getSnareDurationTicks() {
@@ -211,7 +220,7 @@ public final class AnchorListener implements Listener {
             return;
         }
 
-        if (!itemFactory.isAnchor(player.getInventory().getItemInMainHand())) {
+        if (!isAnchor(player.getInventory().getItemInMainHand())) {
             return;
         }
 
@@ -296,7 +305,7 @@ public final class AnchorListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack mainHandItem = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isAnchor(mainHandItem)) {
+        if (!isAnchor(mainHandItem)) {
             return;
         }
 

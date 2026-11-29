@@ -5,6 +5,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class KatanaRecipes {
@@ -14,10 +15,12 @@ public final class KatanaRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public KatanaRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public KatanaRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
@@ -28,11 +31,11 @@ public final class KatanaRecipes {
         RecipeRegistrar.remove(plugin, key);
         RecipeRegistrar.remove(plugin, legacyMirroredKey);
 
-        if (!itemFactory.isRecipeEnabled(KatanaDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(KatanaDefinition.ITEM_ID)) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.createKatana());
+        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.create(KatanaDefinition.ITEM_ID));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [ ][ ][I]

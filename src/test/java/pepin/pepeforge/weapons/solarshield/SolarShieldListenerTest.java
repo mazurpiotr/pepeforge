@@ -13,7 +13,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.ui.BossBarManager;
 
@@ -40,10 +41,11 @@ class SolarShieldListenerTest {
 
     @Test
     void offHandSwapDoesNotUseTheHotbarButtonAsAnInventoryIndex() {
-        ItemFactory itemFactory = mock(ItemFactory.class);
         SolarShieldListener listener = new SolarShieldListener(
                 plugin,
-                itemFactory,
+                mock(ItemIdentificationService.class),
+                mock(ItemAvailabilityService.class),
+                mock(SolarShieldVisualUpdater.class),
                 mock(PluginLang.class),
                 mock(BossBarManager.class));
 

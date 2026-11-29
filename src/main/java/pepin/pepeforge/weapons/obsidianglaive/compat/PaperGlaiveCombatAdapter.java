@@ -11,14 +11,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.plugin.java.JavaPlugin;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 public final class PaperGlaiveCombatAdapter extends BukkitGlaiveCombatAdapter {
     private final Map<UUID, Snapshot> snapshots = new ConcurrentHashMap<>();
 
-    public PaperGlaiveCombatAdapter(JavaPlugin plugin, ItemFactory factory, NativeGlaiveCombat nativeCombat) {
-        super(plugin, factory, nativeCombat, false);
+    public PaperGlaiveCombatAdapter(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, NativeGlaiveCombat nativeCombat) {
+        super(plugin, identification, availability, nativeCombat, false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

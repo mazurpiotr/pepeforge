@@ -39,8 +39,9 @@ import org.bukkit.scoreboard.Team;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.bukkit.util.RayTraceResult;
-import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -53,7 +54,9 @@ import pepin.pepeforge.weapons.obsidianglaive.compat.GlaiveCombatAdapter.Knockba
 
 public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmentHandler {
     private final JavaPlugin plugin;
-    private final ItemFactory factory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
+    private final ObsidianGlaiveItemState itemState;
     private final PluginLang lang;
     private final ObsidianGlaiveSettings settings;
     private final GlaiveCombatAdapter combat;
@@ -66,10 +69,13 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
     private volatile boolean running;
     private volatile long generation;
 
-    public ObsidianGlaiveListener(JavaPlugin plugin, ItemFactory factory, PluginLang lang, ObsidianGlaiveSettings settings,
-            GlaiveCombatAdapter combat) {
+    public ObsidianGlaiveListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, PluginLang lang, ObsidianGlaiveSettings settings,
+            GlaiveCombatAdapter combat, ObsidianGlaiveItemState itemState) {
         this.plugin = plugin;
-        this.factory = factory;
+        this.identification = identification;
+        this.availability = availability;
+        this.itemState = itemState;
         this.lang = lang;
         this.settings = settings;
         this.combat = combat;
@@ -129,7 +135,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             return;
         }
         Equipment current = equipment.get(playerId);
-        if (!factory.isObsidianGlaive(held) || player.isDead()) {
+        if (!isObsidianGlaive(held) || player.isDead()) {
             invalidEquipment.remove(playerId);
             if (current != null) {
                 reset(player);
@@ -140,7 +146,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             if (current != null) {
                 reset(player);
             }
-            factory.suspendObsidianGlaive(held);
+            itemState.suspend(held);
             combat.clear(player);
             if (notify && invalidEquipment.add(playerId)) {
                 ActionBarHelper.showActionBar(player, lang.text("messages.two_handed.offhand_required"));
@@ -148,18 +154,18 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             return;
         }
         invalidEquipment.remove(playerId);
-        boolean refreshed = factory.refreshObsidianGlaive(held);
-        String identity = factory.getObsidianGlaiveIdentity(held);
+        boolean refreshed = itemState.refresh(held);
+        String identity = itemState.getIdentity(held);
         int slot = player.getInventory().getHeldItemSlot();
         if (!refreshed && current != null && current.slot == slot && current.world == player.getWorld()
-                && current.identity.equals(identity) && current.stage == factory.getObsidianGlaiveStage(held)) {
+                && current.identity.equals(identity) && current.stage == itemState.getStage(held)) {
             return;
         }
         reset(player);
         held = player.getInventory().getItemInMainHand();
-        if (running && factory.isObsidianGlaive(held)) {
-            factory.beginObsidianGlaiveCombo(held);
-            equipment.put(playerId, new Equipment(player, slot, factory.getObsidianGlaiveIdentity(held),
+        if (running && isObsidianGlaive(held)) {
+            itemState.beginCombo(held);
+            equipment.put(playerId, new Equipment(player, slot, itemState.getIdentity(held),
                     player.getWorld()));
         }
     }
@@ -169,7 +175,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         if (!running || event.isCancelled() || DamageFlow.isSecondaryDamage(event)
                 || !(event.getDamager() instanceof Player player)
                 || !SchedulerCompat.isOwnedByCurrentRegion(player)
-                || !factory.isObsidianGlaive(player.getInventory().getItemInMainHand())) {
+                || !isObsidianGlaive(player.getInventory().getItemInMainHand())) {
             return;
         }
         if (!CombatUtils.hasEmptyOffHand(player)) {
@@ -426,8 +432,8 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
 
     private void prepareHeld(Equipment state) {
         ItemStack held = state.player.getInventory().getItemInMainHand();
-        if (state.identity.equals(factory.getObsidianGlaiveIdentity(held))) {
-            factory.prepareObsidianGlaive(held, state.stage);
+        if (state.identity.equals(itemState.getIdentity(held))) {
+            itemState.prepare(held, state.stage);
         }
     }
 
@@ -441,8 +447,8 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             return false;
         }
         ItemStack held = state.player.getInventory().getItemInMainHand();
-        return state.identity.equals(factory.getObsidianGlaiveIdentity(held))
-                && state.stage == factory.getObsidianGlaiveStage(held);
+        return state.identity.equals(itemState.getIdentity(held))
+                && state.stage == itemState.getStage(held);
     }
 
     private boolean validTarget(Attempt attempt, LivingEntity target) {
@@ -514,18 +520,18 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         PlayerInventory inventory = player.getInventory();
         restoreItems(inventory, currentRevisionOnly);
         ItemStack cursor = player.getItemOnCursor();
-        if (ItemIds.OBSIDIAN_GLAIVE.equals(factory.getItemId(cursor))
-                && (!currentRevisionOnly || factory.hasCurrentGlaiveRevision(cursor))) {
-            factory.prepareObsidianGlaive(cursor, 0);
+        if (ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(cursor))
+                && (!currentRevisionOnly || itemState.hasCurrentRevision(cursor))) {
+            itemState.prepare(cursor, 0);
         }
     }
 
     private void restoreItems(Inventory inventory, boolean currentRevisionOnly) {
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack item = inventory.getItem(slot);
-            if (ItemIds.OBSIDIAN_GLAIVE.equals(factory.getItemId(item))
-                    && (!currentRevisionOnly || factory.hasCurrentGlaiveRevision(item))) {
-                factory.prepareObsidianGlaive(item, 0);
+            if (ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(item))
+                    && (!currentRevisionOnly || itemState.hasCurrentRevision(item))) {
+                itemState.prepare(item, 0);
             }
         }
     }
@@ -534,8 +540,8 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
     public void onInventoryClick(InventoryClickEvent event) {
         if (running && event.getWhoClicked() instanceof Player player
                 && (equipment.containsKey(player.getUniqueId())
-                || ItemIds.OBSIDIAN_GLAIVE.equals(factory.getItemId(event.getCurrentItem()))
-                || ItemIds.OBSIDIAN_GLAIVE.equals(factory.getItemId(event.getCursor())))) {
+                || ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(event.getCurrentItem()))
+                || ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(event.getCursor())))) {
             queueInventoryReset(player, event.getView().getTopInventory());
         }
     }
@@ -544,7 +550,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
     public void onInventoryDrag(InventoryDragEvent event) {
         if (running && event.getWhoClicked() instanceof Player player
                 && (equipment.containsKey(player.getUniqueId())
-                || ItemIds.OBSIDIAN_GLAIVE.equals(factory.getItemId(event.getOldCursor())))) {
+                || ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(event.getOldCursor())))) {
             queueInventoryReset(player, event.getView().getTopInventory());
         }
     }
@@ -614,8 +620,8 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         if (running) {
             reset(event.getPlayer());
             combat.clear(event.getPlayer());
-            factory.prepareObsidianGlaive(event.getMainHandItem(), 0);
-            factory.prepareObsidianGlaive(event.getOffHandItem(), 0);
+            itemState.prepare(event.getMainHandItem(), 0);
+            itemState.prepare(event.getOffHandItem(), 0);
         }
     }
 
@@ -625,7 +631,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             reset(event.getPlayer());
             combat.clear(event.getPlayer());
             ItemStack item = event.getItemDrop().getItemStack();
-            factory.prepareObsidianGlaive(item, 0);
+            itemState.prepare(item, 0);
             event.getItemDrop().setItemStack(item);
         }
     }
@@ -652,7 +658,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         cancelInventoryReset(event.getEntity());
         reset(event.getEntity());
         combat.clear(event.getEntity());
-        event.getDrops().forEach(item -> factory.prepareObsidianGlaive(item, 0));
+        event.getDrops().forEach(item -> itemState.prepare(item, 0));
     }
 
     private static final class Equipment {
@@ -783,5 +789,10 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         private SecondaryHit(LivingEntity target) {
             this.target = target;
         }
+    }
+
+    private boolean isObsidianGlaive(ItemStack item) {
+        return availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)
+                && identification.matches(item, ItemIds.OBSIDIAN_GLAIVE);
     }
 }

@@ -4,17 +4,20 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.TimedAuraEffect;
 
 public final class WindAuraEffect implements TimedAuraEffect {
 
     private static final long TICK_MILLIS = 50L;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private long expiresAtMillis;
 
-    public WindAuraEffect(ItemFactory itemFactory) {
-        this.itemFactory = itemFactory;
+    public WindAuraEffect(ItemIdentificationService identification, ItemAvailabilityService availability) {
+        this.identification = identification;
+        this.availability = availability;
     }
 
     @Override
@@ -41,7 +44,8 @@ public final class WindAuraEffect implements TimedAuraEffect {
             return;
         }
 
-        if (itemFactory.getWindBladeTier(player.getInventory().getItemInMainHand()) == null) {
+        String itemId = identification.getItemId(player.getInventory().getItemInMainHand());
+        if (!availability.isEnabled(itemId) || WindBladeTier.fromItemId(itemId) == null) {
             return;
         }
 

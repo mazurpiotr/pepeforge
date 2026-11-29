@@ -23,6 +23,9 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -35,6 +38,9 @@ class IceRapierConfigTest {
     private static final String PATH = "mechanics.ice_rapier.";
     private PepeForgePlugin plugin;
     private ItemFactory factory;
+    private ItemRegistry registry;
+    private ItemAvailabilityService availability;
+    private ItemIdentificationService identification;
     private Player player;
     private YamlConfiguration config;
     private ConfigMenuListener listener;
@@ -54,18 +60,21 @@ class IceRapierConfigTest {
     void setup() {
         plugin = mock(PepeForgePlugin.class);
         factory = mock(ItemFactory.class);
+        registry = mock(ItemRegistry.class);
+        availability = mock(ItemAvailabilityService.class);
+        identification = mock(ItemIdentificationService.class);
         player = mock(Player.class);
         config = new YamlConfiguration();
         when(plugin.getConfig()).thenReturn(config);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
         when(player.hasPermission("pepeforge.config")).thenReturn(true);
-        when(factory.isItemEnabled(ItemIds.ICE_RAPIER)).thenReturn(true);
-        when(factory.isRecipeEnabled(ItemIds.ICE_RAPIER)).thenReturn(true);
-        when(factory.getAllCanonicalIds()).thenReturn(List.of(ItemIds.ICE_RAPIER));
+        when(availability.isEnabled(ItemIds.ICE_RAPIER)).thenReturn(true);
+        when(availability.isRecipeEnabled(ItemIds.ICE_RAPIER)).thenReturn(true);
+        when(registry.itemIds()).thenReturn(List.of(ItemIds.ICE_RAPIER));
         ItemStack item = new ItemStack(Material.DIAMOND_SWORD);
-        when(factory.createByName(ItemIds.ICE_RAPIER)).thenReturn(item);
-        when(factory.getItemId(item)).thenReturn(ItemIds.ICE_RAPIER);
+        when(factory.create(ItemIds.ICE_RAPIER)).thenReturn(item);
+        when(identification.getItemId(any(ItemStack.class))).thenReturn(ItemIds.ICE_RAPIER);
         InventoryView view = mock(InventoryView.class);
         when(view.getTopInventory()).thenAnswer(call -> inventory);
         when(player.getOpenInventory()).thenReturn(view);
@@ -76,7 +85,8 @@ class IceRapierConfigTest {
         PluginLang lang = mock(PluginLang.class);
         when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
         when(lang.message("messages.config.reload_reminder")).thenReturn("reload reminder");
-        listener = new ConfigMenuListener(plugin, factory, lang);
+        listener = new ConfigMenuListener(
+                plugin, registry, factory, identification, availability, lang);
         AtomicReference<Runnable> navigation = new AtomicReference<>();
         try (var scheduler = mockStatic(SchedulerCompat.class)) {
             scheduler.when(() -> SchedulerCompat.runLaterForPlayer(

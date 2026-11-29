@@ -34,4 +34,23 @@ class IceRapierSettingsTest {
         assertEquals(32, settings.maxDurability());
         assertEquals(600, settings.freezeTicks());
     }
+
+    @Test
+    void changedValuesAndBothBoundsRemainStableUntilRebuilt() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("mechanics.ice_rapier.min_damage", 5.25);
+        config.set("mechanics.ice_rapier.max_damage", 9.75);
+        config.set("mechanics.ice_rapier.max_durability", 40.75);
+        config.set("mechanics.ice_rapier.freeze_ticks", 150.5);
+        IceRapierSettings captured = IceRapierSettings.fromConfig(config);
+        for (String key : new String[]{"min_damage", "max_damage", "max_durability", "freeze_ticks"}) {
+            config.set("mechanics.ice_rapier." + key, -100);
+        }
+        assertEquals(new IceRapierSettings(5.25, 9.75, 40, 150), captured);
+        assertEquals(new IceRapierSettings(1, 1, 1, 1), IceRapierSettings.fromConfig(config));
+        for (String key : new String[]{"min_damage", "max_damage", "max_durability", "freeze_ticks"}) {
+            config.set("mechanics.ice_rapier." + key, 1000);
+        }
+        assertEquals(new IceRapierSettings(40, 40, 250, 600), IceRapierSettings.fromConfig(config));
+    }
 }

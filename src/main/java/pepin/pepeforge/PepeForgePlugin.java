@@ -9,7 +9,8 @@ import pepin.pepeforge.command.PepeForgeCommand;
 import pepin.pepeforge.gui.CustomItemsMenuListener;
 import pepin.pepeforge.gui.ConfigMenuListener;
 import org.bukkit.entity.Player;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemRuntime;
+import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.recipe.RecipeDiscoveryRefresher;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
@@ -34,10 +35,15 @@ import pepin.pepeforge.tools.scythe.ScytheModule;
 import pepin.pepeforge.weapons.crescentbow.CrescentBowModule;
 import pepin.pepeforge.weapons.crescentspear.CrescentSpearModule;
 import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshModule;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveModule;
+import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveSettings;
+import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveItemState;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordModule;
 import pepin.pepeforge.weapons.greatsword.GreatswordModule;
 import pepin.pepeforge.weapons.rapier.RapierModule;
+import pepin.pepeforge.weapons.rapier.IceRapierSettings;
+import pepin.pepeforge.weapons.rapier.RapierSettings;
 import pepin.pepeforge.weapons.katana.KatanaModule;
 import pepin.pepeforge.weapons.solarshield.SolarShieldModule;
 import pepin.pepeforge.weapons.windblade.WindBladeModule;
@@ -46,6 +52,7 @@ import pepin.pepeforge.weapons.throwingknife.ThrowingKnifeModule;
 import pepin.pepeforge.weapons.stormcleaver.StormcleaverModule;
 import pepin.pepeforge.weapons.stormcleaver.StormcleaverAuraEffect;
 import pepin.pepeforge.weapons.emberfang.EmberfangModule;
+import pepin.pepeforge.weapons.emberfang.EmberfangSettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +62,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PepeForgePlugin extends JavaPlugin {
 
     private PluginLang lang;
-    private ItemFactory itemFactory;
+    private ItemRuntime itemRuntime;
     private CooldownManager cooldownManager;
     private AuraManager auraManager;
     private CrimsonSwordManager crimsonSwordManager;
@@ -132,16 +139,29 @@ public final class PepeForgePlugin extends JavaPlugin {
         }
         
         lang = new PluginLang(this);
-        crimsonSwordManager = new CrimsonSwordManager(this, lang);
-        itemFactory = new ItemFactory(this, lang, crimsonSwordManager);
+        ItemTextRenderer textRenderer = new ItemTextRenderer(this, lang);
+        crimsonSwordManager = new CrimsonSwordManager(this, textRenderer);
+        ObsidianGlaiveSettings obsidianGlaiveSettings = ObsidianGlaiveSettings.fromConfig(getConfig());
+        ObsidianGlaiveItemState obsidianGlaiveItemState = new ObsidianGlaiveItemState(this, obsidianGlaiveSettings);
+        RapierSettings rapierSettings = RapierSettings.fromConfig(getConfig());
+        IceRapierSettings iceRapierSettings = IceRapierSettings.fromConfig(getConfig());
+        CrescentKhopeshSettings crescentKhopeshSettings = CrescentKhopeshSettings.fromConfig(getConfig());
+        EmberfangSettings emberfangSettings = EmberfangSettings.fromConfig(getConfig());
+        itemRuntime = ItemRuntime.create(this, lang, textRenderer, crimsonSwordManager,
+                obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
+                crescentKhopeshSettings, emberfangSettings);
         equipmentObserver = new TwoHandedEquipmentObserver(this);
         getServer().getPluginManager().registerEvents(equipmentObserver, this);
         statsManager = new StatisticsManager(this);
         getServer().getPluginManager().registerEvents(new DamageFlow(), this);
-        getServer().getPluginManager().registerEvents(new StatisticsListener(statsManager, itemFactory), this);
+        getServer().getPluginManager().registerEvents(
+                new StatisticsListener(statsManager, itemRuntime.identification()), this);
 
         boolean migrationEnabled = getConfig().getBoolean("migration.enabled", true);
-        pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(this, itemFactory, migrationEnabled);
+        pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(
+                this, itemRuntime.factory(), itemRuntime.identification(), itemRuntime.availability(),
+                itemRuntime.rapierUpdater(), itemRuntime.solarShieldUpdater(),
+                migrationEnabled, obsidianGlaiveItemState);
         getServer().getPluginManager().registerEvents(new pepin.pepeforge.item.ItemMigrationListener(itemMigrator), this);
         
         cooldownManager = new CooldownManager(this);
@@ -155,26 +175,31 @@ public final class PepeForgePlugin extends JavaPlugin {
 
         auraManager.startTask();
         
-        registerModules();
+        registerModules(obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
+                crescentKhopeshSettings, emberfangSettings);
         equipmentObserver.start();
         // Shield consumption must follow item damage adjustments at the same event priority.
         getServer().getPluginManager().registerEvents(temporaryShieldManager, this);
 
-        PepeForgeCommand commandExecutor = new PepeForgeCommand(this, lang, itemFactory, crimsonSwordManager, statsManager, itemMigrator, equipmentObserver);
+        PepeForgeCommand commandExecutor = new PepeForgeCommand(this, lang, itemRuntime.factory(),
+                itemRuntime.registry(), itemRuntime.identification(), itemRuntime.availability(),
+                crimsonSwordManager, statsManager, itemMigrator, equipmentObserver);
         PluginCommand command = getCommand("pepeforge");
         if (command != null) {
             command.setExecutor(commandExecutor);
             command.setTabCompleter(commandExecutor);
         }
 
-        getServer().getPluginManager().registerEvents(new CustomItemsMenuListener(lang, itemFactory, equipmentObserver), this);
+        getServer().getPluginManager().registerEvents(new CustomItemsMenuListener(lang,
+                itemRuntime.identification(), itemRuntime.availability(), equipmentObserver), this);
         registerConfigMenuListener();
 
         registerRecipeDiscoveryRefresher();
         recipeDiscoveryRefresher.refreshAllOnlinePlayers();
 
         // Smithing upgrade listener restores custom model data for smithing recipes
-        getServer().getPluginManager().registerEvents(new SmithingUpgradeListener(itemFactory), this);
+        getServer().getPluginManager().registerEvents(new SmithingUpgradeListener(itemRuntime.factory(),
+                itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()), this);
 
         updateMetrics();
     }
@@ -196,8 +221,8 @@ public final class PepeForgePlugin extends JavaPlugin {
             metrics.addCustomChart(new AdvancedPie("most_given_weapons", () -> statsManager.getGivenCounts()));
             metrics.addCustomChart(new AdvancedPie("disabled_weapons", () -> {
                 java.util.Map<String, Integer> map = new java.util.HashMap<>();
-                for (String itemId : itemFactory.getAllCanonicalIds()) {
-                    if (!itemFactory.isItemEnabled(itemId)) {
+                for (String itemId : itemRuntime.registry().itemIds()) {
+                    if (!itemRuntime.availability().isEnabled(itemId)) {
                         map.put(itemId, 1);
                     }
                 }
@@ -215,24 +240,45 @@ public final class PepeForgePlugin extends JavaPlugin {
         }
     }
     
-    private void registerModules() {
+    private void registerModules(ObsidianGlaiveSettings obsidianGlaiveSettings,
+            ObsidianGlaiveItemState obsidianGlaiveItemState, RapierSettings rapierSettings,
+            IceRapierSettings iceRapierSettings, CrescentKhopeshSettings crescentKhopeshSettings,
+            EmberfangSettings emberfangSettings) {
         @NonNull List<@NonNull ItemModule> newModules = Objects.requireNonNull(List.of(
-                new ChiselModule(this, itemFactory),
-                new ScytheModule(this, itemFactory),
-                new WindBladeModule(this, itemFactory, lang, cooldownManager, auraManager),
-                new CrescentBowModule(this, itemFactory),
-                new CrescentSpearModule(this, itemFactory, lang),
-                new CrescentKhopeshModule(this, itemFactory, temporaryShieldManager, auraManager),
-                new ObsidianGlaiveModule(this, itemFactory, equipmentObserver),
-                new KatanaModule(this, itemFactory, lang, cooldownManager, equipmentObserver),
-                new GreatswordModule(this, itemFactory, lang, equipmentObserver),
-                new RapierModule(this, itemFactory, lang),
-                new CrimsonSwordModule(this, itemFactory, crimsonSwordManager, auraManager),
-                new SolarShieldModule(this, itemFactory, lang, bossBarManager),
-                new AnchorModule(this, itemFactory, cooldownManager, lang),
-                new ThrowingKnifeModule(this, itemFactory, cooldownManager),
-                new StormcleaverModule(this, itemFactory, lang),
-                new EmberfangModule(this, itemFactory)));
+                new ChiselModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability()),
+                new ScytheModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability()),
+                new WindBladeModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), lang, cooldownManager, auraManager),
+                new CrescentBowModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability()),
+                new CrescentSpearModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), lang),
+                new CrescentKhopeshModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), temporaryShieldManager, auraManager, crescentKhopeshSettings),
+                new ObsidianGlaiveModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), equipmentObserver, obsidianGlaiveSettings,
+                        obsidianGlaiveItemState),
+                new KatanaModule(this, itemRuntime.factory(), lang, cooldownManager, equipmentObserver,
+                        itemRuntime.identification(), itemRuntime.availability(), itemRuntime.katanaUpdater()),
+                new GreatswordModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), lang, equipmentObserver),
+                new RapierModule(this, itemRuntime.factory(), lang, rapierSettings, iceRapierSettings,
+                        itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()),
+                new CrimsonSwordModule(this, itemRuntime.identification(), itemRuntime.availability(),
+                        crimsonSwordManager, auraManager),
+                new SolarShieldModule(this, itemRuntime.factory(), lang, bossBarManager,
+                        itemRuntime.identification(), itemRuntime.availability(),
+                        itemRuntime.solarShieldUpdater()),
+                new AnchorModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), cooldownManager, lang),
+                new ThrowingKnifeModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), cooldownManager),
+                new StormcleaverModule(this, itemRuntime.factory(), itemRuntime.identification(),
+                        itemRuntime.availability(), lang),
+                new EmberfangModule(this, itemRuntime.factory(), emberfangSettings,
+                        itemRuntime.identification(), itemRuntime.availability(), itemRuntime.emberfangUpdater())));
         modules = newModules;
 
         for (ItemModule module : newModules) {
@@ -334,8 +380,17 @@ public final class PepeForgePlugin extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new DamageFlow(), this);
         lang = new PluginLang(this);
-        crimsonSwordManager = new CrimsonSwordManager(this, lang);
-        itemFactory = new ItemFactory(this, lang, crimsonSwordManager);
+        ItemTextRenderer textRenderer = new ItemTextRenderer(this, lang);
+        crimsonSwordManager = new CrimsonSwordManager(this, textRenderer);
+        ObsidianGlaiveSettings obsidianGlaiveSettings = ObsidianGlaiveSettings.fromConfig(getConfig());
+        ObsidianGlaiveItemState obsidianGlaiveItemState = new ObsidianGlaiveItemState(this, obsidianGlaiveSettings);
+        RapierSettings rapierSettings = RapierSettings.fromConfig(getConfig());
+        IceRapierSettings iceRapierSettings = IceRapierSettings.fromConfig(getConfig());
+        CrescentKhopeshSettings crescentKhopeshSettings = CrescentKhopeshSettings.fromConfig(getConfig());
+        EmberfangSettings emberfangSettings = EmberfangSettings.fromConfig(getConfig());
+        itemRuntime = ItemRuntime.create(this, lang, textRenderer, crimsonSwordManager,
+                obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
+                crescentKhopeshSettings, emberfangSettings);
         equipmentObserver = new TwoHandedEquipmentObserver(this);
         getServer().getPluginManager().registerEvents(equipmentObserver, this);
         cooldownManager = new CooldownManager(this);
@@ -346,25 +401,34 @@ public final class PepeForgePlugin extends JavaPlugin {
         resourcePackService.start();
 
         boolean migrationEnabled = getConfig().getBoolean("migration.enabled", true);
-        pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(this, itemFactory, migrationEnabled);
+        pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(
+                this, itemRuntime.factory(), itemRuntime.identification(), itemRuntime.availability(),
+                itemRuntime.rapierUpdater(), itemRuntime.solarShieldUpdater(),
+                migrationEnabled, obsidianGlaiveItemState);
         
-        getServer().getPluginManager().registerEvents(new StatisticsListener(statsManager, itemFactory), this);
+        getServer().getPluginManager().registerEvents(
+                new StatisticsListener(statsManager, itemRuntime.identification()), this);
         getServer().getPluginManager().registerEvents(new pepin.pepeforge.item.ItemMigrationListener(itemMigrator), this);
-        getServer().getPluginManager().registerEvents(new CustomItemsMenuListener(lang, itemFactory, equipmentObserver), this);
+        getServer().getPluginManager().registerEvents(new CustomItemsMenuListener(lang,
+                itemRuntime.identification(), itemRuntime.availability(), equipmentObserver), this);
         registerConfigMenuListener();
 
-        getServer().getPluginManager().registerEvents(new SmithingUpgradeListener(itemFactory), this);
+        getServer().getPluginManager().registerEvents(new SmithingUpgradeListener(itemRuntime.factory(),
+                itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()), this);
 
         registerPassiveAuras();
         auraManager.startTask();
 
-        registerModules();
+        registerModules(obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
+                crescentKhopeshSettings, emberfangSettings);
         equipmentObserver.start();
         // Shield consumption must follow item damage adjustments at the same event priority.
         getServer().getPluginManager().registerEvents(temporaryShieldManager, this);
         registerRecipeDiscoveryRefresher();
 
-        PepeForgeCommand commandExecutor = new PepeForgeCommand(this, lang, itemFactory, crimsonSwordManager, statsManager, itemMigrator, equipmentObserver);
+        PepeForgeCommand commandExecutor = new PepeForgeCommand(this, lang, itemRuntime.factory(),
+                itemRuntime.registry(), itemRuntime.identification(), itemRuntime.availability(),
+                crimsonSwordManager, statsManager, itemMigrator, equipmentObserver);
         PluginCommand command = getCommand("pepeforge");
         if (command != null) {
             command.setExecutor(commandExecutor);
@@ -383,7 +447,8 @@ public final class PepeForgePlugin extends JavaPlugin {
     }
 
     private void registerConfigMenuListener() {
-        configMenuListener = new ConfigMenuListener(this, itemFactory, lang);
+        configMenuListener = new ConfigMenuListener(this, itemRuntime.registry(), itemRuntime.factory(),
+                itemRuntime.identification(), itemRuntime.availability(), lang);
         getServer().getPluginManager().registerEvents(configMenuListener, this);
     }
 
@@ -403,8 +468,10 @@ public final class PepeForgePlugin extends JavaPlugin {
     }
 
     private void registerPassiveAuras() {
-        auraManager.registerPassiveAura(new CrescentAuraEffect(itemFactory));
-        auraManager.registerPassiveAura(new StormcleaverAuraEffect(this, itemFactory));
+        auraManager.registerPassiveAura(new CrescentAuraEffect(
+                itemRuntime.identification(), itemRuntime.availability()));
+        auraManager.registerPassiveAura(new StormcleaverAuraEffect(this,
+                itemRuntime.identification(), itemRuntime.availability()));
     }
 
     public PluginLang getPluginLang() {

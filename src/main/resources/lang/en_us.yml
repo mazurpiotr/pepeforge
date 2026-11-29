@@ -155,11 +155,14 @@ items:
     lore:
       - "&6---------------"
       - "&eAbility: &dMoonstrike"
-      - "&3Every third melee hit unleashes a lunar slash."
-      - "&3Each target grants 0.5 shield HP, up to 4 HP for 4 seconds."
+      - "&3Melee hits to activate: {hits}. Mode: {mode}."
+      - "&3Each target grants 0.5 shield HP, up to {shield_limit} HP for 4 seconds."
       - "&3Deals 1 less damage by day, but 2 bonus damage under moonlight."
       - "Epic"
       - "&6---------------"
+    dynamic_text:
+      mode_sweep: "Sweep"
+      mode_wave: "Wave"
   chisel:
     fallback_name: "Chisel"
     lore:

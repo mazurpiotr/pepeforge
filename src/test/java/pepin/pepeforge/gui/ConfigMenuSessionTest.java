@@ -22,6 +22,9 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -235,7 +238,7 @@ class ConfigMenuSessionTest {
             List<Pending> cleanup = new ArrayList<>(f.tasks.subList(f.tasks.size() - 2, f.tasks.size()));
             assertTrue(pending.cancelled);
 
-            f.listener = new ConfigMenuListener(f.plugin, f.factory, f.lang);
+            f.listener = f.newListener();
             f.listener.open(a.player);
             Inventory replacement = a.inventory;
             clearInvocations(a.player, b.player);
@@ -280,7 +283,10 @@ class ConfigMenuSessionTest {
 
     private static final class Fixture implements AutoCloseable {
         private final PepeForgePlugin plugin = mock(PepeForgePlugin.class);
+        private final ItemRegistry registry = mock(ItemRegistry.class);
         private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         private final PluginLang lang = mock(PluginLang.class);
         private final YamlConfiguration config = new YamlConfiguration();
         private final List<Pending> tasks = new ArrayList<>();
@@ -291,11 +297,12 @@ class ConfigMenuSessionTest {
         private Fixture() {
             when(plugin.getConfig()).thenReturn(config);
             when(plugin.isEnabled()).thenReturn(true);
-            when(factory.getAllCanonicalIds()).thenReturn(List.of(ItemIds.KATANA));
-            when(factory.createByName(ItemIds.KATANA)).thenAnswer(call -> new ItemStack(Material.DIAMOND_SWORD));
-            when(factory.getItemId(any(ItemStack.class))).thenReturn(ItemIds.KATANA);
-            when(factory.isItemEnabled(ItemIds.KATANA)).thenAnswer(call -> config.getBoolean("items.katana.enabled", true));
-            when(factory.isRecipeEnabled(ItemIds.KATANA)).thenReturn(true);
+            when(registry.itemIds()).thenReturn(List.of(ItemIds.KATANA));
+            when(factory.create(ItemIds.KATANA)).thenAnswer(call -> new ItemStack(Material.DIAMOND_SWORD));
+            when(identification.getItemId(any(ItemStack.class))).thenReturn(ItemIds.KATANA);
+            when(availability.isEnabled(ItemIds.KATANA))
+                    .thenAnswer(call -> config.getBoolean("items.katana.enabled", true));
+            when(availability.isRecipeEnabled(ItemIds.KATANA)).thenReturn(true);
             when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
             when(lang.message(anyString())).thenAnswer(call -> call.getArgument(0));
             scheduler.when(() -> SchedulerCompat.runLaterForPlayer(
@@ -306,7 +313,12 @@ class ConfigMenuSessionTest {
                     .thenAnswer(call -> schedule(call.getArgument(2), null));
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(Entity.class)))
                     .thenAnswer(call -> owned);
-            listener = new ConfigMenuListener(plugin, factory, lang);
+            listener = newListener();
+        }
+
+        private ConfigMenuListener newListener() {
+            return new ConfigMenuListener(
+                    plugin, registry, factory, identification, availability, lang);
         }
 
         private ScheduledTaskCompat schedule(Runnable action, Runnable retired) {

@@ -21,11 +21,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockbukkit.mockbukkit.MockBukkit;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.ui.ActionBarHelper;
+import pepin.pepeforge.weapons.rapier.compat.RapierAttackCharge;
 
 import java.util.UUID;
 
@@ -54,7 +56,7 @@ class RapierListenerTest {
             PlayerInteractEvent offhand = fixture.click(EquipmentSlot.OFF_HAND);
             fixture.listener.onRightClick(main);
             fixture.listener.onRightClick(offhand);
-            verify(fixture.factory, never()).updateRapierMode(any(), any());
+            verify(fixture.factory, never()).updateMode(any(), any());
             verify(main, never()).setUseItemInHand(any());
             verify(offhand, never()).setUseItemInHand(any());
         }
@@ -67,7 +69,7 @@ class RapierListenerTest {
             fixture.listener.onRightClick(fixture.click(EquipmentSlot.HAND));
             PlayerInteractEvent shield = fixture.click(EquipmentSlot.OFF_HAND);
             fixture.listener.onRightClick(shield);
-            verify(fixture.factory).updateRapierMode(fixture.item, RapierMode.CUT);
+            verify(fixture.factory).updateMode(fixture.item, RapierMode.CUT);
             verify(shield).setUseItemInHand(Event.Result.DENY);
             verify(shield).setUseInteractedBlock(Event.Result.DENY);
 
@@ -85,13 +87,13 @@ class RapierListenerTest {
             when(vanillaAir.isCancelled()).thenReturn(true);
             when(vanillaAir.useInteractedBlock()).thenReturn(Event.Result.DENY);
             fixture.listener.onRightClick(vanillaAir);
-            verify(fixture.factory).updateRapierMode(fixture.item, RapierMode.CUT);
+            verify(fixture.factory).updateMode(fixture.item, RapierMode.CUT);
 
             when(fixture.player.getTicksLived()).thenReturn(101);
             PlayerInteractEvent deniedAir = fixture.click(EquipmentSlot.HAND);
             when(deniedAir.useItemInHand()).thenReturn(Event.Result.DENY);
             fixture.listener.onRightClick(deniedAir);
-            verify(fixture.factory, times(1)).updateRapierMode(any(), any());
+            verify(fixture.factory, times(1)).updateMode(any(), any());
             verify(deniedAir, never()).setUseItemInHand(any());
         }
     }
@@ -105,7 +107,7 @@ class RapierListenerTest {
             fixture.listener.onRightClick(deniedBlock);
             PlayerInteractEvent offhand = fixture.click(EquipmentSlot.OFF_HAND);
             fixture.listener.onRightClick(offhand);
-            verify(fixture.factory, never()).updateRapierMode(any(), any());
+            verify(fixture.factory, never()).updateMode(any(), any());
             verify(deniedBlock, never()).setUseItemInHand(any());
             verify(offhand, never()).setUseItemInHand(any());
         }
@@ -122,7 +124,7 @@ class RapierListenerTest {
             fixture.listener.stop();
             fixture.listener.start();
             fixture.listener.onRightClick(fixture.click(EquipmentSlot.HAND));
-            verify(fixture.factory, times(3)).updateRapierMode(fixture.item, RapierMode.CUT);
+            verify(fixture.factory, times(3)).updateMode(fixture.item, RapierMode.CUT);
             fixture.listener.stop();
             clearInvocations(fixture.factory);
             fixture.listener.onRightClick(fixture.click(EquipmentSlot.HAND));
@@ -136,7 +138,7 @@ class RapierListenerTest {
             EntityDamageByEntityEvent thrustSweep = fixture.damage(DamageCause.ENTITY_SWEEP_ATTACK);
             fixture.listener.onDamage(thrustSweep);
             verify(thrustSweep).setCancelled(true);
-            when(fixture.factory.getRapierMode(fixture.item)).thenReturn(RapierMode.CUT);
+            when(fixture.factory.getMode(fixture.item)).thenReturn(RapierMode.CUT);
             EntityDamageByEntityEvent sweep = fixture.damage(DamageCause.ENTITY_SWEEP_ATTACK);
             fixture.listener.onDamage(sweep);
             verify(sweep, never()).setCancelled(anyBoolean());
@@ -175,12 +177,12 @@ class RapierListenerTest {
                 verify(hit, never()).setDamage(anyDouble());
             }
             when(fixture.player.getAttackCooldown()).thenReturn(1.0F);
-            when(fixture.factory.getRapierMode(fixture.item)).thenReturn(RapierMode.CUT);
+            when(fixture.factory.getMode(fixture.item)).thenReturn(RapierMode.CUT);
             EntityDamageByEntityEvent sweepHit = fixture.damage(DamageCause.ENTITY_ATTACK);
             fixture.listener.onDamage(sweepHit);
             verify(sweepHit, never()).setDamage(anyDouble());
 
-            when(fixture.factory.getRapierMode(fixture.item)).thenReturn(RapierMode.THRUST);
+            when(fixture.factory.getMode(fixture.item)).thenReturn(RapierMode.THRUST);
             when(fixture.player.getLocation()).thenReturn(new Location(fixture.world, 0, 0, -2));
             EntityDamageByEntityEvent rearHit = fixture.damage(DamageCause.ENTITY_ATTACK);
             fixture.listener.onDamage(rearHit);
@@ -235,7 +237,10 @@ class RapierListenerTest {
         private final LivingEntity victim = mock(LivingEntity.class);
         private final World world = mock(World.class);
         private final ItemStack item = new ItemStack(Material.IRON_SWORD);
-        private final ItemFactory factory = mock(ItemFactory.class);
+        private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        private final RapierItemUpdater factory = mock(RapierItemUpdater.class);
+        private final RapierAttackCharge attackCharge = mock(RapierAttackCharge.class);
         private final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
         private final MockedStatic<ActionBarHelper> bars = mockStatic(ActionBarHelper.class);
         private final RapierListener listener;
@@ -253,13 +258,18 @@ class RapierListenerTest {
             when(player.getLocation()).thenReturn(new Location(world, 0, 0, 2));
             when(player.getAttackCooldown()).thenReturn(0.9F);
             when(inventory.getItemInMainHand()).thenReturn(item);
-            when(factory.getRapierTier(item)).thenReturn(RapierTier.IRON);
-            when(factory.getRapierMode(item)).thenReturn(RapierMode.THRUST);
+            when(identification.getItemId(item)).thenReturn(RapierTier.IRON.itemId());
+            when(availability.isEnabled(RapierTier.IRON.itemId())).thenReturn(true);
+            when(factory.getTier(item)).thenReturn(RapierTier.IRON);
+            when(factory.getMode(item)).thenReturn(RapierMode.THRUST);
+            when(attackCharge.consume(eq(player), any(LivingEntity.class)))
+                    .thenAnswer(ignored -> player.getAttackCooldown());
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(Entity.class))).thenReturn(true);
             configureVictim(victim);
             YamlConfiguration config = new YamlConfiguration();
             config.set("mechanics.rapier.frontal_bonus_enabled", frontalBonus);
-            listener = new RapierListener(factory, lang, RapierSettings.fromConfig(config));
+            listener = new RapierListener(identification, availability, factory, lang,
+                    RapierSettings.fromConfig(config), attackCharge);
             listener.start();
         }
 

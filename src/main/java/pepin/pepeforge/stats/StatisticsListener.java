@@ -6,16 +6,16 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.inventory.ItemStack;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 
 public class StatisticsListener implements Listener {
 
     private final StatisticsManager statsManager;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService itemIdentification;
 
-    public StatisticsListener(StatisticsManager statsManager, ItemFactory itemFactory) {
+    public StatisticsListener(StatisticsManager statsManager, ItemIdentificationService itemIdentification) {
         this.statsManager = statsManager;
-        this.itemFactory = itemFactory;
+        this.itemIdentification = itemIdentification;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -23,7 +23,7 @@ public class StatisticsListener implements Listener {
         if (event.getRecipe() == null) return;
         ItemStack result = event.getRecipe().getResult();
         if (result != null) {
-            String itemId = itemFactory.getItemId(result);
+            String itemId = itemIdentification.getItemId(result);
             if (itemId != null) {
                 // Determine how many operations happen roughly. 
                 // A shift click can craft multiple. However calculating the exact number 
@@ -43,7 +43,7 @@ public class StatisticsListener implements Listener {
             }
         }
         if (result != null) {
-            String itemId = itemFactory.getItemId(result);
+            String itemId = itemIdentification.getItemId(result);
             if (itemId != null) {
                 statsManager.incrementCrafted(itemId);
             }
