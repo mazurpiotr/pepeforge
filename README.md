@@ -171,7 +171,7 @@ Suggestions, feedback and feature requests are always appreciated.
 - Java 21 for Minecraft 1.21.11; Java 25 for the 26.x builds
 - Paper, Purpur, Spigot and Folia
 
-Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path.
+Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path. Plain CraftBukkit does not show action-bar progress or cooldown messages.
 
 ## Protection and Anti-Griefing
 
