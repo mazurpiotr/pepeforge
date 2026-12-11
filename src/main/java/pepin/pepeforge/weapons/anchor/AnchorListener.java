@@ -11,6 +11,7 @@ import org.bukkit.World;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,6 +42,8 @@ import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -58,6 +61,8 @@ public final class AnchorListener implements Listener {
     private final @NonNull NamespacedKey cooldownKey;
     private final Set<ItemDisplay> activeDisplays = ConcurrentHashMap.newKeySet();
     private final Map<UUID, ItemStack> activeThrows = new ConcurrentHashMap<>();
+    /** Anchors added to a death event's drops, until the event's outcome is known at MONITOR. */
+    private final Map<UUID, ItemStack> deathDrops = new ConcurrentHashMap<>();
     private final Map<UUID, Location> throwOrigins = new ConcurrentHashMap<>();
     private final Map<UUID, ItemDisplay> flightDisplays = new ConcurrentHashMap<>();
     private final Map<UUID, ScheduledTaskCompat> flightTasks = new ConcurrentHashMap<>();
@@ -118,6 +123,7 @@ public final class AnchorListener implements Listener {
             task.cancel();
         }
         activeTasks.clear();
+        deathDrops.clear();
         flightTasks.clear();
         pullTasks.clear();
 
@@ -711,7 +717,50 @@ public final class AnchorListener implements Listener {
         ItemStack stored = takeStoredAnchor(uuid);
         if (stored != null) {
             throwOrigins.remove(uuid);
+            // Added as a drop so plugins handling death drops see the Anchor like any other carried item.
             event.getDrops().add(stored);
+            deathDrops.put(uuid, stored);
         }
+    }
+
+    /**
+     * Returns the Anchor added to the death drops when the death keeps the inventory or was cancelled; in both
+     * cases the drop would otherwise lie on the ground or be discarded. An Anchor that another plugin removed
+     * from the drops is left to that plugin, like any other item.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerDeathResult(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        ItemStack anchor = deathDrops.remove(player.getUniqueId());
+        if (anchor == null) {
+            return;
+        }
+        boolean cancelled = event instanceof Cancellable cancellable && cancellable.isCancelled();
+        if (!cancelled && !event.getKeepInventory()) {
+            return;
+        }
+        if (!removeSameStack(event.getDrops(), anchor)) {
+            return;
+        }
+        Map<Integer, ItemStack> remaining = player.getInventory().addItem(anchor);
+        if (cancelled) {
+            for (ItemStack rest : remaining.values()) {
+                dropAtLocation(player.getLocation(), rest);
+            }
+        } else {
+            // A kept inventory without room: the Anchor drops where the player died.
+            event.getDrops().addAll(remaining.values());
+        }
+    }
+
+    private static boolean removeSameStack(List<ItemStack> drops, ItemStack stack) {
+        Iterator<ItemStack> iterator = drops.iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next() == stack) {
+                iterator.remove();
+                return true;
+            }
+        }
+        return false;
     }
 }

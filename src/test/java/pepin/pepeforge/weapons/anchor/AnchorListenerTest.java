@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
@@ -38,6 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
 
 class AnchorListenerTest {
 
@@ -146,6 +148,88 @@ class AnchorListenerTest {
         scheduler.verify(() -> SchedulerCompat.runForPlayer(any(), any(), any(), any()));
 
         assertEquals(anchor, activeThrows().get(player.getUniqueId()));
+    }
+
+    @Test
+    void ordinaryDeathDropsTheInFlightAnchor() throws ReflectiveOperationException {
+        Player player = server.addPlayer();
+        ItemStack anchor = anchorItem();
+        seedThrow(player.getUniqueId(), anchor, player.getLocation());
+        PlayerDeathEvent event = deathEvent(player, false, false);
+
+        die(event);
+
+        assertTrue(event.getDrops().contains(anchor));
+        assertFalse(player.getInventory().contains(Material.IRON_AXE));
+    }
+
+    @Test
+    void keepInventoryDeathKeepsTheInFlightAnchor() throws ReflectiveOperationException {
+        Player player = server.addPlayer();
+        ItemStack anchor = anchorItem();
+        seedThrow(player.getUniqueId(), anchor, player.getLocation());
+        PlayerDeathEvent event = deathEvent(player, true, false);
+
+        die(event);
+
+        assertTrue(event.getDrops().isEmpty());
+        assertTrue(player.getInventory().contains(Material.IRON_AXE));
+    }
+
+    @Test
+    void cancelledDeathReturnsTheInFlightAnchor() throws ReflectiveOperationException {
+        Player player = server.addPlayer();
+        ItemStack anchor = anchorItem();
+        seedThrow(player.getUniqueId(), anchor, player.getLocation());
+        PlayerDeathEvent event = deathEvent(player, false, true);
+
+        die(event);
+
+        assertFalse(event.getDrops().contains(anchor));
+        assertTrue(player.getInventory().contains(Material.IRON_AXE));
+    }
+
+    @Test
+    void keepInventoryWithoutRoomLeavesTheAnchorInTheDrops() throws ReflectiveOperationException {
+        Player player = server.addPlayer();
+        fillInventory(player);
+        ItemStack anchor = anchorItem();
+        seedThrow(player.getUniqueId(), anchor, player.getLocation());
+        PlayerDeathEvent event = deathEvent(player, true, false);
+
+        die(event);
+
+        assertEquals(1, event.getDrops().size());
+        assertEquals(Material.IRON_AXE, event.getDrops().get(0).getType());
+    }
+
+    @Test
+    void anchorRemovedFromTheDropsByAnotherPluginIsNotRestored() throws ReflectiveOperationException {
+        Player player = server.addPlayer();
+        ItemStack anchor = anchorItem();
+        seedThrow(player.getUniqueId(), anchor, player.getLocation());
+        PlayerDeathEvent event = deathEvent(player, true, false);
+
+        listener.onPlayerDeath(event);
+        event.getDrops().clear();
+        listener.onPlayerDeathResult(event);
+
+        assertFalse(player.getInventory().contains(Material.IRON_AXE));
+    }
+
+    private void die(PlayerDeathEvent event) {
+        listener.onPlayerDeath(event);
+        listener.onPlayerDeathResult(event);
+    }
+
+    private static PlayerDeathEvent deathEvent(Player player, boolean keepInventory, boolean cancelled) {
+        PlayerDeathEvent event = mock(PlayerDeathEvent.class);
+        List<ItemStack> drops = new ArrayList<>();
+        when(event.getEntity()).thenReturn(player);
+        when(event.getDrops()).thenReturn(drops);
+        when(event.getKeepInventory()).thenReturn(keepInventory);
+        when(event.isCancelled()).thenReturn(cancelled);
+        return event;
     }
 
     private static ItemStack anchorItem() {
