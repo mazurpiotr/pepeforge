@@ -1,5 +1,6 @@
 package pepin.pepeforge.weapons.greatsword;
 
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -29,6 +30,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
@@ -56,13 +58,16 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
     private static final int COMBO_STAGE_MAX = 5;
     private static final int STATUS_INTERVAL_TICKS = 1;
-    private static final int RHYTHM_BAR_SEGMENTS = 21;
-    private static final int RHYTHM_CYCLE_TICKS = 30;
-    private static final int RHYTHM_TARGET_TICK = 15;
-    private static final int RHYTHM_INNER_START_TICK = 11;
-    private static final int RHYTHM_INNER_END_TICK = 18;
-    private static final int RHYTHM_GRACE_START_TICK = 9;
-    private static final int RHYTHM_GRACE_END_TICK = 20;
+    private static final int MOMENTUM_BAR_SEGMENTS = 21;
+    private static final int MOMENTUM_BAR_TAIL_TICKS = 10;
+    // Window offsets are measured from the tick at which the next swing is charged.
+    private static final int MOMENTUM_INNER_START_OFFSET = 2;
+    private static final int MOMENTUM_INNER_END_OFFSET = 9;
+    private static final int MOMENTUM_WINDOW_TICKS = 11;
+    private static final float FULL_CHARGE_THRESHOLD = 0.9F;
+    private static final double DEFAULT_ATTACK_SPEED = 4.0D;
+    private static final double MIN_ATTACK_SPEED = 0.05D;
+    private static final int MICRO_DASH_MIN_STAGE = 2;
     private static final int PENDING_SWING_DAMAGE_GRACE_TICKS = 1;
     private static final int NON_COMBAT_INTERACTION_GRACE_TICKS = 1;
     private static final double FIXED_REACH_BONUS = 0.45D;
@@ -77,8 +82,8 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private static final int COMBO_BREAK_FATIGUE_AMPLIFIER = 0;
     private static final double DEFLECT_DAMAGE_REDUCTION_PER_STAGE = 0.05D;
     private static final double DEFLECT_FRONT_DOT_THRESHOLD = 0.10D;
-    private static final float RHYTHM_CUE_VOLUME = 0.55f;
-    private static final float RHYTHM_CUE_PITCH = 1.7f;
+    private static final float MOMENTUM_CUE_VOLUME = 0.55f;
+    private static final float MOMENTUM_CUE_PITCH = 1.7f;
 
     private static final Map<UUID, Object> equipmentOwners = new ConcurrentHashMap<>();
 
@@ -87,14 +92,16 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private final ItemIdentificationService identification;
     private final ItemAvailabilityService availability;
     private final PluginLang lang;
+    private final GreatswordSettings settings;
     private final NamespacedKey reachModifierKey;
     private final NamespacedKey projectileKnockbackResistanceKey;
     private final Map<UUID, ComboState> comboStates = new ConcurrentHashMap<>();
     private final Map<UUID, PendingSwing> pendingSwings = new ConcurrentHashMap<>();
     private final Map<UUID, Long> resolvedHitTicks = new ConcurrentHashMap<>();
     private final Map<UUID, Long> nonCombatInteractionTicks = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> rhythmCueTicks = new ConcurrentHashMap<>();
-    private final Set<UUID> rhythmBarShown = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> lastSwingTicks = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> momentumCueTicks = new ConcurrentHashMap<>();
+    private final Set<UUID> momentumBarShown = ConcurrentHashMap.newKeySet();
     private final Set<UUID> cleavingPlayers = ConcurrentHashMap.newKeySet();
     private final Map<UUID, PlayerTask> projectileKnockbackTasks = new ConcurrentHashMap<>();
     private final Map<UUID, PlayerTask> statusTasks = new ConcurrentHashMap<>();
@@ -104,11 +111,12 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private boolean transientModifierLogged = false;
 
     public GreatswordListener(JavaPlugin plugin, ItemIdentificationService identification,
-            ItemAvailabilityService availability, PluginLang lang) {
+            ItemAvailabilityService availability, PluginLang lang, GreatswordSettings settings) {
         this.plugin = plugin;
         this.identification = identification;
         this.availability = availability;
         this.lang = lang;
+        this.settings = Objects.requireNonNull(settings);
         this.reachModifierKey = new NamespacedKey(plugin, "greatsword_reach_bonus");
         this.projectileKnockbackResistanceKey = new NamespacedKey(plugin, "greatsword_projectile_knockback");
     }
@@ -176,11 +184,11 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
             expirePendingSwing(player, registration.tier, currentTick);
             ComboState state = comboStates.get(playerId);
             if (state != null && state.stage() > 0
-                    && currentTick - state.lastSuccessTick() > RHYTHM_GRACE_END_TICK) {
+                    && currentTick - state.lastSuccessTick() > comboExpiryTicks(state)) {
                 breakCombo(player);
             } else if (state != null && state.stage() > 0) {
-                playRhythmCue(player, state, currentTick);
-                showRhythmActionBar(player, state, currentTick);
+                playMomentumCue(player, state, currentTick);
+                showMomentumActionBar(player, state, currentTick);
             }
             if (!pendingSwings.containsKey(playerId) && !comboStates.containsKey(playerId)) {
                 cancelStatusTask(playerId);
@@ -262,7 +270,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
             return;
         }
 
-        TimingResult timingResult = timingForSwing(player, currentTick);
+        TimingResult timingResult = timingForSwing(player, currentTick, captureSwingCharge(player, currentTick));
         pendingSwings.put(playerId, new PendingSwing(currentTick, timingResult));
 
         if (!timingResult.canContinueCombo()) {
@@ -305,7 +313,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         }
 
         int currentStage = currentStage(playerId);
-        applyMicroDash(player);
+        applyMicroDash(player, currentStage);
         List<LivingEntity> areaTargets = findAreaTargets(player, primaryTarget, currentStage);
         applyAreaAttack(player, areaTargets, event.getDamage() * AREA_DAMAGE_MULTIPLIER, currentStage, false);
 
@@ -391,7 +399,11 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         UUID playerId = player.getUniqueId();
         PendingSwing swing = pendingSwings.remove(playerId);
         if (swing == null) {
-            return new PendingSwing(currentTick, timingForSwing(player, currentTick));
+            // Vanilla resets the attack strength before dispatching the damage event, so only the
+            // tracked swing recovery still describes the charge of this hit.
+            float charge = trackedSwingCharge(player, currentTick);
+            lastSwingTicks.put(playerId, currentTick);
+            return new PendingSwing(currentTick, timingForSwing(player, currentTick, charge));
         }
 
         if (currentTick - swing.tick() > PENDING_SWING_DAMAGE_GRACE_TICKS) {
@@ -411,6 +423,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         ComboState state = comboStates.get(playerId);
         if (swing.timingResult().canContinueCombo()) {
             int currentStage = state == null ? 0 : state.stage();
+            applyMicroDash(player, currentStage);
             List<LivingEntity> areaTargets = findAreaTargets(player, null, currentStage);
             applyAreaAttack(
                     player,
@@ -459,23 +472,77 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         nonCombatInteractionTicks.put(player.getUniqueId(), currentTick(player));
     }
 
-    private TimingResult timingForSwing(Player player, long currentTick) {
+    private TimingResult timingForSwing(Player player, long currentTick, float charge) {
+        boolean charged = charge >= FULL_CHARGE_THRESHOLD;
         ComboState state = comboStates.get(player.getUniqueId());
         if (state == null || state.stage() <= 0) {
-            return TimingResult.OPENER;
+            return charged ? TimingResult.OPENER : TimingResult.EARLY;
+        }
+        if (!charged) {
+            return TimingResult.EARLY;
         }
 
         long elapsed = currentTick - state.lastSuccessTick();
-        if (elapsed < RHYTHM_GRACE_START_TICK) {
-            return TimingResult.EARLY;
-        }
-        if (elapsed > RHYTHM_GRACE_END_TICK) {
+        if (elapsed > comboExpiryTicks(state)) {
             return TimingResult.LATE;
         }
-        if (elapsed >= RHYTHM_INNER_START_TICK && elapsed <= RHYTHM_INNER_END_TICK) {
+        if (settings.momentumMode() == GreatswordMomentumMode.CONTINUOUS) {
+            return TimingResult.CONTINUED;
+        }
+        long offset = elapsed - state.readyDelayTicks();
+        if (offset >= MOMENTUM_INNER_START_OFFSET && offset <= MOMENTUM_INNER_END_OFFSET) {
             return TimingResult.INNER_SUCCESS;
         }
         return TimingResult.GRACE_SUCCESS;
+    }
+
+    private long comboExpiryTicks(ComboState state) {
+        return settings.momentumMode() == GreatswordMomentumMode.CONTINUOUS
+                ? settings.momentumIdleTicks()
+                : state.readyDelayTicks() + MOMENTUM_WINDOW_TICKS;
+    }
+
+    /** Reads the swing charge and records the swing as the start of the next recovery. */
+    private float captureSwingCharge(Player player, long currentTick) {
+        float charge = Math.min(player.getAttackCooldown(), trackedSwingCharge(player, currentTick));
+        lastSwingTicks.put(player.getUniqueId(), currentTick);
+        return Float.isFinite(charge) ? charge : 0.0F;
+    }
+
+    /**
+     * Mirrors the vanilla attack-strength recovery from the last swing seen by this listener. Servers do not
+     * reliably reset the native attack strength for swings that hit nothing, so this bounds air-swing spam.
+     */
+    private float trackedSwingCharge(Player player, long currentTick) {
+        Long lastSwingTick = lastSwingTicks.get(player.getUniqueId());
+        if (lastSwingTick == null) {
+            return 1.0F;
+        }
+        return chargeAfter(Math.max(0L, currentTick - lastSwingTick), attackPeriodTicks(player));
+    }
+
+    private static float chargeAfter(long ticks, double periodTicks) {
+        return (float) Math.max(0.0D, Math.min(1.0D, (ticks + 0.5D) / periodTicks));
+    }
+
+    static long readyDelayTicks(double periodTicks) {
+        long ticks = Math.max(0L, (long) Math.ceil(FULL_CHARGE_THRESHOLD * periodTicks - 0.5D));
+        while (ticks > 0L && chargeAfter(ticks - 1L, periodTicks) >= FULL_CHARGE_THRESHOLD) {
+            ticks--;
+        }
+        while (chargeAfter(ticks, periodTicks) < FULL_CHARGE_THRESHOLD) {
+            ticks++;
+        }
+        return ticks;
+    }
+
+    private double attackPeriodTicks(Player player) {
+        AttributeInstance attribute = player.getAttribute(Attribute.ATTACK_SPEED);
+        double attackSpeed = attribute == null ? DEFAULT_ATTACK_SPEED : attribute.getValue();
+        if (!Double.isFinite(attackSpeed)) {
+            attackSpeed = DEFAULT_ATTACK_SPEED;
+        }
+        return 20.0D / Math.max(MIN_ATTACK_SPEED, attackSpeed);
     }
 
     private int currentStage(UUID playerId) {
@@ -485,7 +552,8 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
     private void advanceCombo(Player player, int currentStage, long currentTick) {
         int nextStage = Math.min(COMBO_STAGE_MAX, currentStage + 1);
-        comboStates.put(player.getUniqueId(), new ComboState(nextStage, currentTick));
+        comboStates.put(player.getUniqueId(),
+                new ComboState(nextStage, currentTick, readyDelayTicks(attackPeriodTicks(player))));
     }
 
     private List<LivingEntity> findAreaTargets(
@@ -504,6 +572,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
             if (!(entity instanceof LivingEntity livingTarget)
                     || livingTarget == player
                     || livingTarget == excludedTarget
+                    || !SchedulerCompat.isOwnedByCurrentRegion(livingTarget)
                     || livingTarget.isDead()
                     || !livingTarget.isValid()) {
                 continue;
@@ -525,9 +594,54 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
         return candidates.stream()
             .sorted(Comparator.comparingDouble(candidate -> candidate.distanceSquared()))
+            .filter(candidate -> hasClearPath(eyeLocation, candidate.target().getBoundingBox()))
             .limit(AREA_MAX_TARGETS)
             .map(candidate -> candidate.target())
             .toList();
+    }
+
+    private static boolean hasClearPath(Location origin, BoundingBox bounds) {
+        World world = origin.getWorld();
+        if (world == null) {
+            return false;
+        }
+        Vector start = origin.toVector();
+        Vector destination = new Vector(
+                clamp(start.getX(), bounds.getMinX(), bounds.getMaxX()),
+                clamp(start.getY(), bounds.getMinY(), bounds.getMaxY()),
+                clamp(start.getZ(), bounds.getMinZ(), bounds.getMaxZ()));
+        Vector ray = destination.clone().subtract(start);
+        double distance = ray.length();
+        if (distance < 1.0E-9D) {
+            return true;
+        }
+        if (!canAccess(world, BoundingBox.of(start, destination))) {
+            return false;
+        }
+        return world.rayTraceBlocks(origin, ray.multiply(1.0D / distance), distance,
+                FluidCollisionMode.NEVER, true) == null;
+    }
+
+    private static boolean canAccess(World world, BoundingBox bounds) {
+        int minX = ((int) Math.floor(bounds.getMinX())) >> 4;
+        int minZ = ((int) Math.floor(bounds.getMinZ())) >> 4;
+        int maxX = ((int) Math.floor(bounds.getMaxX())) >> 4;
+        int maxZ = ((int) Math.floor(bounds.getMaxZ())) >> 4;
+        if (!SchedulerCompat.isOwnedByCurrentRegion(world, minX, minZ, maxX, maxZ)) {
+            return false;
+        }
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!world.isChunkLoaded(x, z)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private void applyAreaAttack(
@@ -546,7 +660,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         cleavingPlayers.add(player.getUniqueId());
         try {
             for (LivingEntity target : targets) {
-                if (!DamageFlow.damage(target, areaDamage, player, true).accepted()) {
+                if (!DamageFlow.damage(target, areaDamage, player).accepted()) {
                     continue;
                 }
                 applyKnockback(player, target, knockbackStrength);
@@ -582,8 +696,8 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         target.setVelocity(velocity);
     }
 
-    private void applyMicroDash(Player player) {
-        if (!plugin.getConfig().getBoolean(
+    private void applyMicroDash(Player player, int currentStage) {
+        if (currentStage < MICRO_DASH_MIN_STAGE || !plugin.getConfig().getBoolean(
                 "mechanics.greatsword.micro_dash_enabled",
                 GreatswordDefinition.DEFAULT_MICRO_DASH_ENABLED)) {
             return;
@@ -742,8 +856,8 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         cancelStatusTask(playerId);
         comboStates.remove(playerId);
         pendingSwings.remove(playerId);
-        rhythmCueTicks.remove(playerId);
-        clearRhythmActionBar(player);
+        momentumCueTicks.remove(playerId);
+        clearMomentumActionBar(player);
     }
 
     private void breakCombo(Player player) {
@@ -777,7 +891,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         Object owner = equipmentOwners.get(playerId);
         if (owner == null || owner == equipmentOwner) {
             removeProjectileKnockbackResistance(player);
-            clearRhythmActionBar(player);
+            clearMomentumActionBar(player);
             removeReachModifier(player);
             equipmentOwners.remove(playerId, equipmentOwner);
         } else {
@@ -794,8 +908,9 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         pendingSwings.remove(playerId);
         resolvedHitTicks.remove(playerId);
         nonCombatInteractionTicks.remove(playerId);
-        rhythmCueTicks.remove(playerId);
-        rhythmBarShown.remove(playerId);
+        lastSwingTicks.remove(playerId);
+        momentumCueTicks.remove(playerId);
+        momentumBarShown.remove(playerId);
     }
 
     private long currentTick(Player player) {
@@ -810,50 +925,55 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         return horizontal.normalize();
     }
 
-    private void showRhythmActionBar(Player player, ComboState state, long currentTick) {
-        String message = lang.text("messages.greatsword.rhythm")
-                .replace("{bar}", buildRhythmBar(state, currentTick))
+    private void showMomentumActionBar(Player player, ComboState state, long currentTick) {
+        String bar = settings.momentumMode() == GreatswordMomentumMode.CONTINUOUS
+                ? buildContinuousBar(state, currentTick)
+                : buildWindowBar(state, currentTick);
+        String message = lang.text("messages.greatsword.momentum")
+                .replace("{bar}", bar)
                 .replace("{stage}", String.valueOf(state.stage()))
                 .replace("{max_stage}", String.valueOf(COMBO_STAGE_MAX));
-        rhythmBarShown.add(player.getUniqueId());
+        momentumBarShown.add(player.getUniqueId());
         ActionBarHelper.showActionBar(player, message);
     }
 
-    private void playRhythmCue(Player player, ComboState state, long currentTick) {
-        if (currentTick - state.lastSuccessTick() != RHYTHM_TARGET_TICK) {
+    private void playMomentumCue(Player player, ComboState state, long currentTick) {
+        if (currentTick - state.lastSuccessTick() != state.readyDelayTicks()) {
             return;
         }
 
         UUID playerId = player.getUniqueId();
-        Long playedForTick = rhythmCueTicks.get(playerId);
+        Long playedForTick = momentumCueTicks.get(playerId);
         if (playedForTick != null && playedForTick == state.lastSuccessTick()) {
             return;
         }
 
-        rhythmCueTicks.put(playerId, state.lastSuccessTick());
-        @NonNull Sound rhythmCueSound = Objects.requireNonNull(Sound.BLOCK_NOTE_BLOCK_PLING);
-        player.playSound(player.getLocation(), rhythmCueSound, RHYTHM_CUE_VOLUME, RHYTHM_CUE_PITCH);
+        momentumCueTicks.put(playerId, state.lastSuccessTick());
+        @NonNull Sound momentumCueSound = Objects.requireNonNull(Sound.BLOCK_NOTE_BLOCK_PLING);
+        player.playSound(player.getLocation(), momentumCueSound, MOMENTUM_CUE_VOLUME, MOMENTUM_CUE_PITCH);
     }
 
-    private void clearRhythmActionBar(Player player) {
-        if (rhythmBarShown.remove(player.getUniqueId())) {
+    private void clearMomentumActionBar(Player player) {
+        if (momentumBarShown.remove(player.getUniqueId())) {
             ActionBarHelper.showActionBar(player, "");
         }
     }
 
-    private String buildRhythmBar(ComboState state, long currentTick) {
-        long elapsed = Math.max(0L, Math.min(RHYTHM_CYCLE_TICKS, currentTick - state.lastSuccessTick()));
-        int pointerIndex = rhythmIndex(elapsed);
-        int targetIndex = rhythmIndex(RHYTHM_TARGET_TICK);
-        int innerStartIndex = rhythmIndex(RHYTHM_INNER_START_TICK);
-        int innerEndIndex = rhythmIndex(RHYTHM_INNER_END_TICK);
-        int graceStartIndex = rhythmIndex(RHYTHM_GRACE_START_TICK);
-        int graceEndIndex = rhythmIndex(RHYTHM_GRACE_END_TICK);
+    private String buildWindowBar(ComboState state, long currentTick) {
+        long ready = state.readyDelayTicks();
+        long cycle = ready + MOMENTUM_WINDOW_TICKS + MOMENTUM_BAR_TAIL_TICKS;
+        long elapsed = Math.max(0L, Math.min(cycle, currentTick - state.lastSuccessTick()));
+        int pointerIndex = barIndex(elapsed, cycle);
+        int targetIndex = barIndex(ready, cycle);
+        int innerStartIndex = barIndex(ready + MOMENTUM_INNER_START_OFFSET, cycle);
+        int innerEndIndex = barIndex(ready + MOMENTUM_INNER_END_OFFSET, cycle);
+        int graceStartIndex = barIndex(ready, cycle);
+        int graceEndIndex = barIndex(ready + MOMENTUM_WINDOW_TICKS, cycle);
 
         StringBuilder bar = new StringBuilder();
-        for (int i = 0; i < RHYTHM_BAR_SEGMENTS; i++) {
-            String zoneColor = rhythmZoneColor(i, innerStartIndex, innerEndIndex, graceStartIndex, graceEndIndex);
-            char marker = rhythmMarker(i, pointerIndex, targetIndex);
+        for (int i = 0; i < MOMENTUM_BAR_SEGMENTS; i++) {
+            String zoneColor = windowZoneColor(i, innerStartIndex, innerEndIndex, graceStartIndex, graceEndIndex);
+            char marker = windowMarker(i, pointerIndex, targetIndex);
             if (i == pointerIndex) {
                 bar.append("&f").append(marker);
             } else {
@@ -863,7 +983,26 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         return bar.toString();
     }
 
-    private String rhythmZoneColor(
+    /** Fills while the next swing charges, then empties as the idle limit approaches. */
+    private String buildContinuousBar(ComboState state, long currentTick) {
+        long ready = state.readyDelayTicks();
+        long elapsed = Math.max(0L, currentTick - state.lastSuccessTick());
+        int filled;
+        String fillColor;
+        if (elapsed < ready) {
+            filled = (int) Math.floor((double) elapsed / ready * MOMENTUM_BAR_SEGMENTS);
+            fillColor = "&e";
+        } else {
+            long span = Math.max(1L, settings.momentumIdleTicks() - ready);
+            long remaining = Math.max(0L, settings.momentumIdleTicks() - elapsed);
+            filled = (int) Math.ceil((double) remaining / span * MOMENTUM_BAR_SEGMENTS);
+            fillColor = "&a";
+        }
+        filled = Math.max(0, Math.min(MOMENTUM_BAR_SEGMENTS, filled));
+        return fillColor + "|".repeat(filled) + "&7" + "-".repeat(MOMENTUM_BAR_SEGMENTS - filled);
+    }
+
+    private String windowZoneColor(
             int index,
             int innerStartIndex,
             int innerEndIndex,
@@ -878,7 +1017,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         return "&7";
     }
 
-    private char rhythmMarker(int index, int pointerIndex, int targetIndex) {
+    private char windowMarker(int index, int pointerIndex, int targetIndex) {
         if (index == pointerIndex && index == targetIndex) {
             return '*';
         }
@@ -891,9 +1030,9 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         return '-';
     }
 
-    private int rhythmIndex(long tick) {
-        int maxIndex = RHYTHM_BAR_SEGMENTS - 1;
-        int index = (int) Math.round((double) tick / RHYTHM_CYCLE_TICKS * maxIndex);
+    private int barIndex(long tick, long cycleTicks) {
+        int maxIndex = MOMENTUM_BAR_SEGMENTS - 1;
+        int index = (int) Math.round((double) tick / Math.max(1L, cycleTicks) * maxIndex);
         return Math.max(0, Math.min(maxIndex, index));
     }
 
@@ -923,7 +1062,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         }
     }
 
-    private record ComboState(int stage, long lastSuccessTick) {
+    private record ComboState(int stage, long lastSuccessTick, long readyDelayTicks) {
     }
 
     private record PendingSwing(long tick, TimingResult timingResult) {
@@ -933,6 +1072,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         OPENER(true),
         INNER_SUCCESS(true),
         GRACE_SUCCESS(true),
+        CONTINUED(true),
         EARLY(false),
         LATE(false);
 

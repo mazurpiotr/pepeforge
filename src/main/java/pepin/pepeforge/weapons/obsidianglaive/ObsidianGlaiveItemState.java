@@ -1,12 +1,10 @@
 package pepin.pepeforge.weapons.obsidianglaive;
 
-import java.util.ArrayList;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -159,16 +157,7 @@ public final class ObsidianGlaiveItemState {
 
     private boolean replaceAttribute(ItemMeta meta, Attribute attribute, String suffix, double amount) {
         NamespacedKey key = new NamespacedKey("pepeforge", ItemIds.OBSIDIAN_GLAIVE + "_" + suffix);
-        var modifiers = meta.getAttributeModifiers(attribute);
-        boolean changed = false;
-        if (modifiers != null) {
-            for (AttributeModifier modifier : new ArrayList<>(modifiers)) {
-                if (key.equals(modifier.getKey())) {
-                    meta.removeAttributeModifier(attribute, modifier);
-                    changed = true;
-                }
-            }
-        }
+        boolean changed = ItemMetaCompat.removeAttributeModifier(meta, attribute, key);
         if (amount != 0.0D) {
             ItemMetaCompat.addMainHandAttribute(meta, attribute, ItemIds.OBSIDIAN_GLAIVE + "_" + suffix, amount);
             changed = true;

@@ -86,6 +86,8 @@ In `/pepeforge config`, setting changes refresh the current menu and are saved i
 
 Mechanic settings for Obsidian Glaive, rapiers, Ice Rapier, Crescent Khopesh and Emberfang apply when the plugin starts or after `/pepeforge reload`. Editing YAML or saving changes in the menu does not change active combat or newly created items until reload. This also applies to Emberfang fire damage and all Khopesh parameters, including its mode and wave/sweep dimensions. After reload, new items use the new settings and Emberfang keeps its usual inventory refreshes; existing Khopesh lore remains unchanged. Emberfang's menu allows 0–6 fire damage; manual YAML values may exceed 6.
 
+Chisel conversions must be allowed by protection plugins. `mechanics.chisel.protection_event` selects the event they check: `PLACE` (default) treats a conversion as placing the new variant, so block-break rewards from jobs, skill or quest plugins are not granted. `BREAK` is the legacy check based on breaking the old variant. It may let players farm break rewards by converting the same block repeatedly, so use it only if your protection setup guards breaking but not placing. Apply changes with `/pepeforge reload`.
+
 Use `/pepeforge config` for the supported in-game item and recipe settings. Custom crafting recipes and smithing upgrades may be controlled separately where applicable.
 
 Disabling an item also disables its recipes. The recipe switch displays this effective state; an enabled item can still have its recipes disabled separately.
@@ -98,7 +100,11 @@ Crescent Khopesh supports two Moonstrike variants under `mechanics.crescent_khop
 
 Secondary damage remains 40% of base weapon damage. The main target takes no additional Moonstrike damage and grants 0.5 shield HP once; each accepted secondary target also grants 0.5 shield HP. A blue BossBar shows the shield HP and remaining time. Each grant refreshes the fixed 80-tick duration, including grants at the cap. The shield is independent of Golden Apple absorption and is consumed after armor and effects but before native absorption. It protects against combat and environmental damage except void, `/kill` and forced suicide.
 
+Greatsword Momentum settings live under `mechanics.greatsword` and in `/pepeforge config`. `momentum_mode: WINDOW` (default) requires each charged swing to land in an 11-tick window that opens when the attack is charged. `CONTINUOUS` accepts any charged swing until `momentum_idle_ticks` (20 by default, 10-60) pass without one; the menu shows the idle limit only in this mode. Unknown modes fall back to `WINDOW` with a console warning. Reset also restores both Momentum settings. Run `/pepeforge reload` to apply a mode or idle-limit change.
+
 The generated `config.yml` contains the current settings and defaults for the installed plugin version. Missing default settings are added automatically while existing values are preserved. Run `/pepeforge reload` after making manual changes.
+
+If `config.yml` contains invalid YAML, such as a tab used for indentation, PepeForge never overwrites it. The console shows the parser error with its line and column. On startup the plugin disables itself; on `/pepeforge reload` the reload is aborted and the previous configuration stays active. Until a reload succeeds, the configuration menu is unavailable and settings are not saved. Two recovery files are kept next to `config.yml`: `config.default.yml` holds the default settings of the installed version, and `config.last-good.yml` holds the last configuration that loaded successfully. A local language file with invalid YAML is also left unchanged, and `en_us` is used until it is fixed.
 
 If `language` does not match a bundled or local language file, the plugin falls back to `en_us` and saves that value in the config.
 
@@ -169,8 +175,8 @@ Suggestions, feedback and feature requests are always appreciated.
 
 ## Compatibility
 
-- Minecraft 1.21.11+
-- Java 21 for Minecraft 1.21.11; Java 25 for the 26.x builds
+- Minecraft 1.21.11 and 26.1+
+- Two JARs: `mc1.21.11` (Java 21) for Minecraft 1.21.11 and `mc26.x` (Java 25) for Minecraft 26.1 and newer (checked against the Paper 26.1.2–26.3 APIs)
 - Paper, Purpur, Spigot and Folia
 
 Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path. Plain CraftBukkit does not show action-bar progress or cooldown messages.

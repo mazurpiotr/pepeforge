@@ -198,7 +198,7 @@ class ObsidianGlaiveListenerTest {
             when(f.attack.sweepAllowed()).thenReturn(true);
             f.hit();
             verify(f.primary).setVelocity(new Vector(0.2, 0.5, 0.1));
-            verify(f.world).spawnParticle(eq(Particle.GUST_EMITTER_SMALL), any(Location.class), eq(1),
+            verify(f.world).spawnParticle(eq(Particle.GUST), any(Location.class), eq(1),
                     eq(0.0D), eq(0.0D), eq(0.0D), eq(0.0D));
             verify(f.world).getNearbyEntities(any(BoundingBox.class));
             f.hit();
@@ -229,7 +229,7 @@ class ObsidianGlaiveListenerTest {
             verify(f.primary, never()).setVelocity(any());
             verify(secondary).damage(7.0D, f.player);
             verify(secondary, never()).setVelocity(any());
-            verify(f.world, never()).spawnParticle(eq(Particle.GUST_EMITTER_SMALL), any(Location.class), anyInt(),
+            verify(f.world, never()).spawnParticle(eq(Particle.GUST), any(Location.class), anyInt(),
                     anyDouble(), anyDouble(), anyDouble(), anyDouble());
         }
     }
@@ -253,7 +253,7 @@ class ObsidianGlaiveListenerTest {
                     assertEquals(2, f.stage.get());
                 }
                 verify(f.primary, never()).setVelocity(any());
-                verify(f.world, never()).spawnParticle(eq(Particle.GUST_EMITTER_SMALL), any(Location.class), anyInt(),
+                verify(f.world, never()).spawnParticle(eq(Particle.GUST), any(Location.class), anyInt(),
                         anyDouble(), anyDouble(), anyDouble(), anyDouble());
             }
         }
@@ -344,7 +344,7 @@ class ObsidianGlaiveListenerTest {
             verify(accepted).setVelocity(new Vector(0, 0.18, 0));
             verify(foreign, never()).getBoundingBox();
             verify(foreign, never()).damage(anyDouble(), any(Entity.class));
-            verify(f.world, times(2)).spawnParticle(eq(Particle.GUST_EMITTER_SMALL), any(Location.class), eq(1),
+            verify(f.world, times(2)).spawnParticle(eq(Particle.GUST), any(Location.class), eq(1),
                     eq(0.0D), eq(0.0D), eq(0.0D), eq(0.0D));
             assertEquals(0, f.stage.get());
         }

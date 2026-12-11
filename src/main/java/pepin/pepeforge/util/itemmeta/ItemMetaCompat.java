@@ -9,6 +9,8 @@ import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import pepin.pepeforge.util.env.AdventureReflect;
 import pepin.pepeforge.util.env.ServerEnv;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
@@ -64,6 +66,31 @@ public final class ItemMetaCompat {
                 attribute,
                 new AttributeModifier(key, amount, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)
         );
+    }
+
+    /**
+     * Removes the modifiers of {@code attribute} identified by {@code key}.
+     *
+     * <p>CraftBukkit's {@code getAttributeModifiers(Attribute)} throws when the meta has no modifiers at all, so
+     * the lookup is guarded by {@link ItemMeta#hasAttributeModifiers()}.
+     *
+     * @return whether any modifier was removed
+     */
+    public static boolean removeAttributeModifier(ItemMeta meta, Attribute attribute, NamespacedKey key) {
+        if (!meta.hasAttributeModifiers()) {
+            return false;
+        }
+        Collection<AttributeModifier> modifiers = meta.getAttributeModifiers(attribute);
+        if (modifiers == null) {
+            return false;
+        }
+        boolean removed = false;
+        for (AttributeModifier modifier : new ArrayList<>(modifiers)) {
+            if (key.equals(modifier.getKey())) {
+                removed |= meta.removeAttributeModifier(attribute, modifier);
+            }
+        }
+        return removed;
     }
 
     public static void setItemModel(ItemMeta meta, NamespacedKey itemModelKey) {

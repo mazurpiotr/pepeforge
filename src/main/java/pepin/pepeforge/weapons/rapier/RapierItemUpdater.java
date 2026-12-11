@@ -2,7 +2,6 @@ package pepin.pepeforge.weapons.rapier;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -119,10 +118,7 @@ public final class RapierItemUpdater {
 
     private void replaceAttribute(ItemMeta meta, RapierTier tier, Attribute attribute, String suffix, double amount) {
         NamespacedKey key = new NamespacedKey("pepeforge", tier.itemId() + "_" + suffix);
-        var modifiers = meta.getAttributeModifiers(attribute);
-        if (modifiers != null) for (AttributeModifier modifier : new ArrayList<>(modifiers)) {
-            if (key.equals(modifier.getKey())) meta.removeAttributeModifier(attribute, modifier);
-        }
+        ItemMetaCompat.removeAttributeModifier(meta, attribute, key);
         ItemMetaCompat.addMainHandAttribute(meta, attribute, tier.itemId() + "_" + suffix, amount);
     }
 

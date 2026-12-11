@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.damage.DamageSource;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.block.Action;
@@ -33,6 +34,7 @@ import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordManager;
 import pepin.pepeforge.weapons.katana.KatanaListener;
 import pepin.pepeforge.weapons.katana.KatanaVisualUpdater;
 import pepin.pepeforge.weapons.greatsword.GreatswordListener;
+import pepin.pepeforge.weapons.greatsword.GreatswordSettings;
 
 class CombatProtectionTest {
     static {
@@ -100,6 +102,19 @@ class CombatProtectionTest {
         assertFalse(event.isCancelled());
         verify(manager).addXp(attacker, sword, event.getFinalDamage());
         verify(manager).heal(attacker, event.getFinalDamage() * 0.1D);
+    }
+
+    @Test
+    void armorStandHitNeverFeedsSwordXpOrLifesteal() {
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.getHealth()).thenReturn(20.0D);
+        var event = new EntityDamageByEntityEvent(attacker, stand, DamageCause.ENTITY_ATTACK,
+                mock(DamageSource.class), 4.0D);
+        new DamageEvents(crimson).dispatch(event);
+        assertFalse(event.isCancelled());
+        verify(manager, never()).addXp(any(), any(), anyDouble());
+        verify(manager, never()).heal(any(), anyDouble());
+        verifyNoInteractions(auras);
     }
 
     @Test
@@ -264,7 +279,8 @@ class CombatProtectionTest {
 
     @Test
     void cancelledCleaveDoesNotApplyKnockback() throws ReflectiveOperationException {
-        var greatsword = new GreatswordListener(plugin, items, availability, mock(PluginLang.class));
+        var greatsword = new GreatswordListener(plugin, items, availability, mock(PluginLang.class),
+                GreatswordSettings.DEFAULTS);
         var method = GreatswordListener.class.getDeclaredMethod("applyAreaAttack",
                 Player.class, java.util.List.class, double.class, int.class, boolean.class);
         method.setAccessible(true);

@@ -9,6 +9,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -97,6 +98,33 @@ public final class SchedulerCompat {
             }
         }
         entity.teleport(location);
+    }
+
+    /**
+     * Teleports the entity and runs {@code afterTeleport} once it is at the destination, on the thread that
+     * owns it there. A teleport resets the entity's velocity, and on Paper and Folia it completes later, so
+     * motion must be applied in {@code afterTeleport}. Nothing runs when the teleport fails.
+     */
+    public static void teleport(Entity entity, Location location, Runnable afterTeleport) {
+        if (teleportAsyncMethod != null) {
+            Object result;
+            try {
+                result = teleportAsyncMethod.invoke(entity, location);
+            } catch (IllegalAccessException | InvocationTargetException e) {
+                throw new IllegalStateException("teleportAsync failed for " + entity.getType(), e);
+            }
+            if (result instanceof CompletableFuture<?> future) {
+                future.thenAccept(teleported -> {
+                    if (Boolean.TRUE.equals(teleported)) {
+                        afterTeleport.run();
+                    }
+                });
+                return;
+            }
+        }
+        if (entity.teleport(location)) {
+            afterTeleport.run();
+        }
     }
 
     public static void run(

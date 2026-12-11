@@ -2,7 +2,6 @@ package pepin.pepeforge.weapons.emberfang;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -12,7 +11,6 @@ import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.TextValue;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 
-import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 
@@ -40,12 +38,8 @@ public final class EmberfangItemUpdater {
         if (item == null || !item.hasItemMeta() || !EmberfangDefinition.ITEM_ID.equals(
                 item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING))) return;
         ItemMeta meta = item.getItemMeta();
-        var existing = meta.getAttributeModifiers(Attribute.ATTACK_DAMAGE);
-        if (existing != null) for (AttributeModifier modifier : new ArrayList<>(existing)) {
-            if (EmberfangDefinition.ATTACK_DAMAGE_MODIFIER_KEY.equals(modifier.getKey())) {
-                meta.removeAttributeModifier(Attribute.ATTACK_DAMAGE, modifier);
-            }
-        }
+        ItemMetaCompat.removeAttributeModifier(meta, Attribute.ATTACK_DAMAGE,
+                EmberfangDefinition.ATTACK_DAMAGE_MODIFIER_KEY);
         ItemMetaCompat.addMainHandAttribute(meta, Attribute.ATTACK_DAMAGE,
                 EmberfangDefinition.ITEM_ID + "_attack_damage", EmberfangDefinition.ATTACK_DAMAGE_ATTRIBUTE);
         item.setItemMeta(meta);

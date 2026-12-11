@@ -112,7 +112,7 @@ class ObsidianGlaiveItemStateTest {
 
             verify(item, never()).setItemMeta(any(ItemMeta.class));
             verify(item, never()).clone();
-            metadata.verifyNoInteractions();
+            verifyNoMetadataRewrite(metadata);
             animation.verifyNoInteractions();
             range.verifyNoInteractions();
         }
@@ -132,7 +132,7 @@ class ObsidianGlaiveItemStateTest {
             assertEquals(expected, item.getItemMeta());
             verify(item).setItemMeta(any(ItemMeta.class));
             verify(item, never()).clone();
-            metadata.verifyNoInteractions();
+            verifyNoMetadataRewrite(metadata);
             animation.verifyNoInteractions();
             range.verifyNoInteractions();
         }
@@ -152,7 +152,7 @@ class ObsidianGlaiveItemStateTest {
             assertEquals(expected, item.getItemMeta());
             verify(item, times(3)).setItemMeta(any(ItemMeta.class));
             verify(item, never()).clone();
-            metadata.verifyNoInteractions();
+            verifyNoMetadataRewrite(metadata);
             animation.verify(() -> AttackAnimationCompat.apply(item, true));
             animation.verify(() -> AttackAnimationCompat.apply(item, false));
             animation.verifyNoMoreInteractions();
@@ -179,7 +179,7 @@ class ObsidianGlaiveItemStateTest {
             assertEquals(expected, item.getItemMeta());
             verify(item).setItemMeta(any(ItemMeta.class));
             verify(item, never()).clone();
-            metadata.verifyNoInteractions();
+            verifyNoMetadataRewrite(metadata);
             animation.verifyNoInteractions();
             range.verifyNoInteractions();
         }
@@ -231,7 +231,7 @@ class ObsidianGlaiveItemStateTest {
             assertEquals(expected, item.getItemMeta());
             range.verify(() -> AttackRangeCompat.apply(item, 0.0, 4.0, 0.0, 4.0, 0.3));
             animation.verify(() -> AttackAnimationCompat.apply(item, false));
-            metadata.verifyNoInteractions();
+            verifyNoMetadataRewrite(metadata);
             verify(item, never()).clone();
         }
     }
@@ -455,5 +455,11 @@ class ObsidianGlaiveItemStateTest {
     private double modifierTotal(ItemStack item, Attribute attribute) {
         var modifiers = item.getItemMeta().getAttributeModifiers(attribute);
         return modifiers == null ? 0.0 : modifiers.stream().mapToDouble(AttributeModifier::getAmount).sum();
+    }
+
+    private static void verifyNoMetadataRewrite(MockedStatic<ItemMetaCompat> metadata) {
+        metadata.verify(() -> ItemMetaCompat.addMainHandAttribute(
+                any(ItemMeta.class), any(Attribute.class), anyString(), anyDouble()), never());
+        metadata.verify(() -> ItemMetaCompat.setItemModel(any(ItemMeta.class), any(NamespacedKey.class)), never());
     }
 }

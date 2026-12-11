@@ -1,11 +1,16 @@
 package pepin.pepeforge;
 
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import pepin.pepeforge.command.PepeForgeCommand;
+import pepin.pepeforge.config.ConfigLoadException;
+import pepin.pepeforge.config.PluginConfigStore;
 import pepin.pepeforge.gui.CustomItemsMenuListener;
 import pepin.pepeforge.gui.ConfigMenuListener;
 import org.bukkit.entity.Player;
@@ -31,6 +36,7 @@ import pepin.pepeforge.stats.StatisticsManager;
 
 import pepin.pepeforge.module.ItemModule;
 import pepin.pepeforge.tools.chisel.ChiselModule;
+import pepin.pepeforge.tools.chisel.ChiselSettings;
 import pepin.pepeforge.tools.scythe.ScytheModule;
 import pepin.pepeforge.weapons.crescentbow.CrescentBowModule;
 import pepin.pepeforge.weapons.crescentspear.CrescentSpearModule;
@@ -58,6 +64,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 
 public final class PepeForgePlugin extends JavaPlugin {
 
@@ -77,14 +84,22 @@ public final class PepeForgePlugin extends JavaPlugin {
     private Metrics metrics;
     private volatile ConfigMenuListener configMenuListener;
     private final AtomicBoolean reloading = new AtomicBoolean();
+    private volatile @Nullable PluginConfigStore configStore;
+    private volatile @Nullable FileConfiguration activeConfig;
+    /** Set while {@code config.yml} on disk cannot be parsed; blocks writes that would overwrite it. */
+    private volatile boolean configFileInvalid;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        migrateAnchorMechanicConfig();
-        getConfig().options().copyDefaults(true);
-        saveConfig();
-        
+        YamlConfiguration loadedConfig = loadConfigFile(
+                "PepeForge has been disabled. Fix the file and restart the server.");
+        if (loadedConfig == null) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        activateConfig(loadedConfig);
+
         String version = getDescription().getVersion();
         
         List<String> loadedItems = new ArrayList<>();
@@ -147,6 +162,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         IceRapierSettings iceRapierSettings = IceRapierSettings.fromConfig(getConfig());
         CrescentKhopeshSettings crescentKhopeshSettings = CrescentKhopeshSettings.fromConfig(getConfig());
         EmberfangSettings emberfangSettings = EmberfangSettings.fromConfig(getConfig());
+        ChiselSettings chiselSettings = ChiselSettings.fromConfig(getConfig());
         itemRuntime = ItemRuntime.create(this, lang, textRenderer, crimsonSwordManager,
                 obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
                 crescentKhopeshSettings, emberfangSettings);
@@ -176,7 +192,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         auraManager.startTask();
         
         registerModules(obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
-                crescentKhopeshSettings, emberfangSettings);
+                crescentKhopeshSettings, emberfangSettings, chiselSettings);
         equipmentObserver.start();
         // Shield consumption must follow item damage adjustments at the same event priority.
         getServer().getPluginManager().registerEvents(temporaryShieldManager, this);
@@ -243,10 +259,10 @@ public final class PepeForgePlugin extends JavaPlugin {
     private void registerModules(ObsidianGlaiveSettings obsidianGlaiveSettings,
             ObsidianGlaiveItemState obsidianGlaiveItemState, RapierSettings rapierSettings,
             IceRapierSettings iceRapierSettings, CrescentKhopeshSettings crescentKhopeshSettings,
-            EmberfangSettings emberfangSettings) {
+            EmberfangSettings emberfangSettings, ChiselSettings chiselSettings) {
         @NonNull List<@NonNull ItemModule> newModules = Objects.requireNonNull(List.of(
                 new ChiselModule(this, itemRuntime.factory(), itemRuntime.identification(),
-                        itemRuntime.availability()),
+                        itemRuntime.availability(), chiselSettings),
                 new ScytheModule(this, itemRuntime.factory(), itemRuntime.identification(),
                         itemRuntime.availability()),
                 new WindBladeModule(this, itemRuntime.factory(), itemRuntime.identification(),
@@ -298,51 +314,78 @@ public final class PepeForgePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        stopConfigMenus();
-        stopMetrics();
-        if (resourcePackService != null) {
-            resourcePackService.stop();
+        runDisableStep("config menus", this::stopConfigMenus);
+        runDisableStep("metrics", this::stopMetrics);
+        ResourcePackService packService = resourcePackService;
+        if (packService != null) {
+            runDisableStep("resource pack service", packService::stop);
         }
-        stopRecipeDiscoveryRefresher();
-        if (equipmentObserver != null) {
-            equipmentObserver.stop();
+        runDisableStep("recipe discovery refresher", this::stopRecipeDiscoveryRefresher);
+        TwoHandedEquipmentObserver observer = equipmentObserver;
+        if (observer != null) {
+            runDisableStep("equipment observer", observer::stop);
         }
         @NonNull List<@NonNull ItemModule> modulesToDisable = modules;
         modules = Objects.requireNonNull(List.of());
         for (ItemModule module : modulesToDisable) {
-            module.onDisable();
+            runDisableStep("module " + module.getClass().getSimpleName(), module::onDisable);
         }
-        if (auraManager != null) {
-            auraManager.stop();
+        AuraManager auras = auraManager;
+        if (auras != null) {
+            runDisableStep("aura manager", auras::stop);
         }
-        if (cooldownManager != null) {
-            cooldownManager.clearAll();
+        CooldownManager cooldowns = cooldownManager;
+        if (cooldowns != null) {
+            runDisableStep("cooldown manager", cooldowns::clearAll);
         }
-        if (temporaryShieldManager != null) {
-            temporaryShieldManager.stop();
+        TemporaryShieldManager shields = temporaryShieldManager;
+        if (shields != null) {
+            runDisableStep("temporary shield manager", shields::stop);
         }
-        if (bossBarManager != null) {
-            bossBarManager.clearAll();
+        pepin.pepeforge.util.ui.BossBarManager bossBars = bossBarManager;
+        if (bossBars != null) {
+            runDisableStep("boss bar manager", bossBars::clearAll);
         }
-        if (statsManager != null) {
-            statsManager.forceSave();
+        StatisticsManager stats = statsManager;
+        if (stats != null) {
+            runDisableStep("statistics flush", stats::forceSave);
         }
         HandlerList.unregisterAll(this);
     }
 
-    public boolean reloadPlugin() {
+    /**
+     * Runs one independent shutdown step. A failing step is logged with its stack trace and does not
+     * prevent later steps, such as the statistics flush, from running.
+     */
+    private void runDisableStep(String stepName, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException exception) {
+            getLogger().log(Level.SEVERE, "Failed to stop " + stepName + " during plugin disable", exception);
+        }
+    }
+
+    public ReloadResult reloadPlugin() {
         if (!reloading.compareAndSet(false, true)) {
-            return false;
+            return ReloadResult.IN_PROGRESS;
         }
         try {
-            reloadRuntime();
-            return true;
+            // Parse before tearing anything down so an invalid file keeps the current runtime intact.
+            YamlConfiguration loadedConfig = loadConfigFile(
+                    "The reload was aborted and the previous configuration remains active. "
+                            + "Fix the file and run /pepeforge reload.");
+            if (loadedConfig == null) {
+                closeConfigMenus();
+                return ReloadResult.CONFIG_INVALID;
+            }
+            reloadRuntime(loadedConfig);
+            return ReloadResult.RELOADED;
         } finally {
             reloading.set(false);
         }
     }
 
-    private void reloadRuntime() {
+    private void reloadRuntime(YamlConfiguration loadedConfig) {
         stopConfigMenus();
         if (statsManager != null) {
             statsManager.forceSave();
@@ -373,10 +416,7 @@ public final class PepeForgePlugin extends JavaPlugin {
             bossBarManager.clearAll();
         }
 
-        reloadConfig();
-        migrateAnchorMechanicConfig();
-        getConfig().options().copyDefaults(true);
-        saveConfig();
+        activateConfig(loadedConfig);
 
         getServer().getPluginManager().registerEvents(new DamageFlow(), this);
         lang = new PluginLang(this);
@@ -388,6 +428,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         IceRapierSettings iceRapierSettings = IceRapierSettings.fromConfig(getConfig());
         CrescentKhopeshSettings crescentKhopeshSettings = CrescentKhopeshSettings.fromConfig(getConfig());
         EmberfangSettings emberfangSettings = EmberfangSettings.fromConfig(getConfig());
+        ChiselSettings chiselSettings = ChiselSettings.fromConfig(getConfig());
         itemRuntime = ItemRuntime.create(this, lang, textRenderer, crimsonSwordManager,
                 obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
                 crescentKhopeshSettings, emberfangSettings);
@@ -420,7 +461,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         auraManager.startTask();
 
         registerModules(obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
-                crescentKhopeshSettings, emberfangSettings);
+                crescentKhopeshSettings, emberfangSettings, chiselSettings);
         equipmentObserver.start();
         // Shield consumption must follow item damage adjustments at the same event priority.
         getServer().getPluginManager().registerEvents(temporaryShieldManager, this);
@@ -440,9 +481,92 @@ public final class PepeForgePlugin extends JavaPlugin {
     }
 
     public void openConfigMenu(Player player) {
+        if (configFileInvalid) {
+            player.sendMessage(lang.message("messages.config.config_invalid"));
+            return;
+        }
         ConfigMenuListener listener = configMenuListener;
         if (!reloading.get() && listener != null) {
             listener.open(player);
+        }
+    }
+
+    /**
+     * Returns the active configuration, loading it strictly on first use. It is replaced only after
+     * {@code config.yml} parses successfully, so a broken file on disk never replaces the settings in use.
+     */
+    @Override
+    public @NonNull FileConfiguration getConfig() {
+        FileConfiguration config = activeConfig;
+        if (config == null) {
+            reloadConfig();
+            config = activeConfig;
+            if (config == null) {
+                throw new IllegalStateException("PepeForge configuration could not be loaded from "
+                        + configStore().configFile());
+            }
+        }
+        return config;
+    }
+
+    /**
+     * Re-reads {@code config.yml} strictly. On a parse error the previous configuration stays active.
+     */
+    @Override
+    public void reloadConfig() {
+        YamlConfiguration loadedConfig = loadConfigFile("The previous configuration remains active.");
+        if (loadedConfig != null) {
+            activeConfig = loadedConfig;
+            configFileInvalid = false;
+        }
+    }
+
+    /**
+     * Saves the active configuration unless {@code config.yml} on disk is known to be unparseable; writing then
+     * would overwrite the file the administrator is fixing.
+     */
+    @Override
+    public void saveConfig() {
+        if (configFileInvalid) {
+            getLogger().warning("Skipped saving " + PluginConfigStore.CONFIG_FILE
+                    + " because the file on disk could not be parsed. Fix it and run /pepeforge reload.");
+            return;
+        }
+        super.saveConfig();
+    }
+
+    private @Nullable YamlConfiguration loadConfigFile(String failureOutcome) {
+        try {
+            return configStore().load();
+        } catch (ConfigLoadException exception) {
+            configFileInvalid = true;
+            configStore().reportLoadFailure(exception, failureOutcome);
+            return null;
+        }
+    }
+
+    private void activateConfig(YamlConfiguration loadedConfig) {
+        activeConfig = loadedConfig;
+        configFileInvalid = false;
+        migrateAnchorMechanicConfig();
+        loadedConfig.options().copyDefaults(true);
+        saveConfig();
+        configStore().rememberLastGood();
+    }
+
+    private PluginConfigStore configStore() {
+        PluginConfigStore store = configStore;
+        if (store == null) {
+            store = new PluginConfigStore(getDataFolder().toPath(), () -> getResource("config.yml"), getLogger());
+            configStore = store;
+        }
+        return store;
+    }
+
+    private void closeConfigMenus() {
+        ConfigMenuListener listener = configMenuListener;
+        if (listener != null) {
+            listener.closeAll();
         }
     }
 

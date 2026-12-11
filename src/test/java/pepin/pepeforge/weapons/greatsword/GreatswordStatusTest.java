@@ -9,6 +9,9 @@ import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.Server;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
@@ -18,6 +21,9 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,6 +33,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.ui.ActionBarHelper;
@@ -101,14 +108,15 @@ class GreatswordStatusTest {
             verify(fixture.world, never()).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
             fixture.tick(2);
             verify(fixture.world).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
-            fixture.tick(14);
+            fixture.tick(3);
             verify(fixture.player, never()).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
-            fixture.tick(15);
-            fixture.tick(15);
+            // Attack speed 4 charges the next swing after 4 ticks; the cue marks that moment.
+            fixture.tick(4);
+            fixture.tick(4);
             verify(fixture.player).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
-            fixture.tick(20);
+            fixture.tick(15);
             assertFalse(task.cancelled);
-            fixture.tick(21);
+            fixture.tick(16);
             assertTrue(task.cancelled);
             ArgumentCaptor<PotionEffect> penalty = ArgumentCaptor.forClass(PotionEffect.class);
             verify(fixture.player).addPotionEffect(penalty.capture());
@@ -218,7 +226,7 @@ class GreatswordStatusTest {
             assertEquals(1, cleanups.size());
 
             GreatswordListener replacement = new GreatswordListener(fixture.plugin, fixture.items,
-                    fixture.availability, fixture.lang);
+                    fixture.availability, fixture.lang, GreatswordSettings.DEFAULTS);
             replacement.start();
             replacement.refreshEquipment(fixture.player, false);
             fixture.actionBars.clearInvocations();
@@ -267,6 +275,124 @@ class GreatswordStatusTest {
         }
     }
 
+    @Test
+    void unchargedOpenerNeitherCleavesNorStartsMomentum() {
+        try (Fixture fixture = new Fixture()) {
+            when(fixture.player.getAttackCooldown()).thenReturn(0.5F);
+            fixture.swing();
+
+            assertTrue(fixture.tasks.isEmpty());
+            verify(fixture.player, never()).addPotionEffect(any(PotionEffect.class));
+        }
+    }
+
+    @Test
+    void airSwingSpamIsBoundedByTrackedRecoveryAndBreaksMomentum() {
+        try (Fixture fixture = new Fixture()) {
+            fixture.swingAt(0);
+            fixture.tick(2);
+            Task task = fixture.tasks.getFirst();
+
+            // The native charge still reports 1.0, but only 2 ticks passed since the previous swing.
+            fixture.swingAt(2);
+            fixture.tick(4);
+
+            assertTrue(task.cancelled);
+            verify(fixture.world, times(1)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                    anyFloat(), anyFloat());
+            ArgumentCaptor<PotionEffect> penalty = ArgumentCaptor.forClass(PotionEffect.class);
+            verify(fixture.player).addPotionEffect(penalty.capture());
+            assertEquals(PotionEffectType.MINING_FATIGUE, penalty.getValue().getType());
+        }
+    }
+
+    @Test
+    void windowModeExpiresAfterTheWindowButContinuousModeWaitsForTheIdleLimit() {
+        try (Fixture window = new Fixture()) {
+            window.swingAt(0);
+            window.tick(2);
+            window.swingAt(17);
+            window.tick(19);
+            verify(window.world, times(1)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                    anyFloat(), anyFloat());
+            verify(window.player).addPotionEffect(any(PotionEffect.class));
+        }
+        try (Fixture continuous = new Fixture(new GreatswordSettings(GreatswordMomentumMode.CONTINUOUS, 20))) {
+            continuous.swingAt(0);
+            continuous.tick(2);
+            Task task = continuous.tasks.getFirst();
+            continuous.swingAt(17);
+            continuous.tick(19);
+            verify(continuous.world, times(2)).playSound(any(Location.class),
+                    eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
+            continuous.tick(37);
+            assertFalse(task.cancelled);
+            continuous.tick(38);
+            assertTrue(task.cancelled);
+            verify(continuous.player).addPotionEffect(any(PotionEffect.class));
+        }
+    }
+
+    @Test
+    void microDashStartsAtSecondMomentumStageOnAirSwings() {
+        try (Fixture fixture = new Fixture()) {
+            fixture.swingAt(0);
+            fixture.tick(2);
+            fixture.swingAt(6);
+            fixture.tick(8);
+            verify(fixture.player, never()).setVelocity(any(Vector.class));
+
+            fixture.swingAt(12);
+            fixture.tick(14);
+            verify(fixture.player).setVelocity(any(Vector.class));
+        }
+    }
+
+    @Test
+    void airCleaveSkipsTargetsBehindBlocksAndKeepsInvulnerability() {
+        try (Fixture fixture = new Fixture(); MockedStatic<DamageFlow> damage = mockStatic(DamageFlow.class)) {
+            LivingEntity target = fixture.targetAhead();
+            damage.when(() -> DamageFlow.damage(eq(target), anyDouble(), eq(fixture.player)))
+                    .thenReturn(new DamageFlow.Result(true, 1.0D));
+            when(fixture.world.rayTraceBlocks(any(Location.class), any(Vector.class), anyDouble(),
+                    eq(FluidCollisionMode.NEVER), eq(true))).thenReturn(mock(RayTraceResult.class));
+
+            fixture.swingAt(0);
+            fixture.tick(2);
+            damage.verify(() -> DamageFlow.damage(any(LivingEntity.class), anyDouble(), any()), never());
+
+            when(fixture.world.rayTraceBlocks(any(Location.class), any(Vector.class), anyDouble(),
+                    eq(FluidCollisionMode.NEVER), eq(true))).thenReturn(null);
+            fixture.swingAt(6);
+            fixture.tick(8);
+            damage.verify(() -> DamageFlow.damage(eq(target), anyDouble(), eq(fixture.player)));
+            damage.verify(() -> DamageFlow.damage(any(LivingEntity.class), anyDouble(), any(), anyBoolean()),
+                    never());
+        }
+    }
+
+    @Test
+    void airCleaveSkipsTargetsOwnedByAnotherRegion() {
+        try (Fixture fixture = new Fixture(); MockedStatic<DamageFlow> damage = mockStatic(DamageFlow.class)) {
+            LivingEntity target = fixture.targetAhead();
+            fixture.scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(target)).thenReturn(false);
+
+            fixture.swingAt(0);
+            fixture.tick(2);
+
+            damage.verify(() -> DamageFlow.damage(any(LivingEntity.class), anyDouble(), any()), never());
+            verify(fixture.world, never()).rayTraceBlocks(any(Location.class), any(Vector.class), anyDouble(),
+                    any(FluidCollisionMode.class), anyBoolean());
+        }
+    }
+
+    @Test
+    void readyDelayMatchesVanillaAttackStrengthThreshold() {
+        assertEquals(4L, GreatswordListener.readyDelayTicks(20.0D / 4.0D));
+        assertEquals(5L, GreatswordListener.readyDelayTicks(20.0D / 3.5D));
+        assertEquals(11L, GreatswordListener.readyDelayTicks(20.0D / 1.6D));
+    }
+
     private static final class Fixture implements AutoCloseable {
         final JavaPlugin plugin = mock(JavaPlugin.class);
         final Server server = mock(Server.class);
@@ -281,9 +407,17 @@ class GreatswordStatusTest {
         final List<Task> tasks = new ArrayList<>();
         final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
         final MockedStatic<ActionBarHelper> actionBars = mockStatic(ActionBarHelper.class);
+        final YamlConfiguration config = new YamlConfiguration();
         final GreatswordListener listener;
 
         Fixture() {
+            this(GreatswordSettings.DEFAULTS);
+        }
+
+        Fixture(GreatswordSettings settings) {
+            when(plugin.getConfig()).thenReturn(config);
+            when(player.getAttackCooldown()).thenReturn(1.0F);
+            when(player.getVelocity()).thenAnswer(ignored -> new Vector());
             when(plugin.getName()).thenReturn("PepeForge");
             when(plugin.namespace()).thenReturn("pepeforge");
             when(plugin.getServer()).thenReturn(server);
@@ -299,7 +433,7 @@ class GreatswordStatusTest {
             when(items.getItemId(weapon)).thenReturn(GreatswordTier.IRON.itemId());
             when(availability.isEnabled(GreatswordTier.IRON.itemId())).thenReturn(true);
             when(lang.text("messages.two_handed.offhand_required")).thenReturn("offhand");
-            when(lang.text("messages.greatsword.rhythm")).thenReturn("{bar} {stage}/{max_stage}");
+            when(lang.text("messages.greatsword.momentum")).thenReturn("{bar} {stage}/{max_stage}");
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(player)).thenReturn(true);
             scheduler.when(() -> SchedulerCompat.runTimerForEntity(eq(player), eq(plugin), any(Runnable.class),
                     any(Runnable.class), anyLong(), anyLong())).thenAnswer(invocation -> {
@@ -308,12 +442,33 @@ class GreatswordStatusTest {
                         tasks.add(task);
                         return task;
                     });
-            listener = new GreatswordListener(plugin, items, availability, lang);
+            listener = new GreatswordListener(plugin, items, availability, lang, settings);
             listener.start();
         }
 
         void swing() {
             listener.onSwing(new PlayerAnimationEvent(player, PlayerAnimationType.ARM_SWING));
+        }
+
+        void swingAt(long tick) {
+            time.set(tick);
+            swing();
+        }
+
+        LivingEntity targetAhead() {
+            LivingEntity target = mock(LivingEntity.class);
+            when(target.isValid()).thenReturn(true);
+            when(target.getWorld()).thenReturn(world);
+            when(target.getEyeLocation()).thenAnswer(ignored -> new Location(world, 0, 65.6, 2));
+            when(target.getLocation()).thenAnswer(ignored -> new Location(world, 0, 64, 2));
+            when(target.getBoundingBox()).thenReturn(new BoundingBox(-0.3, 64, 1.7, 0.3, 65.8, 2.3));
+            when(target.getVelocity()).thenAnswer(ignored -> new Vector());
+            doReturn(List.of(target)).when(player).getNearbyEntities(anyDouble(), anyDouble(), anyDouble());
+            scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(target)).thenReturn(true);
+            scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(eq(world), anyInt(), anyInt(), anyInt(),
+                    anyInt())).thenReturn(true);
+            when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+            return target;
         }
 
         void tick(long tick) {

@@ -40,7 +40,7 @@ messages:
     charge: "&dŁadunek księżyca {bar}"
     ready: "&dŁadunek księżyca gotowy! &fNastępne trafienie wzmocnione {bar}"
   greatsword:
-    rhythm: "&6Rytm {bar} &f{stage}/{max_stage}"
+    momentum: "&6Momentum {bar} &f{stage}/{max_stage}"
   anchor:
     cooldown: "&cPrzyciągnięcie ładuje się... {bar} &7{seconds}s"
   stormcleaver:
@@ -57,6 +57,8 @@ messages:
       immediate: "&7Zmiana działa od razu."
     reloaded: "&aPepeForge przeładowano pomyślnie."
     reload_in_progress: "&ePepeForge jest już przeładowywany. Spróbuj ponownie za chwilę."
+    reload_failed: "&cPrzeładowanie przerwane: config.yml zawiera błędny YAML. Poprzednia konfiguracja jest nadal aktywna; szczegóły znajdziesz w konsoli serwera."
+    config_invalid: "&cMenu konfiguracji jest niedostępne, ponieważ config.yml zawiera błędny YAML. Popraw plik i użyj &6/pepeforge reload&c."
     reload_reminder: "&eKonfiguracja zapisana. Użyj przycisku &6Reload Plugin &elub &6/pepeforge reload &eaby zastosować zmiany."
     obsidian_glaive:
       reset:
@@ -214,9 +216,9 @@ items:
     fallback_name: "Żelazny Wielki Miecz"
     lore:
       - "&6---------------"
-      - "&eUmiejętność: &6Rytmiczne Cięcie"
-      - "&3Ataki wykonywane w rytmie wyprowadzają cięcia obszarowe."
-      - "&3Rytm poszerza łuk ataku."
+      - "&eUmiejętność: &6Cięcie Momentum"
+      - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
+      - "&3Momentum poszerza łuk ataku."
       - "&7Dwuręczna"
       - "Pospolita"
       - "&6---------------"
@@ -224,9 +226,9 @@ items:
     fallback_name: "Diamentowy Wielki Miecz"
     lore:
       - "&6---------------"
-      - "&eUmiejętność: &6Rytmiczne Cięcie"
-      - "&3Ataki wykonywane w rytmie wyprowadzają cięcia obszarowe."
-      - "&3Rytm poszerza łuk ataku."
+      - "&eUmiejętność: &6Cięcie Momentum"
+      - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
+      - "&3Momentum poszerza łuk ataku."
       - "&7Dwuręczna"
       - "Rzadka"
       - "&6---------------"
@@ -234,9 +236,9 @@ items:
     fallback_name: "Netherytowy Wielki Miecz"
     lore:
       - "&6---------------"
-      - "&eUmiejętność: &6Rytmiczne Cięcie"
-      - "&3Ataki wykonywane w rytmie wyprowadzają cięcia obszarowe."
-      - "&3Rytm poszerza łuk ataku."
+      - "&eUmiejętność: &6Cięcie Momentum"
+      - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
+      - "&3Momentum poszerza łuk ataku."
       - "&7Dwuręczna"
       - "Epicka"
       - "&6---------------"
@@ -341,9 +343,12 @@ items:
   obsidian_glaive:
     fallback_name: "Obsydianowa Glewia"
     lore:
+      - "&6---------------"
       - "&eKombo: &bCięcie > Cięcie > Pchnięcie"
-      - "&3Cięcie sięga 4 bloków. &7Broń dwuręczna: wymaga pustej drugiej ręki."
-      - "&3Poniżej 1,5 bloku: 30% obrażeń i dodatkowe odepchnięcie."
-      - "&3Pchnięcie przeszywa cele w linii; pancerz nadal działa."
-      - "&3Zasięg 0–4,5 bloku (Przetrwanie) / 0–6,5 (Kreatywny); trafienia unoszą i tworzą cząsteczki wiatru."
+      - "&3Cięcia sięgają 4 bloków i trafiają pobliskie cele."
+      - "&3Z bliska (do 1,5 bloku): 30% obrażeń i mocniejsze odepchnięcie."
+      - "&3Pchnięcie przeszywa cele w linii do 4,5 bloku."
+      - "&3Cele trafione pchnięciem zostają lekko podrzucone."
+      - "&7Dwuręczna"
       - "Rzadki"
+      - "&6---------------"

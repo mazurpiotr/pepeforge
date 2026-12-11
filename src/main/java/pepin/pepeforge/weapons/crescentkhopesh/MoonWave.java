@@ -23,6 +23,7 @@ import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
@@ -148,7 +149,8 @@ final class MoonWave implements Runnable {
                 hit.add(target.getUniqueId());
                 if (DamageFlow.damage(target, damage, owner).accepted() && !stopped.get()
                         && SchedulerCompat.isOwnedByCurrentRegion(owner) && owner.isOnline()
-                        && !owner.isDead() && owner.getWorld() == world) {
+                        && !owner.isDead() && owner.getWorld() == world
+                        && CombatUtils.isProgressionTarget(target)) {
                     acceptedHit.run();
                 }
             }

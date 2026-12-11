@@ -8,10 +8,12 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
@@ -250,6 +252,17 @@ class MoonWaveTest {
     }
 
     @Test
+    void acceptedArmorStandHitIsDamagedButGrantsNoShield() {
+        LivingEntity stand = target(-0.3, 0.3, 0.3, 0.9, ArmorStand.class);
+        observeDamage(stand, false, () -> { });
+        start(UUID.randomUUID(), 4.5, 0.65);
+        wave.run();
+        verify(stand).damage(2.4D, owner);
+        verify(acceptedHit, never()).run();
+        wave.stop();
+    }
+
+    @Test
     void interruptionDuringAcceptedDamageCannotGrantShield() {
         LivingEntity target = target(-0.3, 0.3, 0.3, 0.9);
         observeDamage(target, false, () -> wave.stop());
@@ -393,7 +406,12 @@ class MoonWaveTest {
     }
 
     private LivingEntity target(double minX, double minZ, double maxX, double maxZ) {
-        LivingEntity target = mock(LivingEntity.class);
+        return target(minX, minZ, maxX, maxZ, Zombie.class);
+    }
+
+    private LivingEntity target(double minX, double minZ, double maxX, double maxZ,
+            Class<? extends LivingEntity> type) {
+        LivingEntity target = mock(type);
         when(target.getUniqueId()).thenReturn(UUID.randomUUID());
         when(target.isValid()).thenReturn(true);
         when(target.getHealth()).thenReturn(20.0D);

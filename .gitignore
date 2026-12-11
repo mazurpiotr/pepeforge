@@ -4,7 +4,6 @@ dist/
 scripts/*
 !scripts/generate_client_translations.py
 !scripts/test_generate_client_translations.py
-.jqwik-database
 PepeForge-ResourcePack.zip
 PepeForge-ResourcePack.zip.sha1
 resource-pack.properties

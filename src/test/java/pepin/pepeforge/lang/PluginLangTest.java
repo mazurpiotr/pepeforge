@@ -13,9 +13,11 @@ import java.nio.file.Path;
 import java.util.Set;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +43,28 @@ class PluginLangTest {
         assertEquals("en_us", config.getString("language"));
         assertEquals("English fallback", pluginLang.text("messages.test"));
         verify(plugin).saveConfig();
+    }
+
+    @Test
+    void invalidCustomLanguageFileIsLeftUnchangedAndKeepsTheLanguageSetting() throws IOException {
+        Path langDirectory = Files.createDirectories(dataFolder.resolve("lang"));
+        Files.writeString(langDirectory.resolve("en_us.yml"), "messages.test: English fallback\n");
+        Path custom = Files.writeString(langDirectory.resolve("de_de.yml"), "messages:\n\ttest: Deutsch\n");
+        byte[] before = Files.readAllBytes(custom);
+
+        JavaPlugin plugin = mock(JavaPlugin.class);
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("language", "de_de");
+        when(plugin.getConfig()).thenReturn(config);
+        when(plugin.getDataFolder()).thenReturn(dataFolder.toFile());
+        when(plugin.getLogger()).thenReturn(Logger.getLogger("PluginLangTest"));
+
+        PluginLang pluginLang = new PluginLang(plugin);
+
+        assertEquals("English fallback", pluginLang.text("messages.test"));
+        assertEquals("de_de", config.getString("language"));
+        assertArrayEquals(before, Files.readAllBytes(custom));
+        verify(plugin, never()).saveConfig();
     }
 
     @Test

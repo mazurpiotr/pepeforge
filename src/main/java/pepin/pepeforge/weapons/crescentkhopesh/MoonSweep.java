@@ -12,6 +12,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -74,7 +75,8 @@ final class MoonSweep {
             if (contact == null || obstructed(contact)) {
                 continue;
             }
-            if (DamageFlow.damage(target, damage, owner).accepted() && canStrike()) {
+            if (DamageFlow.damage(target, damage, owner).accepted() && canStrike()
+                    && CombatUtils.isProgressionTarget(target)) {
                 acceptedHit.run();
             }
         }

@@ -149,6 +149,8 @@ class ConfigMenuPersistenceTest {
                       setting: keep this value
                     """.formatted(itemEnabled, recipeEnabled));
             setPluginField("configFile", configFile);
+            when(plugin.getDataFolder()).thenReturn(directory.toFile());
+            when(plugin.getLogger()).thenReturn(Logger.getLogger(ConfigMenuPersistenceTest.class.getName()));
             setPluginField("logger", Logger.getLogger(ConfigMenuPersistenceTest.class.getName()));
             doCallRealMethod().when(plugin).getConfig();
             doCallRealMethod().when(plugin).saveConfig();

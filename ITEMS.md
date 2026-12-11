@@ -32,6 +32,7 @@ Decorative utility tool for cycling supported block variants.
 |---------|---------|
 | Use | Right-click a supported block to advance one decorative variant |
 | Reverse | Sneak + right-click to cycle backward |
+| Protection | Works only where you are allowed to place blocks; a refused conversion leaves the block unchanged and costs no durability |
 
 **Crafting** (Shaped Recipe):
 
@@ -84,23 +85,25 @@ Netherite upgrade uses Smithing Table with Diamond Wind Blade + Netherite Ingot.
 
 ## ⚔️ Greatsword
 
-Two-handed rhythm weapons for extended reach, widening area cuts, and space control.
+Two-handed Momentum weapons for extended reach, widening area cuts, and space control. Area cuts land without aiming directly at a target.
 
 | Tier | Attack Damage (HP) | Effect |
 |------|--------------------|--------|
-| **Iron Greatsword** | 6 | Same rhythm mechanics, lower damage |
-| **Diamond Greatsword** | 7 | Same rhythm mechanics, higher damage |
-| **Netherite Greatsword** | 8 | Same rhythm mechanics, highest damage |
+| **Iron Greatsword** | 6 | Same Momentum mechanics, lower damage |
+| **Diamond Greatsword** | 7 | Same Momentum mechanics, higher damage |
+| **Netherite Greatsword** | 8 | Same Momentum mechanics, highest damage |
 
 | Feature | Details |
 |---------|---------|
-| Rhythm | Well-timed swings build rhythm stages |
-| Sweeping Cut | Timed swings trigger a forward area attack with a wider arc at higher rhythm stages |
+| Momentum | Charged swings build up to 5 Momentum stages. A swing counts as charged once the attack cooldown is almost full; a cue sound plays when the next swing is ready |
+| Momentum Mode | By default (`WINDOW`), the next charged swing must follow shortly after the cue. The optional `CONTINUOUS` mode keeps Momentum for any charged swing made before the idle limit (1 second by default) |
+| Sweeping Cut | Charged swings, including swings into the air, trigger a forward area attack with a wider arc at higher Momentum stages |
 | Cleave | Direct hits also damage nearby targets |
-| Defense | Active rhythm reduces incoming frontal damage |
-| Projectile Resistance | Enabled by default from the first rhythm stage; whether projectile knockback is ignored is configurable |
-| Micro Dash | Enabled by default. Successful attacks add a short forward dash; the enabled state and default strength of 0.15 are configurable |
-| Break Penalty | Bad timing or timeout briefly applies Mining Fatigue |
+| Line of Sight | Area attacks do not pass through solid blocks and respect normal damage immunity after a hit |
+| Defense | Active Momentum reduces incoming frontal damage |
+| Projectile Resistance | Enabled by default from the first Momentum stage; whether projectile knockback is ignored is configurable |
+| Micro Dash | Enabled by default. From Momentum stage 2, every successful charged swing adds a short forward dash, whether or not it hits; the enabled state and default strength of 0.15 are configurable |
+| Break Penalty | An uncharged swing, a late swing or a timeout ends Momentum and briefly applies Mining Fatigue |
 | Restriction | Requires an empty off-hand for custom mechanics |
 
 **Crafting** (Shaped Recipe):
@@ -171,7 +174,7 @@ Moon-themed melee weapon with an armed follow-up burst.
 
 | Feature | Details |
 |---------|---------|
-| Charge | Each successful attack adds a charge. Default: 5 charges required; the required charges are configurable. Partial charge loses one charge every 2 seconds; full charge stays ready until used. |
+| Charge | Each successful attack on a mob or player adds a charge. Default: 5 charges required; the required charges are configurable. Partial charge loses one charge every 2 seconds; full charge stays ready until used. |
 | Active | The next melee hit at full charge triggers 2 rapid follow-up attacks by default; the active hit count is configurable. The final hit lightly knocks the target back and upward |
 | Visual | Subtly shimmers under moonlight |
 
@@ -189,8 +192,8 @@ Moon-themed melee weapon with a lunar slash and temporary shield.
 
 | Feature | Details |
 |---------|---------|
-| Moonstrike | Every third hit by default unleashes a lunar slash. The hit count, mode and slash geometry are configurable. |
-| Shield | Each accepted target grants 0.5 shield HP, up to 4 HP by default, for 4 seconds. The shield limit is configurable. |
+| Moonstrike | Every third hit on a mob or player by default unleashes a lunar slash. The hit count, mode and slash geometry are configurable. |
+| Shield | Each accepted mob or player target grants 0.5 shield HP, up to 4 HP by default, for 4 seconds. The shield limit is configurable. |
 
 **Crafting** (Shaped Recipe):
 
@@ -211,7 +214,8 @@ Two-handed parry weapon with increased attack reach.
 
 | Feature | Details |
 |---------|---------|
-| Parry | Right-click to block melee attacks and reflect projectiles. |
+| Parry | Right-click to block melee attacks and projectiles from the front. |
+| Reflection | Arrows, snowballs, eggs, llama spit, fireballs and wind charges are reflected back in your look direction. Reflected ender pearls still teleport their thrower. Tridents, potions, shulker bullets, wither skulls and other projectiles are only blocked, so tridents stay with their owner. |
 | Counterattack | Successful melee parries deal 1 damage and knock the attacker back. |
 | Restriction | Requires an empty off-hand. |
 
@@ -227,9 +231,9 @@ A legendary sun-blessed shield that charges passively in strong sky light.
 | Feature | Details |
 |---------|---------|
 | Capacity | Holds up to 3 charges. In strong sunlight, each charge takes up to 15 seconds to gain; darkness discharges each charge over 20 seconds. |
-| Passive Charging | Charges while held in strong daylight. |
-| Retaliation | While blocking, getting hit consumes 1 charge to ignite attackers and trigger a 2-second blinding flashbang effect. |
-| Discharge | Loses charges in darkness, shade and while the shield is not equipped. |
+| Passive Charging | Charges in strong daylight in either hand or dropped on the ground. |
+| Retaliation | When the shield stops a melee hit, 1 of its charges sets the attacker on fire for 4 seconds and triggers a 2-second blinding flashbang; mobs also lose their target and are slowed. Hits that get past the shield and area or aura damage do not trigger it. Where protection forbids igniting the attacker, nothing happens and no charge is spent. With a shield in each hand, the main-hand one blocks. |
+| Discharge | Loses charges in darkness and shade, in either hand or on the ground, and slowly while kept elsewhere in the inventory. |
 | Rarity | Legendary |
 
 **Crafting** (Shaped Recipe):
@@ -247,7 +251,7 @@ A legendary weapon that grows stronger through combat, feeding on the blood of i
 | Feature | Details |
 |---------|---------|
 | Acquisition | Boss Drop / Quest Reward |
-| Experience Source | Damage Dealt |
+| Experience Source | Damage dealt to mobs and players. Armor stands grant no experience or lifesteal, and the Crimson Aura ignores them. |
 | Passive Scaling | +1% Damage per weapon level (up to +30% at level 30) |
 
 **Progression**:
@@ -306,7 +310,7 @@ A legendary diamond axe with an aggressive charge-and-leap combat loop.
 
 | Feature | Details |
 |---------|---------|
-| Static Charge | Each successful attack adds a charge. Default: 5 charges required and a 2-second decay interval; both the required charges and decay interval are configurable. Partial charge slowly decays; full charge stays ready until used. |
+| Static Charge | Each successful attack on a mob or player adds a charge. Default: 5 charges required and a 2-second decay interval; both the required charges and decay interval are configurable. Partial charge slowly decays; full charge stays ready until used. |
 | Thunder Leap | Right-click while grounded at full charge to launch upward. Default jump velocity multiplier: 1.5; it is configurable. Landing creates an 8-block, 6-damage knockback shockwave and lightning strikes. A blocked ceiling triggers the impact immediately. |
 | Protection | Shockwave damage respects region and PvP protection and never ignites blocks. |
 
@@ -344,7 +348,7 @@ A two-handed obsidian polearm combining sweeping strikes with a piercing thrust.
 |---------|---------|
 | Combo | Cut → Cut → Thrust. Resets after 8 seconds without a successful hit or when unequipped. |
 | Cut | Sweeps nearby targets within a 4-block range. Targets closer than the 1.5-block close range take 30% damage with extra knockback. Cut knockback respects knockback resistance. |
-| Thrust | Pierces enemies in a line up to 4.5 blocks (6.5 in Creative), with no minimum range. Thrust and lift can be disabled independently in the configuration. |
+| Thrust | Pierces enemies in a line up to 4.5 blocks, with no minimum range. Targets hit by Thrust are briefly lifted off the ground. Thrust and the lift can be disabled independently in the configuration. |
 | Restriction | Requires an empty off-hand for custom mechanics and extended reach. Occupying the off-hand resets the combo. |
 
 **Crafting** (Shaped Recipe):

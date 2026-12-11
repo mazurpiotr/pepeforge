@@ -7,12 +7,12 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -22,7 +22,6 @@ import org.jspecify.annotations.NonNull;
 
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
-import pepin.pepeforge.tools.chisel.ChiselDefinition;
 
 import java.util.EnumMap;
 
@@ -77,10 +76,13 @@ public final class ChiselListener implements Listener {
 
     private final ItemIdentificationService identification;
     private final ItemAvailabilityService availability;
+    private final ChiselSettings settings;
 
-    public ChiselListener(ItemIdentificationService identification, ItemAvailabilityService availability) {
+    public ChiselListener(ItemIdentificationService identification, ItemAvailabilityService availability,
+            ChiselSettings settings) {
         this.identification = identification;
         this.availability = availability;
+        this.settings = settings;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -111,7 +113,7 @@ public final class ChiselListener implements Listener {
             return;
         }
 
-        if (!canModifyBlock(player, block)) {
+        if (!convert(player, block, next)) {
             return;
         }
 
@@ -119,7 +121,6 @@ public final class ChiselListener implements Listener {
         event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
         event.setCancelled(true);
 
-        block.setType(next, false);
         playEffects(block);
 
         if (player.getGameMode() != GameMode.CREATIVE) {
@@ -151,10 +152,37 @@ public final class ChiselListener implements Listener {
         world.spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 12, 0.2, 0.2, 0.2, 0.0, block.getBlockData());
     }
 
-    private boolean canModifyBlock(Player player, Block block) {
-        BlockBreakEvent breakEvent = new BlockBreakEvent(block, player);
+    /**
+     * Converts the block when protection allows it. Returns {@code false} and leaves the block unchanged otherwise.
+     */
+    private boolean convert(Player player, Block block, Material next) {
+        return switch (settings.protectionEvent()) {
+            case PLACE -> convertWithPlaceCheck(player, block, next);
+            case BREAK -> convertWithBreakCheck(player, block, next);
+        };
+    }
+
+    private boolean convertWithPlaceCheck(Player player, Block block, Material next) {
+        BlockState replacedState = block.getState();
+        block.setType(next, false);
+
+        ChiselPlaceProbeEvent placeEvent = new ChiselPlaceProbeEvent(block, replacedState, player, next);
+        Bukkit.getPluginManager().callEvent(placeEvent);
+        if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
+            replacedState.update(true, false);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean convertWithBreakCheck(Player player, Block block, Material next) {
+        ChiselBreakProbeEvent breakEvent = new ChiselBreakProbeEvent(block, player, next);
         Bukkit.getPluginManager().callEvent(breakEvent);
-        return !breakEvent.isCancelled();
+        if (breakEvent.isCancelled()) {
+            return false;
+        }
+        block.setType(next, false);
+        return true;
     }
 
     private void damageTool(ItemStack tool, int amount) {

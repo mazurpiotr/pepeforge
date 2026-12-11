@@ -1,5 +1,6 @@
 package pepin.pepeforge.weapons.solarshield;
 
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
@@ -7,7 +8,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.inventory.InventoryAction;
@@ -27,6 +31,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 
@@ -45,7 +50,10 @@ public final class SolarShieldListener implements Listener {
     private final SolarShieldVisualUpdater visualUpdater;
     private final PluginLang lang;
 
-    private final Map<UUID, Double> activeProgress = new ConcurrentHashMap<>();
+    private static final int UPDATE_PERIOD_TICKS = 2;
+
+    private final Map<UUID, Double> offHandProgress = new ConcurrentHashMap<>();
+    private final Map<UUID, Double> mainHandProgress = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> passiveTicks = new ConcurrentHashMap<>();
     private final Object taskLock = new Object();
     private final Map<UUID, Set<ScheduledTaskCompat>> entityTasks = new ConcurrentHashMap<>();
@@ -87,7 +95,7 @@ public final class SolarShieldListener implements Listener {
                         }
                         UUID playerId = player.getUniqueId();
 
-                        int pTicks = passiveTicks.getOrDefault(playerId, 0) + 2;
+                        int pTicks = passiveTicks.getOrDefault(playerId, 0) + UPDATE_PERIOD_TICKS;
                         boolean doPassiveDischarge = false;
                         if (pTicks >= SolarShieldDefinition.DISCHARGE_TICKS) {
                             pTicks = 0;
@@ -96,19 +104,8 @@ public final class SolarShieldListener implements Listener {
                         passiveTicks.put(playerId, pTicks);
 
                         PlayerInventory inv = player.getInventory();
-                        ItemStack mainHand = inv.getItemInMainHand();
-                        ItemStack offHand = inv.getItemInOffHand();
 
-                        ItemStack activeShield = null;
-                        boolean isMainHand = false;
-                        if (isSolarShield(offHand)) {
-                            activeShield = offHand;
-                        } else if (isSolarShield(mainHand)) {
-                            activeShield = mainHand;
-                            isMainHand = true;
-                        }
-
-                        // Slowly discharge ALL other solar shields in inventory when not equipped
+                        // Shields elsewhere in the inventory slowly lose charges; both hands advance below.
                         if (doPassiveDischarge) {
                             for (int i = 0; i < inv.getSize(); i++) {
                                 if (i == inv.getHeldItemSlot() || i == OFF_HAND_INVENTORY_SLOT) {
@@ -125,91 +122,14 @@ public final class SolarShieldListener implements Listener {
                             }
                         }
 
-                        if (activeShield != null) {
-                            int charges = getCharges(activeShield);
-                            double progress = activeProgress.getOrDefault(playerId, 0.0);
-                            double intensity = SolarPower.getSolarIntensity(player);
-
-                            if (intensity > 0.0) {
-                                if (charges < SolarShieldDefinition.MAX_CHARGES) {
-                                    progress += (2.0 / SolarShieldDefinition.CHARGE_TICKS) * intensity;
-
-                                    if (progress >= 1.0) {
-                                        progress -= 1.0;
-                                        int newCharges = charges + 1;
-                                        visualUpdater.updateVisuals(activeShield, newCharges);
-                                        if (isMainHand) {
-                                            inv.setItemInMainHand(activeShield);
-                                        } else {
-                                            inv.setItemInOffHand(activeShield);
-                                        }
-                                        charges = newCharges;
-                                        player.getWorld().spawnParticle(Particle.WAX_ON, player.getLocation().add(0, 1, 0),
-                                                10, 0.3, 0.3, 0.3, 0.05);
-                                        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME,
-                                                1.0f, 1.5f);
-                                    }
-                                    activeProgress.put(playerId, progress);
-
-                                    if (charges >= SolarShieldDefinition.MAX_CHARGES) {
-                                        showReadyBossBar(player);
-                                    } else {
-                                        updateBossBar(player, progress, charges, true);
-                                    }
-                                } else {
-                                    if (progress < SolarShieldDefinition.OVERCHARGE_BUFFER) {
-                                        progress += (2.0 / SolarShieldDefinition.CHARGE_TICKS) * intensity;
-                                        progress = Math.min(progress, SolarShieldDefinition.OVERCHARGE_BUFFER);
-                                        activeProgress.put(playerId, progress);
-                                    }
-                                    showReadyBossBar(player);
-                                }
-                            } else {
-                                if (charges > 0 || progress > 0.0) {
-                                    if (progress <= 0.0 && charges > 0) {
-                                        int newCharges = charges - 1;
-                                        visualUpdater.updateVisuals(activeShield, newCharges);
-                                        if (isMainHand) {
-                                            inv.setItemInMainHand(activeShield);
-                                        } else {
-                                            inv.setItemInOffHand(activeShield);
-                                        }
-                                        charges = newCharges;
-                                        progress = 1.0;
-                                    }
-
-                                    if (progress > 0.0) {
-                                        progress -= 2.0 / SolarShieldDefinition.DISCHARGE_TICKS;
-                                        if (progress <= 0.0) {
-                                            if (charges > 0) {
-                                                int newCharges = charges - 1;
-                                                visualUpdater.updateVisuals(activeShield, newCharges);
-                                                if (isMainHand) {
-                                                    inv.setItemInMainHand(activeShield);
-                                                } else {
-                                                    inv.setItemInOffHand(activeShield);
-                                                }
-                                                charges = newCharges;
-                                                progress = 1.0;
-                                            } else {
-                                                progress = 0.0;
-                                            }
-                                        }
-                                    }
-                                    activeProgress.put(playerId, progress);
-                                    updateBossBar(player, progress, charges, false);
-                                } else {
-                                    activeProgress.remove(playerId);
-                                    bossBarManager.removeBar(player, "solar_shield");
-                                }
-                            }
-                        } else {
-                            activeProgress.remove(playerId);
-                            bossBarManager.removeBar(player, "solar_shield");
-                        }
+                        double intensity = SolarPower.getSolarIntensity(player);
+                        SolarCharge offHandCharge = advanceHeldShield(player, false, offHandProgress, intensity);
+                        SolarCharge mainHandCharge = advanceHeldShield(player, true, mainHandProgress, intensity);
+                        // The bar follows the off-hand shield, the one that blocks, when both hands hold one.
+                        updateStatusBar(player, offHandCharge != null ? offHandCharge : mainHandCharge, intensity);
                     });
                 }
-            }, 2L, 2L);
+            }, UPDATE_PERIOD_TICKS, UPDATE_PERIOD_TICKS);
             lifecycleGeneration = generation;
             running = true;
             statusTask = scheduledTask;
@@ -226,13 +146,64 @@ public final class SolarShieldListener implements Listener {
             }
             entityTasks.values().forEach(tasks -> tasks.forEach(ScheduledTaskCompat::cancel));
             entityTasks.clear();
-            activeProgress.clear();
+            offHandProgress.clear();
+            mainHandProgress.clear();
             passiveTicks.clear();
         }
     }
 
     private boolean isRunning(long generation) {
         return running && lifecycleGeneration == generation;
+    }
+
+    /**
+     * Charges or discharges the Solar Shield in one hand. Returns its new state, or {@code null} when that hand
+     * holds no Solar Shield.
+     */
+    private SolarCharge advanceHeldShield(Player player, boolean mainHand, Map<UUID, Double> progressByPlayer,
+            double intensity) {
+        UUID playerId = player.getUniqueId();
+        PlayerInventory inventory = player.getInventory();
+        ItemStack shield = shieldInHand(inventory, mainHand);
+        if (!isSolarShield(shield)) {
+            progressByPlayer.remove(playerId);
+            return null;
+        }
+
+        int charges = getCharges(shield);
+        SolarCharge next = new SolarCharge(charges, progressByPlayer.getOrDefault(playerId, 0.0D))
+                .advance(intensity, UPDATE_PERIOD_TICKS);
+        if (next.isEmpty()) {
+            progressByPlayer.remove(playerId);
+        } else {
+            progressByPlayer.put(playerId, next.progress());
+        }
+        if (next.charges() != charges) {
+            visualUpdater.updateVisuals(shield, next.charges());
+            if (mainHand) {
+                inventory.setItemInMainHand(shield);
+            } else {
+                inventory.setItemInOffHand(shield);
+            }
+            if (next.charges() > charges) {
+                player.getWorld().spawnParticle(Particle.WAX_ON, player.getLocation().add(0, 1, 0),
+                        10, 0.3, 0.3, 0.3, 0.05);
+                player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1.5f);
+            }
+        }
+        return next;
+    }
+
+    private void updateStatusBar(Player player, SolarCharge shown, double intensity) {
+        if (shown == null || (intensity <= 0.0D && shown.isEmpty())) {
+            bossBarManager.removeBar(player, "solar_shield");
+        } else if (intensity <= 0.0D) {
+            updateBossBar(player, shown.progress(), shown.charges(), false);
+        } else if (shown.charges() >= SolarShieldDefinition.MAX_CHARGES) {
+            showReadyBossBar(player);
+        } else {
+            updateBossBar(player, shown.progress(), shown.charges(), true);
+        }
     }
 
     private ScheduledTaskCompat scheduleEntityTimer(
@@ -274,7 +245,8 @@ public final class SolarShieldListener implements Listener {
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
-        activeProgress.remove(playerId);
+        offHandProgress.remove(playerId);
+        mainHandProgress.remove(playerId);
         passiveTicks.remove(playerId);
         cancelEntityTasks(playerId);
     }
@@ -284,43 +256,47 @@ public final class SolarShieldListener implements Listener {
         if (!running) {
             return;
         }
-        if (!(event.getEntity() instanceof Player player)) {
+        if (!(event.getEntity() instanceof Player player)
+                || !(event.getDamager() instanceof LivingEntity attacker)
+                || attacker == player
+                || DamageFlow.isSecondaryDamage(event)
+                || !player.isBlocking()
+                || !isStoppedByShield(event)
+                || !canRetaliate(player, attacker)) {
             return;
         }
 
-        if (!player.isBlocking()) {
+        PlayerInventory inventory = player.getInventory();
+        boolean mainHand = isMainHandShieldRaised(inventory);
+        ItemStack blockingShield = shieldInHand(inventory, mainHand);
+        if (!isSolarShield(blockingShield) || getCharges(blockingShield) <= 0) {
             return;
         }
 
-        if (!(event.getDamager() instanceof LivingEntity attacker)) {
+        // The accepted incoming hit does not authorize effects against the attacker, so the
+        // retaliation is gated by the ignition event that protection plugins already observe.
+        EntityCombustByEntityEvent combustEvent = new EntityCombustByEntityEvent(
+                player, attacker, SolarShieldDefinition.RETALIATION_FIRE_SECONDS);
+        plugin.getServer().getPluginManager().callEvent(combustEvent);
+        if (combustEvent.isCancelled() || !running || !canRetaliate(player, attacker)) {
             return;
         }
 
-        ItemStack mainHand = player.getInventory().getItemInMainHand();
-        ItemStack offHand = player.getInventory().getItemInOffHand();
-
-        ItemStack activeShield = null;
-        boolean isMainHand = false;
-        if (isSolarShield(offHand)) {
-            activeShield = offHand;
-        } else if (isSolarShield(mainHand)) {
-            activeShield = mainHand;
-            isMainHand = true;
-        }
-
-        if (activeShield == null) {
-            return;
-        }
-
-        int charges = getCharges(activeShield);
+        // Another combust listener may have changed the hands; spend the charge only from the same raised shield.
+        ItemStack activeShield = shieldInHand(inventory, mainHand);
+        int charges = isMainHandShieldRaised(inventory) == mainHand && isSolarShield(activeShield)
+                ? getCharges(activeShield) : 0;
         if (charges > 0) {
             visualUpdater.updateVisuals(activeShield, charges - 1);
-            if (isMainHand) {
-                player.getInventory().setItemInMainHand(activeShield);
+            if (mainHand) {
+                inventory.setItemInMainHand(activeShield);
             } else {
-                player.getInventory().setItemInOffHand(activeShield);
+                inventory.setItemInOffHand(activeShield);
             }
-            attacker.setFireTicks(80);
+            int fireTicks = Math.round(combustEvent.getDuration() * 20.0F);
+            if (fireTicks > 0) {
+                attacker.setFireTicks(Math.max(attacker.getFireTicks(), fireTicks));
+            }
 
             if (attacker instanceof org.bukkit.entity.Mob mob) {
                 mob.setTarget(null);
@@ -384,6 +360,31 @@ public final class SolarShieldListener implements Listener {
                 break;
             }
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean isStoppedByShield(EntityDamageEvent event) {
+        return event.isApplicable(DamageModifier.BLOCKING) && event.getDamage(DamageModifier.BLOCKING) < 0.0D;
+    }
+
+    private static boolean canRetaliate(Player player, LivingEntity attacker) {
+        return SchedulerCompat.isOwnedByCurrentRegion(player)
+                && SchedulerCompat.isOwnedByCurrentRegion(attacker)
+                && player.isOnline() && !player.isDead()
+                && attacker.isValid() && !attacker.isDead()
+                && player.getWorld().equals(attacker.getWorld());
+    }
+
+    /**
+     * The shield that blocks is the one that retaliates and spends a charge. A shield in the main hand is raised
+     * before the off-hand one, so the off-hand shield blocks only while the main hand holds no shield.
+     */
+    private static boolean isMainHandShieldRaised(PlayerInventory inventory) {
+        return inventory.getItemInMainHand().getType() == Material.SHIELD;
+    }
+
+    private static ItemStack shieldInHand(PlayerInventory inventory, boolean isMainHand) {
+        return isMainHand ? inventory.getItemInMainHand() : inventory.getItemInOffHand();
     }
 
     private int getCharges(ItemStack item) {
@@ -450,58 +451,23 @@ public final class SolarShieldListener implements Listener {
 
                     ItemStack shield = itemEntity.getItemStack();
                     int charges = getCharges(shield);
-                    boolean updated = false;
-                    double intensity = SolarPower.getSolarIntensity(itemEntity.getLocation());
-
-                    if (intensity > 0.0) {
-                        if (charges < SolarShieldDefinition.MAX_CHARGES) {
-                            progress += (2.0 / SolarShieldDefinition.CHARGE_TICKS) * intensity;
-                            if (progress >= 1.0) {
-                                progress -= 1.0;
-                                charges++;
-                                visualUpdater.updateVisuals(shield, charges);
-                                updated = true;
-                                itemEntity.getWorld().spawnParticle(Particle.WAX_ON,
-                                        itemEntity.getLocation().add(0, 0.5, 0), 5, 0.2, 0.2, 0.2, 0.05);
-                            }
-                        } else {
-                            if (progress < SolarShieldDefinition.OVERCHARGE_BUFFER) {
-                                progress += (2.0 / SolarShieldDefinition.CHARGE_TICKS) * intensity;
-                                progress = Math.min(progress, SolarShieldDefinition.OVERCHARGE_BUFFER);
-                            }
-                        }
-                    } else {
-                        if (charges > 0 || progress > 0.0) {
-                            if (progress <= 0.0 && charges > 0) {
-                                charges--;
-                                visualUpdater.updateVisuals(shield, charges);
-                                updated = true;
-                                progress = 1.0;
-                            }
-                            if (progress > 0.0) {
-                                progress -= 2.0 / SolarShieldDefinition.DISCHARGE_TICKS;
-                                if (progress <= 0.0) {
-                                    if (charges > 0) {
-                                        charges--;
-                                        visualUpdater.updateVisuals(shield, charges);
-                                        updated = true;
-                                        progress = 1.0;
-                                    } else {
-                                        progress = 0.0;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (updated) {
+                    SolarCharge next = new SolarCharge(charges, progress).advance(
+                            SolarPower.getSolarIntensity(itemEntity.getLocation()), UPDATE_PERIOD_TICKS);
+                    progress = next.progress();
+                    if (next.charges() != charges) {
+                        visualUpdater.updateVisuals(shield, next.charges());
                         itemEntity.setItemStack(shield);
+                        if (next.charges() > charges) {
+                            itemEntity.getWorld().spawnParticle(Particle.WAX_ON,
+                                    itemEntity.getLocation().add(0, 0.5, 0), 5, 0.2, 0.2, 0.2, 0.05);
+                        }
                     }
                 }
             }
 
             DroppedShieldRunner runner = new DroppedShieldRunner();
-            runner.taskRef = scheduleEntityTimer(itemEntity, runner, runner::onRetired, generation, 2L, 2L);
+            runner.taskRef = scheduleEntityTimer(itemEntity, runner, runner::onRetired, generation,
+                    UPDATE_PERIOD_TICKS, UPDATE_PERIOD_TICKS);
             if (runner.retired) {
                 runner.finish();
             }

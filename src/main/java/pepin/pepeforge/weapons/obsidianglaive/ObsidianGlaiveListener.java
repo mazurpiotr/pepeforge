@@ -267,7 +267,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         target.setVelocity(velocity);
         if (validTarget(attempt, target)) {
             Location burst = target.getLocation().add(0.0D, 0.35D, 0.0D);
-            burst.getWorld().spawnParticle(Particle.GUST_EMITTER_SMALL, burst, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            burst.getWorld().spawnParticle(Particle.GUST, burst, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
     }
 

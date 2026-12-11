@@ -24,6 +24,12 @@ resource_pack:
 
 # Shared Wind Blade family settings.
 mechanics:
+  chisel:
+    # Block event used to let protection plugins authorize a conversion.
+    # PLACE: reports the new variant as placed in place of the old one (recommended).
+    # BREAK: legacy check; reports the old variant as broken, so block-break reward plugins
+    #        (jobs, skills, quests, statistics) may reward every conversion.
+    protection_event: PLACE
   rapier:
     # Final attack damage in HP (1-40) for each tier.
     damage:
@@ -76,6 +82,10 @@ mechanics:
     projectile_knockback_immunity: true
     micro_dash_enabled: true
     micro_dash_strength: 0.15
+    # WINDOW: charged swings must land in a short window after the cue. CONTINUOUS: any charged swing keeps Momentum.
+    momentum_mode: WINDOW
+    # CONTINUOUS only: ticks without a charged swing before Momentum breaks (10-60).
+    momentum_idle_ticks: 20
   emberfang:
     fire_damage: 4.0
   obsidian_glaive:

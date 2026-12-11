@@ -20,7 +20,6 @@ public final class CrescentKhopeshModule implements ItemModule {
     private CrescentKhopeshRecipes recipes;
     private CrescentKhopeshRecipeDiscovery recipeDiscovery;
     private CrescentKhopeshListener listener;
-    private Moonshield legacyShieldCleanup;
 
     public CrescentKhopeshModule(PepeForgePlugin plugin, ItemFactory itemFactory,
             ItemIdentificationService identification, ItemAvailabilityService availability, TemporaryShieldManager shield,
@@ -39,10 +38,7 @@ public final class CrescentKhopeshModule implements ItemModule {
         recipes = new CrescentKhopeshRecipes(plugin, itemFactory, availability);
         recipes.registerAll();
         recipeDiscovery = new CrescentKhopeshRecipeDiscovery(availability);
-        legacyShieldCleanup = new Moonshield(plugin);
         listener = new CrescentKhopeshListener(plugin, identification, availability, shield, auraManager, settings);
-        plugin.getServer().getPluginManager().registerEvents(legacyShieldCleanup, plugin);
-        legacyShieldCleanup.cleanupOnlinePlayers();
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
     }
 
@@ -52,9 +48,6 @@ public final class CrescentKhopeshModule implements ItemModule {
             listener.stop();
         }
         shield.clearSource(CrescentKhopeshDefinition.SHIELD_SOURCE_ID);
-        if (legacyShieldCleanup != null) {
-            legacyShieldCleanup.stop();
-        }
         if (recipes != null) {
             recipes.unregisterAll();
         }

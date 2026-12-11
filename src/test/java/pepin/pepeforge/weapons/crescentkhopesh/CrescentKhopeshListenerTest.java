@@ -5,8 +5,10 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.PlayerInventory;
@@ -26,7 +28,7 @@ import static org.mockito.ArgumentMatchers.*;
 class CrescentKhopeshListenerTest {
     private final JavaPlugin plugin = mock(JavaPlugin.class);
     private final Player player = mock(Player.class);
-    private final LivingEntity target = mock(LivingEntity.class);
+    private final LivingEntity target = mock(Zombie.class);
     private final ItemFactory factory = mock(ItemFactory.class);
     private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
     private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
@@ -241,6 +243,23 @@ class CrescentKhopeshListenerTest {
     }
 
     @Test
+    void armorStandHitsCannotAdvanceCounter() {
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.getUniqueId()).thenReturn(UUID.randomUUID());
+        for (int count = 0; count < 6; count++) {
+            EntityDamageByEntityEvent event = hit();
+            when(event.getEntity()).thenReturn(stand);
+            listener.onDamage(event);
+        }
+        verify(listener, never()).activate(any(), any());
+        listener.onDamage(hit());
+        listener.onDamage(hit());
+        verify(listener, never()).activate(any(), any());
+        listener.onDamage(hit());
+        verify(listener).activate(player, target.getUniqueId());
+    }
+
+    @Test
     void disabledItemAndStoppedModuleCannotTrigger() {
         when(availability.isEnabled(CrescentKhopeshDefinition.ITEM_ID)).thenReturn(false);
         listener.onDamage(hit());
@@ -301,7 +320,7 @@ class CrescentKhopeshListenerTest {
     }
 
     @Test
-    void moduleOwnsOnlyItsShieldSourceAndMigratesEvenWhenItemIsDisabled() {
+    void moduleOwnsOnlyItsShieldSourceEvenWhenItemIsDisabled() {
         pepin.pepeforge.PepeForgePlugin ownerPlugin = mock(pepin.pepeforge.PepeForgePlugin.class);
         org.bukkit.Server server = mock(org.bukkit.Server.class);
         org.bukkit.plugin.PluginManager pluginManager = mock(org.bukkit.plugin.PluginManager.class);
@@ -311,20 +330,16 @@ class CrescentKhopeshListenerTest {
         CrescentKhopeshSettings settings = CrescentKhopeshSettings.fromConfig(plugin.getConfig());
         try (var recipes = mockConstruction(CrescentKhopeshRecipes.class);
                 var discovery = mockConstruction(CrescentKhopeshRecipeDiscovery.class);
-                var legacy = mockConstruction(Moonshield.class);
                 var combat = mockConstruction(CrescentKhopeshListener.class, (value, context) ->
                         org.junit.jupiter.api.Assertions.assertSame(settings, context.arguments().get(5)))) {
             CrescentKhopeshModule module = new CrescentKhopeshModule(ownerPlugin, factory, identification,
                     availability, shield, auraManager, settings);
             module.onEnable();
-            Moonshield migration = legacy.constructed().getFirst();
-            verify(pluginManager).registerEvents(migration, ownerPlugin);
-            verify(migration).cleanupOnlinePlayers();
+            verify(pluginManager).registerEvents(combat.constructed().getFirst(), ownerPlugin);
             module.onDisable();
             verify(combat.constructed().getFirst()).stop();
             verify(shield).clearSource("moonshield");
             verify(shield, never()).stop();
-            verify(migration).stop();
             verify(recipes.constructed().getFirst()).unregisterAll();
         }
     }

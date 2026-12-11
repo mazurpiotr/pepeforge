@@ -132,32 +132,57 @@ public final class AnchorListener implements Listener {
         for (UUID uuid : activeThrows.keySet()) {
             Player player = plugin.getServer().getPlayer(uuid);
             if (player == null) {
-                ItemStack stored = takeStoredAnchor(uuid);
-                Location origin = throwOrigins.remove(uuid);
-                if (stored != null && origin != null) {
-                    dropAtLocation(origin, stored);
-                }
+                dropStoredAnchorAtOrigin(uuid);
                 continue;
             }
 
-            SchedulerCompat.runForPlayer(player, plugin, () -> {
+            // During onDisable the plugin is already disabled and schedulers reject it,
+            // so the owning thread must return the item synchronously.
+            if (SchedulerCompat.isOwnedByCurrentRegion(player)) {
+                returnStoredAnchor(player, uuid);
+            } else if (plugin.isEnabled()) {
+                SchedulerCompat.runForPlayer(player, plugin,
+                        () -> returnStoredAnchor(player, uuid),
+                        () -> dropStoredAnchorAtOrigin(uuid));
+            } else {
                 ItemStack stored = takeStoredAnchor(uuid);
+                throwOrigins.remove(uuid);
                 if (stored != null) {
-                    throwOrigins.remove(uuid);
-                    returnItemToPlayer(player, stored, player.getLocation());
+                    warnUnrecoverableAnchor(uuid, stored,
+                            "the plugin is disabled and the current thread does not own the player's region");
                 }
-            }, () -> {
-                ItemStack stored = takeStoredAnchor(uuid);
-                Location origin = throwOrigins.remove(uuid);
-                if (stored != null && origin != null) {
-                    dropAtLocation(origin, stored);
-                }
-            });
+            }
         }
     }
 
     private ItemStack takeStoredAnchor(UUID uuid) {
         return activeThrows.remove(uuid);
+    }
+
+    private void returnStoredAnchor(Player player, UUID uuid) {
+        ItemStack stored = takeStoredAnchor(uuid);
+        if (stored != null) {
+            throwOrigins.remove(uuid);
+            returnItemToPlayer(player, stored, player.getLocation());
+        }
+    }
+
+    private void dropStoredAnchorAtOrigin(UUID uuid) {
+        ItemStack stored = takeStoredAnchor(uuid);
+        Location origin = throwOrigins.remove(uuid);
+        if (stored == null) {
+            return;
+        }
+        if (origin == null) {
+            warnUnrecoverableAnchor(uuid, stored, "its throw origin is unknown");
+            return;
+        }
+        dropAtLocation(origin, stored);
+    }
+
+    private void warnUnrecoverableAnchor(UUID ownerId, ItemStack item, String reason) {
+        plugin.getLogger().warning("Could not return an in-flight " + AnchorDefinition.ITEM_ID
+                + " (" + item.getType() + ") to player " + ownerId + " because " + reason + ".");
     }
 
     private void removeDisplay(ItemDisplay display) {
@@ -169,19 +194,29 @@ public final class AnchorListener implements Listener {
         };
         if (SchedulerCompat.isOwnedByCurrentRegion(display)) {
             remove.run();
-        } else {
+        } else if (plugin.isEnabled()) {
             SchedulerCompat.runForEntity(display, plugin, remove);
         }
     }
 
     private void dropAtLocation(Location location, ItemStack item) {
         Location dropLocation = location.clone();
-        SchedulerCompat.runAtLocation(dropLocation, plugin, () -> {
-            World world = dropLocation.getWorld();
-            if (world != null) {
-                world.dropItemNaturally(dropLocation, item);
-            }
-        });
+        World world = dropLocation.getWorld();
+        if (world == null) {
+            return;
+        }
+        Runnable drop = () -> world.dropItemNaturally(dropLocation, item);
+        int chunkX = dropLocation.getBlockX() >> 4;
+        int chunkZ = dropLocation.getBlockZ() >> 4;
+        if (SchedulerCompat.isOwnedByCurrentRegion(world, chunkX, chunkZ, chunkX, chunkZ)) {
+            drop.run();
+        } else if (plugin.isEnabled()) {
+            SchedulerCompat.runAtLocation(dropLocation, plugin, drop);
+        } else {
+            plugin.getLogger().warning("Could not drop " + AnchorDefinition.ITEM_ID + " (" + item.getType()
+                    + ") at " + dropLocation + " because the plugin is disabled and the current thread"
+                    + " does not own that region.");
+        }
     }
 
     private void cancelPlayerTasks(UUID uuid) {

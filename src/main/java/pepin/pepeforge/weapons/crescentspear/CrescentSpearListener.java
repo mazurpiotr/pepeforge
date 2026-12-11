@@ -23,6 +23,7 @@ import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.ui.ActionBarHelper;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
@@ -198,7 +199,7 @@ public final class CrescentSpearListener implements Listener {
         }
 
         Entity target = event.getEntity();
-        if (!(target instanceof LivingEntity) || target == player) {
+        if (!(target instanceof LivingEntity) || target == player || !CombatUtils.isProgressionTarget(target)) {
             return;
         }
 

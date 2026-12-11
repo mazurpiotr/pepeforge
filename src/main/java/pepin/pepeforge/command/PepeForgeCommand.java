@@ -98,8 +98,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             }
             org.bukkit.plugin.Plugin plugin = Bukkit.getPluginManager().getPlugin("PepeForge");
             if (plugin instanceof pepin.pepeforge.PepeForgePlugin pepePlugin) {
-                sender.sendMessage(lang.message(pepePlugin.reloadPlugin()
-                        ? "messages.config.reloaded" : "messages.config.reload_in_progress"));
+                sender.sendMessage(lang.message(pepePlugin.reloadPlugin().messageKey()));
             }
             return true;
         }

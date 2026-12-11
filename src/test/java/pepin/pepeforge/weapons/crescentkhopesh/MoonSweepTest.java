@@ -7,9 +7,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
@@ -207,13 +209,26 @@ class MoonSweepTest {
         verify(second, never()).damage(anyDouble(), any(Entity.class));
     }
 
+    @Test
+    void acceptedArmorStandHitIsDamagedButGrantsNoShield() {
+        LivingEntity stand = target(0, 1, ArmorStand.class);
+        observeDamage(stand, false, () -> { });
+        sweep(UUID.randomUUID()).strike();
+        verify(stand).damage(2.4D, owner);
+        verify(acceptedHit, never()).run();
+    }
+
     private MoonSweep sweep(UUID excludedTarget) {
         return new MoonSweep(owner, new Location(world, 0, 0, 0, 0, 0), excludedTarget,
                 2.4, 3, 2, acceptedHit, active::get);
     }
 
     private LivingEntity target(double x, double z) {
-        LivingEntity target = mock(LivingEntity.class);
+        return target(x, z, Zombie.class);
+    }
+
+    private LivingEntity target(double x, double z, Class<? extends LivingEntity> type) {
+        LivingEntity target = mock(type);
         when(target.getUniqueId()).thenReturn(UUID.randomUUID());
         when(target.isValid()).thenReturn(true);
         when(target.getHealth()).thenReturn(20.0D);

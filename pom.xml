@@ -13,8 +13,10 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
 
-        <minecraft.version>26.2</minecraft.version>
-        <paper.version>26.2.build.124-stable</paper.version>
+        <!-- Release target used in the JAR name; api-version is the oldest supported server API. -->
+        <minecraft.version>26.x</minecraft.version>
+        <plugin.api-version>26.1</plugin.api-version>
+        <paper.version>26.1.2.build.74-stable</paper.version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -132,6 +134,7 @@
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.6.2</version>
                 <configuration>
+                    <createDependencyReducedPom>false</createDependencyReducedPom>
                     <relocations>
                         <relocation>
                             <pattern>org.bstats</pattern>

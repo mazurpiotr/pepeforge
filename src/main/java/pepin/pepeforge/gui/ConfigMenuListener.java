@@ -158,9 +158,22 @@ public final class ConfigMenuListener implements Listener {
     }
 
     public void stop() {
+        closeSessions(true);
+    }
+
+    /**
+     * Closes every open configuration menu while keeping the listener usable for new sessions.
+     */
+    public void closeAll() {
+        closeSessions(false);
+    }
+
+    private void closeSessions(boolean stopRunning) {
         List<Session> closing;
         synchronized (sessionLock) {
-            running = false;
+            if (stopRunning) {
+                running = false;
+            }
             closing = List.copyOf(sessions.values());
             sessions.clear();
         }
@@ -294,11 +307,7 @@ public final class ConfigMenuListener implements Listener {
                         player.sendMessage(lang.message("messages.command.no_permission"));
                         return;
                     }
-                    if (plugin.reloadPlugin()) {
-                        player.sendMessage(lang.message("messages.config.reloaded"));
-                    } else {
-                        player.sendMessage(lang.message("messages.config.reload_in_progress"));
-                    }
+                    player.sendMessage(lang.message(plugin.reloadPlugin().messageKey()));
                 });
             }
             return;

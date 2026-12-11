@@ -7,11 +7,21 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.AbstractWindCharge;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Egg;
+import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LargeFireball;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.LlamaSpit;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.SmallFireball;
+import org.bukkit.entity.Snowball;
+import org.bukkit.entity.SpectralArrow;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -205,11 +215,14 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
         Entity damager = event.getDamager();
         if (damager instanceof Projectile projectile) {
-            if (!isProjectileReflectable(player, projectile, now)) {
+            if (!isProjectileParryable(player, projectile, now)) {
                 return;
             }
             event.setCancelled(true);
-            reflectProjectile(player, projectile, now);
+            ProjectileParryMode mode = parryModeOf(projectile);
+            if (mode != ProjectileParryMode.BLOCK) {
+                reflectProjectile(player, projectile, mode, now);
+            }
             registerProjectileReflection(session, player.getWorld().getGameTime());
             playReflectEffects(player.getWorld(), player.getEyeLocation());
             return;
@@ -328,10 +341,11 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             if (!(entity instanceof Projectile projectile)) {
                 continue;
             }
-            if (!isProjectileReflectable(player, projectile, now)) {
+            ProjectileParryMode mode = parryModeOf(projectile);
+            if (mode == ProjectileParryMode.BLOCK || !isProjectileParryable(player, projectile, now)) {
                 continue;
             }
-            reflectProjectile(player, projectile, now);
+            reflectProjectile(player, projectile, mode, now);
             registerProjectileReflection(session, worldTick);
             playReflectEffects(player.getWorld(), projectile.getLocation());
         }
@@ -349,7 +363,32 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
         visualUpdater.setVisual(session.katana, session.visualState);
     }
 
-    private boolean isProjectileReflectable(Player player, Projectile projectile, long now) {
+    /**
+     * Allowlist of reflected projectile types. Reflection redirects the projectile and, in
+     * {@link ProjectileParryMode#REFLECT}, transfers ownership to the parrier, so projectiles that
+     * are items, carry status effects or home in on targets are only blocked. Unknown future
+     * types are blocked by default.
+     */
+    private static ProjectileParryMode parryModeOf(Projectile projectile) {
+        if (projectile instanceof Arrow
+                || projectile instanceof SpectralArrow
+                || projectile instanceof Snowball
+                || projectile instanceof Egg
+                || projectile instanceof LlamaSpit
+                || projectile instanceof SmallFireball
+                || projectile instanceof LargeFireball
+                || projectile instanceof AbstractWindCharge) {
+            return ProjectileParryMode.REFLECT;
+        }
+        if (projectile instanceof EnderPearl) {
+            // Keeping the owner makes the thrower land where the pearl was deflected instead of
+            // teleporting the parrier.
+            return ProjectileParryMode.REFLECT_KEEP_SHOOTER;
+        }
+        return ProjectileParryMode.BLOCK;
+    }
+
+    private boolean isProjectileParryable(Player player, Projectile projectile, long now) {
         if (!SchedulerCompat.isOwnedByCurrentRegion(projectile)) {
             return false;
         }
@@ -384,17 +423,30 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
                 .dot(toPlayer.normalize()) >= KatanaDefinition.PROJECTILE_TOWARD_PLAYER_DOT_THRESHOLD;
     }
 
-    private void reflectProjectile(Player player, Projectile projectile, long now) {
+    private void reflectProjectile(Player player, Projectile projectile, ProjectileParryMode mode, long now) {
         Vector direction = player.getEyeLocation().getDirection().normalize();
         double speed = Math.max(projectile.getVelocity().length(), KatanaDefinition.REFLECT_MIN_SPEED);
         projectile.getPersistentDataContainer().set(reflectUntilKey, PersistentDataType.LONG, now + 250L);
-        projectile.setShooter(player);
-        SchedulerCompat.teleport(projectile, player.getEyeLocation().add(direction.clone().multiply(0.9D)));
-        projectile.setVelocity(direction.multiply(speed));
-
+        if (mode == ProjectileParryMode.REFLECT) {
+            projectile.setShooter(player);
+        }
         if (projectile instanceof AbstractArrow arrow) {
             arrow.setPickupStatus(AbstractArrow.PickupStatus.CREATIVE_ONLY);
         }
+        // The teleport resets the projectile's motion, so the new motion is applied once it has completed.
+        Vector velocity = direction.clone().multiply(speed);
+        SchedulerCompat.teleport(projectile, player.getEyeLocation().add(direction.clone().multiply(0.9D)), () -> {
+            if (!projectile.isValid() || projectile.isDead()) {
+                return;
+            }
+            projectile.setVelocity(velocity);
+            if (projectile instanceof Fireball fireball) {
+                // Fireballs keep accelerating along their stored acceleration, which would otherwise
+                // steer them back toward the original target.
+                double acceleration = fireball.getAcceleration().length();
+                fireball.setAcceleration(direction.clone().multiply(acceleration));
+            }
+        });
     }
 
     private ParrySession getActiveParry(Player player, long now) {
@@ -507,6 +559,12 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
     private void showOffhandWarning(Player player) {
         ActionBarHelper.showActionBar(player, lang.text("messages.two_handed.offhand_required"));
+    }
+
+    private enum ProjectileParryMode {
+        REFLECT,
+        REFLECT_KEEP_SHOOTER,
+        BLOCK
     }
 
     private final class ParrySession implements Runnable {

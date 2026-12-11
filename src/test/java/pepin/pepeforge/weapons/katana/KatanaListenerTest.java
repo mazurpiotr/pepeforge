@@ -5,9 +5,15 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LargeFireball;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.ThrownPotion;
+import org.bukkit.entity.Trident;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -122,21 +128,103 @@ class KatanaListenerTest {
     @Test
     void projectileReflectionDoesNotReadOffhandDuringActiveParry() {
         try (Fixture fixture = new Fixture()) {
-            Projectile projectile = mock(Projectile.class);
-            PersistentDataContainer data = mock(PersistentDataContainer.class);
-            when(projectile.isValid()).thenReturn(true);
-            when(projectile.getPersistentDataContainer()).thenReturn(data);
-            when(projectile.getVelocity()).thenReturn(new Vector(0, 0, -1));
-            when(projectile.getLocation()).thenReturn(new Location(fixture.world, 0, 1.6, 1));
-            EntityDamageByEntityEvent event = mock(EntityDamageByEntityEvent.class);
-            when(event.getEntity()).thenReturn(fixture.player);
-            when(event.getDamager()).thenReturn(projectile);
+            Arrow projectile = fixture.projectile(Arrow.class);
+            EntityDamageByEntityEvent event = fixture.projectileEvent(projectile);
             fixture.activate();
             clearInvocations(fixture.inventory);
             fixture.listener.onDamage(event);
             verify(event).setCancelled(true);
             verify(projectile).setShooter(fixture.player);
+            verify(projectile).setPickupStatus(AbstractArrow.PickupStatus.CREATIVE_ONLY);
             verify(fixture.inventory, never()).getItemInOffHand();
+        }
+    }
+
+    @Test
+    void reflectedMotionIsAppliedOnlyAfterTheTeleportCompletes() {
+        try (Fixture fixture = new Fixture()) {
+            Arrow arrow = fixture.projectile(Arrow.class);
+            Runnable[] afterTeleport = new Runnable[1];
+            fixture.scheduler.when(() -> SchedulerCompat.teleport(eq(arrow), any(Location.class), any(Runnable.class)))
+                    .thenAnswer(invocation -> {
+                        afterTeleport[0] = invocation.getArgument(2);
+                        return null;
+                    });
+            fixture.activate();
+            fixture.listener.onDamage(fixture.projectileEvent(arrow));
+
+            verify(arrow, never()).setVelocity(any());
+            afterTeleport[0].run();
+            verify(arrow).setVelocity(argThat(velocity -> velocity.length() > 0.0D));
+        }
+    }
+
+    @Test
+    void tridentIsBlockedWithoutChangingOwnerOrPickup() {
+        try (Fixture fixture = new Fixture()) {
+            Trident trident = fixture.projectile(Trident.class);
+            EntityDamageByEntityEvent event = fixture.projectileEvent(trident);
+            fixture.activate();
+            fixture.listener.onDamage(event);
+            verify(event).setCancelled(true);
+            verify(trident, never()).setShooter(any());
+            verify(trident, never()).setVelocity(any());
+            verify(trident, never()).setPickupStatus(any());
+        }
+    }
+
+    @Test
+    void unlistedProjectileTypeIsBlockedWithoutReflection() {
+        try (Fixture fixture = new Fixture()) {
+            ThrownPotion potion = fixture.projectile(ThrownPotion.class);
+            EntityDamageByEntityEvent event = fixture.projectileEvent(potion);
+            fixture.activate();
+            fixture.listener.onDamage(event);
+            verify(event).setCancelled(true);
+            verify(potion, never()).setShooter(any());
+            verify(potion, never()).setVelocity(any());
+        }
+    }
+
+    @Test
+    void enderPearlIsReflectedWithoutChangingOwner() {
+        try (Fixture fixture = new Fixture()) {
+            EnderPearl pearl = fixture.projectile(EnderPearl.class);
+            EntityDamageByEntityEvent event = fixture.projectileEvent(pearl);
+            fixture.activate();
+            fixture.listener.onDamage(event);
+            verify(event).setCancelled(true);
+            verify(pearl).setVelocity(any(Vector.class));
+            verify(pearl, never()).setShooter(any());
+        }
+    }
+
+    @Test
+    void fireballReflectionRedirectsAccelerationAndTransfersOwner() {
+        try (Fixture fixture = new Fixture()) {
+            LargeFireball fireball = fixture.projectile(LargeFireball.class);
+            when(fireball.getAcceleration()).thenReturn(new Vector(0, 0, -0.1));
+            EntityDamageByEntityEvent event = fixture.projectileEvent(fireball);
+            fixture.activate();
+            fixture.listener.onDamage(event);
+            verify(fireball).setShooter(fixture.player);
+            verify(fireball).setAcceleration(argThat(acceleration ->
+                    Math.abs(acceleration.length() - 0.1) < 1.0E-9 && acceleration.getZ() > 0));
+        }
+    }
+
+    @Test
+    void nearbyScanSkipsBlockedProjectileTypes() {
+        try (Fixture fixture = new Fixture()) {
+            Trident trident = fixture.projectile(Trident.class);
+            Arrow arrow = fixture.projectile(Arrow.class);
+            when(fixture.world.getNearbyEntities(any(Location.class), anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(List.of(trident, arrow));
+            fixture.activate();
+            fixture.timers.getFirst().runnable.run();
+            verify(trident, never()).setVelocity(any());
+            verify(trident, never()).setShooter(any());
+            verify(arrow).setShooter(fixture.player);
         }
     }
 
@@ -304,12 +392,13 @@ class KatanaListenerTest {
     @Test
     void successfulReflectionExtendsParryAndAlternatesVisualWithoutChangingCooldown() throws Exception {
         try (Fixture fixture = new Fixture()) {
+            EntityDamageByEntityEvent event = fixture.projectileEvent(fixture.projectile());
             fixture.activate();
             clearInvocations(fixture.factory, fixture.cooldowns);
             long initialUntil = fixture.sessionLong("until");
             when(fixture.world.getGameTime()).thenReturn(10L);
 
-            fixture.listener.onDamage(fixture.projectileEvent(fixture.projectile()));
+            fixture.listener.onDamage(event);
 
             assertEquals(initialUntil + KatanaDefinition.PARRY_EXTENSION_TICKS * 50L,
                     fixture.sessionLong("until"));
@@ -321,11 +410,13 @@ class KatanaListenerTest {
     @Test
     void multipleReflectionsInOneTickExtendOnlyOnce() throws Exception {
         try (Fixture fixture = new Fixture()) {
+            EntityDamageByEntityEvent first = fixture.projectileEvent(fixture.projectile());
+            EntityDamageByEntityEvent second = fixture.projectileEvent(fixture.projectile());
             fixture.activate();
             clearInvocations(fixture.factory);
             when(fixture.world.getGameTime()).thenReturn(10L);
-            fixture.listener.onDamage(fixture.projectileEvent(fixture.projectile()));
-            fixture.listener.onDamage(fixture.projectileEvent(fixture.projectile()));
+            fixture.listener.onDamage(first);
+            fixture.listener.onDamage(second);
 
             long activationTime = fixture.sessionLong("maxUntil")
                     - KatanaDefinition.PARRY_MAX_DURATION_TICKS * 50L;
@@ -341,11 +432,15 @@ class KatanaListenerTest {
     @Test
     void reflectionExtensionStopsAtMaximumDurationAndNextTickAlternatesBack() throws Exception {
         try (Fixture fixture = new Fixture()) {
+            List<EntityDamageByEntityEvent> events = new ArrayList<>();
+            for (int index = 0; index < 10; index++) {
+                events.add(fixture.projectileEvent(fixture.projectile()));
+            }
             fixture.activate();
             clearInvocations(fixture.factory);
             for (long tick = 1L; tick <= 10L; tick++) {
                 when(fixture.world.getGameTime()).thenReturn(tick);
-                fixture.listener.onDamage(fixture.projectileEvent(fixture.projectile()));
+                fixture.listener.onDamage(events.get((int) tick - 1));
             }
 
             long activationTime = fixture.sessionLong("maxUntil")
@@ -393,6 +488,12 @@ class KatanaListenerTest {
             doNothing().when(factory).setVisual(eq(katana), any(KatanaDefinition.VisualState.class));
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(org.bukkit.entity.Entity.class)))
                     .thenReturn(true);
+            // Teleports complete at once unless a test captures the callback.
+            scheduler.when(() -> SchedulerCompat.teleport(any(org.bukkit.entity.Entity.class), any(Location.class),
+                    any(Runnable.class))).thenAnswer(invocation -> {
+                invocation.<Runnable>getArgument(2).run();
+                return null;
+            });
             scheduler.when(() -> SchedulerCompat.runTimerForEntity(eq(player), eq(plugin), any(Runnable.class),
                     any(Runnable.class), anyLong(), anyLong())).thenAnswer(invocation -> {
                 ScheduledTaskCompat task = mock(ScheduledTaskCompat.class);
@@ -418,7 +519,11 @@ class KatanaListenerTest {
         }
 
         private Projectile projectile() {
-            Projectile projectile = mock(Projectile.class);
+            return projectile(Arrow.class);
+        }
+
+        private <T extends Projectile> T projectile(Class<T> type) {
+            T projectile = mock(type);
             PersistentDataContainer data = mock(PersistentDataContainer.class);
             when(projectile.isValid()).thenReturn(true);
             when(projectile.getPersistentDataContainer()).thenReturn(data);

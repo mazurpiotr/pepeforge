@@ -40,7 +40,7 @@ messages:
     charge: "&dMoon charge {bar}"
     ready: "&dMoon charge ready! &fNext strike empowered {bar}"
   greatsword:
-    rhythm: "&6Rhythm {bar} &f{stage}/{max_stage}"
+    momentum: "&6Momentum {bar} &f{stage}/{max_stage}"
   anchor:
     cooldown: "&cAnchor hook recharging... {bar} &7{seconds}s"
   stormcleaver:
@@ -57,6 +57,8 @@ messages:
       immediate: "&7Applies immediately."
     reloaded: "&aPepeForge reloaded successfully."
     reload_in_progress: "&ePepeForge is already reloading. Please try again shortly."
+    reload_failed: "&cReload aborted: config.yml contains invalid YAML. The previous configuration is still active; see the server console for details."
+    config_invalid: "&cThe configuration menu is unavailable because config.yml contains invalid YAML. Fix the file and run &6/pepeforge reload&c."
     reload_reminder: "&eConfiguration saved. Use the &6Reload Plugin &ebutton or &6/pepeforge reload &eto apply changes."
     obsidian_glaive:
       reset:
@@ -214,9 +216,9 @@ items:
     fallback_name: "Iron Greatsword"
     lore:
       - "&6---------------"
-      - "&eAbility: &6Rhythm Cleave"
-      - "&3Timed swings release area cuts."
-      - "&3Rhythm widens the attack arc."
+      - "&eAbility: &6Momentum Cleave"
+      - "&3Charged swings release area cuts."
+      - "&3Momentum widens the attack arc."
       - "&7Two-Handed"
       - "Common"
       - "&6---------------"
@@ -224,9 +226,9 @@ items:
     fallback_name: "Diamond Greatsword"
     lore:
       - "&6---------------"
-      - "&eAbility: &6Rhythm Cleave"
-      - "&3Timed swings release area cuts."
-      - "&3Rhythm widens the attack arc."
+      - "&eAbility: &6Momentum Cleave"
+      - "&3Charged swings release area cuts."
+      - "&3Momentum widens the attack arc."
       - "&7Two-Handed"
       - "Rare"
       - "&6---------------"
@@ -234,9 +236,9 @@ items:
     fallback_name: "Netherite Greatsword"
     lore:
       - "&6---------------"
-      - "&eAbility: &6Rhythm Cleave"
-      - "&3Timed swings release area cuts."
-      - "&3Rhythm widens the attack arc."
+      - "&eAbility: &6Momentum Cleave"
+      - "&3Charged swings release area cuts."
+      - "&3Momentum widens the attack arc."
       - "&7Two-Handed"
       - "Epic"
       - "&6---------------"
@@ -341,9 +343,12 @@ items:
   obsidian_glaive:
     fallback_name: "Obsidian Glaive"
     lore:
+      - "&6---------------"
       - "&eCombo: &bCut > Cut > Thrust"
-      - "&3Cut reaches 4 blocks. &7Two-Handed: requires an empty off-hand."
-      - "&3Below 1.5 blocks: 30% damage and extra knockback."
-      - "&3Thrust pierces targets along your aim line; armor applies."
-      - "&3Thrust 0-4.5 Survival / 0-6.5 Creative; lift and wind on accepted hits."
+      - "&3Cuts reach 4 blocks and sweep nearby targets."
+      - "&3Within 1.5 blocks: 30% damage and extra knockback."
+      - "&3Thrust pierces targets in a line up to 4.5 blocks."
+      - "&3Targets hit by Thrust are briefly lifted."
+      - "&7Two-Handed"
       - "Rare"
+      - "&6---------------"

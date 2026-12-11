@@ -2,6 +2,8 @@ package pepin.pepeforge.lang;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.config.ConfigLoadException;
+import pepin.pepeforge.config.StrictYamlLoader;
 
 import java.io.File;
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.List;
 import java.util.ArrayList;
@@ -24,6 +27,7 @@ public final class PluginLang {
     private final YamlConfiguration messages;
     private final Map<String, YamlConfiguration> langFiles = new HashMap<>();
     private final Map<String, YamlConfiguration> bundledLangFiles = new HashMap<>();
+    private final Set<String> invalidLanguages = new HashSet<>();
     private final String language;
 
     public PluginLang(JavaPlugin plugin) {
@@ -37,7 +41,13 @@ public final class PluginLang {
 
         String configuredLanguage = plugin.getConfig().getString("language", "en_us");
         language = selectLanguage(configuredLanguage, langFiles.keySet());
-        if (configuredLanguage == null || !language.equalsIgnoreCase(configuredLanguage.trim())) {
+        String requestedLanguage = configuredLanguage == null ? null : configuredLanguage.trim();
+        if (requestedLanguage != null && !language.equalsIgnoreCase(requestedLanguage)
+                && invalidLanguages.contains(requestedLanguage.toLowerCase(Locale.ROOT))) {
+            // Keep the setting so the language returns once the administrator fixes the file.
+            plugin.getLogger().warning("Language file '" + requestedLanguage
+                    + ".yml' could not be parsed; using en_us until it is fixed.");
+        } else if (requestedLanguage == null || !language.equalsIgnoreCase(requestedLanguage)) {
             plugin.getLogger().warning("Unsupported language '" + configuredLanguage + "'; using en_us instead.");
             plugin.getConfig().set("language", language);
             plugin.saveConfig();
@@ -49,9 +59,10 @@ public final class PluginLang {
         }
 
         YamlConfiguration bundledLanguage = bundledLangFiles.get(language);
+        YamlConfiguration loadedLanguage = langFiles.get(language);
         messages = bundledLanguage != null
                 ? bundledLanguage
-                : YamlConfiguration.loadConfiguration(targetFile);
+                : loadedLanguage != null ? loadedLanguage : new YamlConfiguration();
 
         try (InputStream fallbackStream = plugin.getResource("lang/en_us.yml")) {
             if (fallbackStream != null) {
@@ -92,7 +103,14 @@ public final class PluginLang {
             if (file.getName().endsWith(".yml")) {
                 String lang = file.getName().replace(".yml", "");
                 if (!bundledLangFiles.containsKey(lang)) {
-                    langFiles.put(lang, YamlConfiguration.loadConfiguration(file));
+                    try {
+                        langFiles.put(lang, StrictYamlLoader.load(file.toPath()));
+                    } catch (ConfigLoadException exception) {
+                        invalidLanguages.add(lang.toLowerCase(Locale.ROOT));
+                        plugin.getLogger().severe("Could not load language file " + file
+                                + ". The file was left unchanged and this language is unavailable until it is fixed.\n"
+                                + exception.describe());
+                    }
                 }
             }
         }

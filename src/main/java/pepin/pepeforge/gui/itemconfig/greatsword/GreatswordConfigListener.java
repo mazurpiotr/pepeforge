@@ -3,6 +3,8 @@ package pepin.pepeforge.gui.itemconfig.greatsword;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.weapons.greatsword.GreatswordDefinition;
+import pepin.pepeforge.weapons.greatsword.GreatswordMomentumMode;
+import pepin.pepeforge.weapons.greatsword.GreatswordSettings;
 
 public final class GreatswordConfigListener {
 
@@ -22,6 +24,25 @@ public final class GreatswordConfigListener {
                         GreatswordDefinition.DEFAULT_MICRO_DASH_ENABLED);
                 plugin.getConfig().set(path + "micro_dash_strength",
                         GreatswordDefinition.DEFAULT_MICRO_DASH_STRENGTH);
+                plugin.getConfig().set(GreatswordDefinition.MOMENTUM_MODE_PATH,
+                        GreatswordDefinition.DEFAULT_MOMENTUM_MODE.name());
+                plugin.getConfig().set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH,
+                        GreatswordDefinition.DEFAULT_MOMENTUM_IDLE_TICKS);
+            }
+            case 22 -> plugin.getConfig().set(GreatswordDefinition.MOMENTUM_MODE_PATH,
+                    GreatswordConfig.configuredMode(plugin.getConfig()).next().name());
+            case 23 -> {
+                if (GreatswordConfig.configuredMode(plugin.getConfig()) != GreatswordMomentumMode.CONTINUOUS) {
+                    return false;
+                }
+                int current = GreatswordSettings.clampIdleTicks(plugin.getConfig().getInt(
+                        GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH,
+                        GreatswordDefinition.DEFAULT_MOMENTUM_IDLE_TICKS));
+                int change = event.isLeftClick()
+                        ? -GreatswordDefinition.MOMENTUM_IDLE_TICKS_STEP
+                        : GreatswordDefinition.MOMENTUM_IDLE_TICKS_STEP;
+                plugin.getConfig().set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH,
+                        GreatswordSettings.clampIdleTicks(current + change));
             }
             case 19 -> plugin.getConfig().set(path + "projectile_knockback_immunity",
                     !plugin.getConfig().getBoolean(path + "projectile_knockback_immunity",

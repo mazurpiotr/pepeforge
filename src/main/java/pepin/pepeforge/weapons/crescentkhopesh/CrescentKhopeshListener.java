@@ -20,6 +20,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraManager;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.combat.TemporaryShieldManager;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -69,6 +70,7 @@ public final class CrescentKhopeshListener implements Listener {
                 || event.getCause() != DamageCause.ENTITY_ATTACK
                 || !(event.getDamager() instanceof Player player)
                 || !(event.getEntity() instanceof LivingEntity target) || target == player
+                || !CombatUtils.isProgressionTarget(target)
                 || !SchedulerCompat.isOwnedByCurrentRegion(player)
                 || !SchedulerCompat.isOwnedByCurrentRegion(target)
                 || !isCrescentKhopesh(player.getInventory().getItemInMainHand())) {

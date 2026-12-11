@@ -14,7 +14,7 @@ public final class ObsidianGlaiveDefinition {
     public static final Material BASE_MATERIAL = Material.DIAMOND_SWORD;
     public static final NamespacedKey MODEL_KEY = new NamespacedKey("pepeforge", ITEM_ID);
     public static final int CUSTOM_MODEL_DATA = CustomModelDataIds.OBSIDIAN_GLAIVE;
-    public static final int LORE_LINE_COUNT = 6;
+    public static final int LORE_LINE_COUNT = 9;
     public static final ItemRarity RARITY = ItemRarity.RARE;
     public static final ItemNameColor NAME_COLOR = ItemNameColor.NETHERITE;
     public static final double ATTACK_SPEED = 1.6D;

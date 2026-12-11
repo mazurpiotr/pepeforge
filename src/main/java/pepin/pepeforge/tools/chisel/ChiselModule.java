@@ -13,16 +13,18 @@ public class ChiselModule implements ItemModule {
     private final ItemFactory itemFactory;
     private final ItemIdentificationService identification;
     private final ItemAvailabilityService availability;
+    private final ChiselSettings settings;
 
     private ChiselRecipes recipes;
     private ChiselRecipeDiscovery recipeDiscovery;
 
     public ChiselModule(PepeForgePlugin plugin, ItemFactory itemFactory, ItemIdentificationService identification,
-            ItemAvailabilityService availability) {
+            ItemAvailabilityService availability, ChiselSettings settings) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
         this.identification = identification;
         this.availability = availability;
+        this.settings = settings;
     }
 
     @Override
@@ -30,7 +32,7 @@ public class ChiselModule implements ItemModule {
         this.recipes = new ChiselRecipes(plugin, itemFactory, availability);
         this.recipes.registerAll();
 
-        plugin.getServer().getPluginManager().registerEvents(new ChiselListener(identification, availability), plugin);
+        plugin.getServer().getPluginManager().registerEvents(new ChiselListener(identification, availability, settings), plugin);
 
         this.recipeDiscovery = new ChiselRecipeDiscovery(availability);
     }

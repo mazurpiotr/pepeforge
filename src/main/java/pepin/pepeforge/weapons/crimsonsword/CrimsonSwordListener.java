@@ -11,6 +11,7 @@ import org.bukkit.inventory.ItemStack;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraManager;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -89,7 +90,8 @@ public final class CrimsonSwordListener implements Listener {
         if (DamageFlow.isSecondaryDamage(event) || auraDrainingPlayers.contains(player.getUniqueId())) {
             return;
         }
-        if (!(event.getEntity() instanceof LivingEntity target) || target == player) {
+        if (!(event.getEntity() instanceof LivingEntity target) || target == player
+                || !CombatUtils.isProgressionTarget(target)) {
             return;
         }
 

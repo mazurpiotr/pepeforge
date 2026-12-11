@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.ReloadResult;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.item.ItemRegistry;
@@ -214,12 +215,33 @@ class ConfigMenuSessionTest {
             when(c.player.hasPermission("pepeforge.reload")).thenReturn(true);
             when(f.plugin.reloadPlugin()).thenAnswer(call -> {
                 f.listener.stop();
-                return true;
+                return ReloadResult.RELOADED;
             });
             c.click(53);
             f.latest().run.run();
             verify(f.plugin).reloadPlugin();
             verify(c.player).sendMessage("messages.config.reloaded");
+        }
+    }
+
+    @Test
+    void failedGuiReloadClosesMenusButKeepsTheListenerUsable() {
+        try (Fixture f = new Fixture()) {
+            Client c = f.client();
+            when(f.plugin.reloadPlugin()).thenAnswer(call -> {
+                f.listener.closeAll();
+                return ReloadResult.CONFIG_INVALID;
+            });
+            c.click(53);
+            f.latest().run.run();
+
+            verify(c.player).sendMessage("messages.config.reload_failed");
+            verify(c.player).closeInventory();
+            verify(c.player, never()).sendMessage("messages.config.reload_reminder");
+
+            clearInvocations(c.player);
+            f.listener.open(c.player);
+            verify(c.player).openInventory(any(Inventory.class));
         }
     }
 

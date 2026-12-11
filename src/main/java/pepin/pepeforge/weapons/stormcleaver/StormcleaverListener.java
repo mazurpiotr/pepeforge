@@ -24,6 +24,7 @@ import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
@@ -91,6 +92,7 @@ public final class StormcleaverListener implements Listener {
         if (!(event.getDamager() instanceof Player player)
                 || !(event.getEntity() instanceof LivingEntity target)
                 || target == player
+                || !CombatUtils.isProgressionTarget(target)
                 || !isStormcleaver(player.getInventory().getItemInMainHand())
                 || DamageFlow.isSecondaryDamage(event)
                 || suppressedChargePlayers.contains(player.getUniqueId())) {
