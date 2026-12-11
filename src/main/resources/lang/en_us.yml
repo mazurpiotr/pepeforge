@@ -59,6 +59,11 @@ messages:
     reload_in_progress: "&ePepeForge is already reloading. Please try again shortly."
     reload_failed: "&cReload aborted: config.yml contains invalid YAML. The previous configuration is still active; see the server console for details."
     config_invalid: "&cThe configuration menu is unavailable because config.yml contains invalid YAML. Fix the file and run &6/pepeforge reload&c."
+    reload_validation_failed: "&cReload aborted: the new configuration or a language file could not be loaded. Nothing was changed; see the server console for details."
+    reload_rolled_back: "&cReload failed while starting the new configuration. The previous configuration was restored; see the server console for details."
+    reload_runtime_failed: "&cReload failed and the previous configuration could not be restored. PepeForge is inactive; fix the problem shown in the console and run &6/pepeforge reload&c."
+    config_rejected: "&cThe configuration menu is unavailable because the last reload failed. Fix the problem shown in the console and run &6/pepeforge reload&c."
+    runtime_inactive: "&cPepeForge is inactive after a failed reload. Fix the problem shown in the console and run &6/pepeforge reload&c."
     reload_reminder: "&eConfiguration saved. Use the &6Reload Plugin &ebutton or &6/pepeforge reload &eto apply changes."
     obsidian_glaive:
       reset:

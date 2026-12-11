@@ -1,13 +1,17 @@
 package pepin.pepeforge;
 
+import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.HandlerList;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import pepin.pepeforge.command.InactivePepeForgeCommand;
 import pepin.pepeforge.command.PepeForgeCommand;
 import pepin.pepeforge.config.ConfigLoadException;
 import pepin.pepeforge.config.PluginConfigStore;
@@ -60,6 +64,8 @@ import pepin.pepeforge.weapons.stormcleaver.StormcleaverAuraEffect;
 import pepin.pepeforge.weapons.emberfang.EmberfangModule;
 import pepin.pepeforge.weapons.emberfang.EmberfangSettings;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -88,6 +94,10 @@ public final class PepeForgePlugin extends JavaPlugin {
     private volatile @Nullable FileConfiguration activeConfig;
     /** Set while {@code config.yml} on disk cannot be parsed; blocks writes that would overwrite it. */
     private volatile boolean configFileInvalid;
+    /** Set after a failed reload while the configuration from {@code config.yml} is not active; blocks writes. */
+    private volatile boolean configRejected;
+    /** Set while a reload prepares a configuration that is not yet written to disk. */
+    private volatile boolean configStaged;
 
     @Override
     public void onEnable() {
@@ -98,8 +108,21 @@ public final class PepeForgePlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        activateConfig(loadedConfig);
+        stageConfig(loadedConfig);
+        logBootMessage();
+        try {
+            startRuntime(prepareRuntime());
+        } catch (RuntimeException | LinkageError exception) {
+            // Startup boundary: any failure leaves a partial runtime, which onDisable tears down.
+            getLogger().log(Level.SEVERE, "PepeForge could not start and has been disabled. "
+                    + "Fix the problem above and restart the server.", exception);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        commitConfig();
+    }
 
+    private void logBootMessage() {
         String version = getDescription().getVersion();
         
         List<String> loadedItems = new ArrayList<>();
@@ -152,10 +175,23 @@ public final class PepeForgePlugin extends JavaPlugin {
         for (String line : bootMessage) {
             getLogger().info(line);
         }
-        
-        lang = new PluginLang(this);
-        ItemTextRenderer textRenderer = new ItemTextRenderer(this, lang);
-        crimsonSwordManager = new CrimsonSwordManager(this, textRenderer);
+    }
+
+    /**
+     * Settings and services derived from the active configuration and language files. Building them does not
+     * register anything with the server, so a failure here leaves the running runtime untouched.
+     */
+    record PreparedRuntime(PluginLang lang, CrimsonSwordManager crimsonSwordManager, ItemRuntime itemRuntime,
+            ObsidianGlaiveSettings obsidianGlaiveSettings, ObsidianGlaiveItemState obsidianGlaiveItemState,
+            RapierSettings rapierSettings, IceRapierSettings iceRapierSettings,
+            CrescentKhopeshSettings crescentKhopeshSettings, EmberfangSettings emberfangSettings,
+            ChiselSettings chiselSettings) {
+    }
+
+    PreparedRuntime prepareRuntime() {
+        PluginLang preparedLang = new PluginLang(this);
+        ItemTextRenderer textRenderer = new ItemTextRenderer(this, preparedLang);
+        CrimsonSwordManager preparedCrimsonSwordManager = new CrimsonSwordManager(this, textRenderer);
         ObsidianGlaiveSettings obsidianGlaiveSettings = ObsidianGlaiveSettings.fromConfig(getConfig());
         ObsidianGlaiveItemState obsidianGlaiveItemState = new ObsidianGlaiveItemState(this, obsidianGlaiveSettings);
         RapierSettings rapierSettings = RapierSettings.fromConfig(getConfig());
@@ -163,50 +199,64 @@ public final class PepeForgePlugin extends JavaPlugin {
         CrescentKhopeshSettings crescentKhopeshSettings = CrescentKhopeshSettings.fromConfig(getConfig());
         EmberfangSettings emberfangSettings = EmberfangSettings.fromConfig(getConfig());
         ChiselSettings chiselSettings = ChiselSettings.fromConfig(getConfig());
-        itemRuntime = ItemRuntime.create(this, lang, textRenderer, crimsonSwordManager,
-                obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
+        ItemRuntime preparedItemRuntime = ItemRuntime.create(this, preparedLang, textRenderer,
+                preparedCrimsonSwordManager, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
                 crescentKhopeshSettings, emberfangSettings);
+        // Creating every item renders its name and lore, so a broken language template fails before teardown.
+        for (String itemId : preparedItemRuntime.registry().itemIds()) {
+            preparedItemRuntime.factory().create(itemId);
+        }
+        return new PreparedRuntime(preparedLang, preparedCrimsonSwordManager, preparedItemRuntime,
+                obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
+                crescentKhopeshSettings, emberfangSettings, chiselSettings);
+    }
+
+    /**
+     * Registers a prepared runtime with the server. On failure, the fields already show every part that was
+     * started, so {@link #stopRuntime(boolean)} can tear down the partial runtime.
+     */
+    void startRuntime(PreparedRuntime prepared) {
+        lang = prepared.lang();
+        crimsonSwordManager = prepared.crimsonSwordManager();
+        itemRuntime = prepared.itemRuntime();
+        PluginManager pluginManager = getServer().getPluginManager();
+
+        pluginManager.registerEvents(new DamageFlow(), this);
         equipmentObserver = new TwoHandedEquipmentObserver(this);
-        getServer().getPluginManager().registerEvents(equipmentObserver, this);
-        statsManager = new StatisticsManager(this);
-        getServer().getPluginManager().registerEvents(new DamageFlow(), this);
-        getServer().getPluginManager().registerEvents(
-                new StatisticsListener(statsManager, itemRuntime.identification()), this);
+        pluginManager.registerEvents(equipmentObserver, this);
+        if (statsManager == null) {
+            statsManager = new StatisticsManager(this);
+        }
+        pluginManager.registerEvents(new StatisticsListener(statsManager, itemRuntime.identification()), this);
 
         boolean migrationEnabled = getConfig().getBoolean("migration.enabled", true);
         pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(
                 this, itemRuntime.factory(), itemRuntime.identification(), itemRuntime.availability(),
                 itemRuntime.rapierUpdater(), itemRuntime.solarShieldUpdater(),
-                migrationEnabled, obsidianGlaiveItemState);
-        getServer().getPluginManager().registerEvents(new pepin.pepeforge.item.ItemMigrationListener(itemMigrator), this);
-        
+                migrationEnabled, prepared.obsidianGlaiveItemState());
+        pluginManager.registerEvents(new pepin.pepeforge.item.ItemMigrationListener(itemMigrator), this);
+
         cooldownManager = new CooldownManager(this);
         bossBarManager = new pepin.pepeforge.util.ui.BossBarManager(this);
         temporaryShieldManager = new TemporaryShieldManager(this, lang, bossBarManager);
         resourcePackService = new ResourcePackService(this);
-        getServer().getPluginManager().registerEvents(resourcePackService, this);
+        pluginManager.registerEvents(resourcePackService, this);
         resourcePackService.start();
         auraManager = new AuraManager(this);
         registerPassiveAuras();
-
         auraManager.startTask();
-        
-        registerModules(obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
-                crescentKhopeshSettings, emberfangSettings, chiselSettings);
+
+        enableModules(createModules(prepared));
         equipmentObserver.start();
         // Shield consumption must follow item damage adjustments at the same event priority.
-        getServer().getPluginManager().registerEvents(temporaryShieldManager, this);
+        pluginManager.registerEvents(temporaryShieldManager, this);
 
         PepeForgeCommand commandExecutor = new PepeForgeCommand(this, lang, itemRuntime.factory(),
                 itemRuntime.registry(), itemRuntime.identification(), itemRuntime.availability(),
                 crimsonSwordManager, statsManager, itemMigrator, equipmentObserver);
-        PluginCommand command = getCommand("pepeforge");
-        if (command != null) {
-            command.setExecutor(commandExecutor);
-            command.setTabCompleter(commandExecutor);
-        }
+        setCommandExecutor(commandExecutor, commandExecutor);
 
-        getServer().getPluginManager().registerEvents(new CustomItemsMenuListener(lang,
+        pluginManager.registerEvents(new CustomItemsMenuListener(lang,
                 itemRuntime.identification(), itemRuntime.availability(), equipmentObserver), this);
         registerConfigMenuListener();
 
@@ -214,10 +264,18 @@ public final class PepeForgePlugin extends JavaPlugin {
         recipeDiscoveryRefresher.refreshAllOnlinePlayers();
 
         // Smithing upgrade listener restores custom model data for smithing recipes
-        getServer().getPluginManager().registerEvents(new SmithingUpgradeListener(itemRuntime.factory(),
+        pluginManager.registerEvents(new SmithingUpgradeListener(itemRuntime.factory(),
                 itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()), this);
 
         updateMetrics();
+    }
+
+    private void setCommandExecutor(CommandExecutor executor, TabCompleter completer) {
+        PluginCommand command = getCommand("pepeforge");
+        if (command != null) {
+            command.setExecutor(executor);
+            command.setTabCompleter(completer);
+        }
     }
 
     public synchronized void setMetricsEnabled(boolean enabled) {
@@ -256,13 +314,10 @@ public final class PepeForgePlugin extends JavaPlugin {
         }
     }
     
-    private void registerModules(ObsidianGlaiveSettings obsidianGlaiveSettings,
-            ObsidianGlaiveItemState obsidianGlaiveItemState, RapierSettings rapierSettings,
-            IceRapierSettings iceRapierSettings, CrescentKhopeshSettings crescentKhopeshSettings,
-            EmberfangSettings emberfangSettings, ChiselSettings chiselSettings) {
-        @NonNull List<@NonNull ItemModule> newModules = Objects.requireNonNull(List.of(
+    private @NonNull List<@NonNull ItemModule> createModules(PreparedRuntime prepared) {
+        return Objects.requireNonNull(List.of(
                 new ChiselModule(this, itemRuntime.factory(), itemRuntime.identification(),
-                        itemRuntime.availability(), chiselSettings),
+                        itemRuntime.availability(), prepared.chiselSettings()),
                 new ScytheModule(this, itemRuntime.factory(), itemRuntime.identification(),
                         itemRuntime.availability()),
                 new WindBladeModule(this, itemRuntime.factory(), itemRuntime.identification(),
@@ -272,15 +327,15 @@ public final class PepeForgePlugin extends JavaPlugin {
                 new CrescentSpearModule(this, itemRuntime.factory(), itemRuntime.identification(),
                         itemRuntime.availability(), lang),
                 new CrescentKhopeshModule(this, itemRuntime.factory(), itemRuntime.identification(),
-                        itemRuntime.availability(), temporaryShieldManager, auraManager, crescentKhopeshSettings),
+                        itemRuntime.availability(), temporaryShieldManager, auraManager, prepared.crescentKhopeshSettings()),
                 new ObsidianGlaiveModule(this, itemRuntime.factory(), itemRuntime.identification(),
-                        itemRuntime.availability(), equipmentObserver, obsidianGlaiveSettings,
-                        obsidianGlaiveItemState),
+                        itemRuntime.availability(), equipmentObserver, prepared.obsidianGlaiveSettings(),
+                        prepared.obsidianGlaiveItemState()),
                 new KatanaModule(this, itemRuntime.factory(), lang, cooldownManager, equipmentObserver,
                         itemRuntime.identification(), itemRuntime.availability(), itemRuntime.katanaUpdater()),
                 new GreatswordModule(this, itemRuntime.factory(), itemRuntime.identification(),
                         itemRuntime.availability(), lang, equipmentObserver),
-                new RapierModule(this, itemRuntime.factory(), lang, rapierSettings, iceRapierSettings,
+                new RapierModule(this, itemRuntime.factory(), lang, prepared.rapierSettings(), prepared.iceRapierSettings(),
                         itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()),
                 new CrimsonSwordModule(this, itemRuntime.identification(), itemRuntime.availability(),
                         crimsonSwordManager, auraManager),
@@ -293,12 +348,23 @@ public final class PepeForgePlugin extends JavaPlugin {
                         itemRuntime.availability(), cooldownManager),
                 new StormcleaverModule(this, itemRuntime.factory(), itemRuntime.identification(),
                         itemRuntime.availability(), lang),
-                new EmberfangModule(this, itemRuntime.factory(), emberfangSettings,
+                new EmberfangModule(this, itemRuntime.factory(), prepared.emberfangSettings(),
                         itemRuntime.identification(), itemRuntime.availability(), itemRuntime.emberfangUpdater())));
-        modules = newModules;
+    }
 
-        for (ItemModule module : newModules) {
-            module.onEnable();
+    /**
+     * Enables modules in order and publishes them once all are enabled. If one fails, the published list holds
+     * the modules enabled so far and the failing one, so teardown also disables its partial state.
+     */
+    void enableModules(@NonNull List<@NonNull ItemModule> newModules) {
+        List<@NonNull ItemModule> enabled = new ArrayList<>(newModules.size());
+        try {
+            for (ItemModule module : newModules) {
+                enabled.add(module);
+                module.onEnable();
+            }
+        } finally {
+            modules = Objects.requireNonNull(List.copyOf(enabled));
         }
     }
 
@@ -314,57 +380,81 @@ public final class PepeForgePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        runDisableStep("config menus", this::stopConfigMenus);
-        runDisableStep("metrics", this::stopMetrics);
+        stopRuntime(true);
+    }
+
+    /**
+     * Stops the active runtime. Each step is isolated, so a failing step does not skip later ones such as the
+     * statistics flush. Safe to call for a partially started runtime and more than once.
+     *
+     * @param shutdown {@code true} when the plugin is disabled; metrics are kept across a reload
+     */
+    void stopRuntime(boolean shutdown) {
+        runStopStep("config menus", this::stopConfigMenus);
+        if (shutdown) {
+            runStopStep("metrics", this::stopMetrics);
+        }
         ResourcePackService packService = resourcePackService;
+        resourcePackService = null;
         if (packService != null) {
-            runDisableStep("resource pack service", packService::stop);
+            runStopStep("resource pack service", packService::stop);
         }
-        runDisableStep("recipe discovery refresher", this::stopRecipeDiscoveryRefresher);
+        runStopStep("recipe discovery refresher", this::stopRecipeDiscoveryRefresher);
         TwoHandedEquipmentObserver observer = equipmentObserver;
+        equipmentObserver = null;
         if (observer != null) {
-            runDisableStep("equipment observer", observer::stop);
+            runStopStep("equipment observer", observer::stop);
         }
+        // Unregister first so no other region thread delivers events to modules that are being disabled.
+        runStopStep("event listeners", () -> HandlerList.unregisterAll(this));
         @NonNull List<@NonNull ItemModule> modulesToDisable = modules;
         modules = Objects.requireNonNull(List.of());
         for (ItemModule module : modulesToDisable) {
-            runDisableStep("module " + module.getClass().getSimpleName(), module::onDisable);
+            runStopStep("module " + module.getClass().getSimpleName(), module::onDisable);
         }
         AuraManager auras = auraManager;
+        auraManager = null;
         if (auras != null) {
-            runDisableStep("aura manager", auras::stop);
+            runStopStep("aura manager", auras::stop);
         }
         CooldownManager cooldowns = cooldownManager;
+        cooldownManager = null;
         if (cooldowns != null) {
-            runDisableStep("cooldown manager", cooldowns::clearAll);
+            runStopStep("cooldown manager", cooldowns::clearAll);
         }
         TemporaryShieldManager shields = temporaryShieldManager;
+        temporaryShieldManager = null;
         if (shields != null) {
-            runDisableStep("temporary shield manager", shields::stop);
+            runStopStep("temporary shield manager", shields::stop);
         }
         pepin.pepeforge.util.ui.BossBarManager bossBars = bossBarManager;
+        bossBarManager = null;
         if (bossBars != null) {
-            runDisableStep("boss bar manager", bossBars::clearAll);
+            runStopStep("boss bar manager", bossBars::clearAll);
         }
         StatisticsManager stats = statsManager;
         if (stats != null) {
-            runDisableStep("statistics flush", stats::forceSave);
+            runStopStep("statistics flush", stats::forceSave);
         }
-        HandlerList.unregisterAll(this);
     }
 
     /**
      * Runs one independent shutdown step. A failing step is logged with its stack trace and does not
-     * prevent later steps, such as the statistics flush, from running.
+     * prevent later steps from running.
      */
-    private void runDisableStep(String stepName, Runnable step) {
+    private void runStopStep(String stepName, Runnable step) {
         try {
             step.run();
         } catch (RuntimeException exception) {
-            getLogger().log(Level.SEVERE, "Failed to stop " + stepName + " during plugin disable", exception);
+            getLogger().log(Level.SEVERE, "Failed to stop " + stepName, exception);
         }
     }
 
+    /**
+     * Reloads configuration and rebuilds the runtime. The new runtime is prepared before the active one is
+     * stopped; if it cannot start, the previous configuration is started again, and if that also fails the
+     * plugin stays inactive until a later reload succeeds.
+     */
     public ReloadResult reloadPlugin() {
         if (!reloading.compareAndSet(false, true)) {
             return ReloadResult.IN_PROGRESS;
@@ -374,115 +464,67 @@ public final class PepeForgePlugin extends JavaPlugin {
             YamlConfiguration loadedConfig = loadConfigFile(
                     "The reload was aborted and the previous configuration remains active. "
                             + "Fix the file and run /pepeforge reload.");
+            closeConfigMenus();
             if (loadedConfig == null) {
-                closeConfigMenus();
                 return ReloadResult.CONFIG_INVALID;
             }
-            reloadRuntime(loadedConfig);
-            return ReloadResult.RELOADED;
+            return rebuildRuntime(loadedConfig);
         } finally {
             reloading.set(false);
         }
     }
 
-    private void reloadRuntime(YamlConfiguration loadedConfig) {
-        stopConfigMenus();
-        if (statsManager != null) {
-            statsManager.forceSave();
-        }
-        if (resourcePackService != null) {
-            resourcePackService.stop();
-        }
-        stopRecipeDiscoveryRefresher();
-        if (equipmentObserver != null) {
-            equipmentObserver.stop();
-        }
-        HandlerList.unregisterAll(this);
-        if (auraManager != null) {
-            auraManager.stop();
-        }
-        if (cooldownManager != null) {
-            cooldownManager.clearAll();
-        }
-        @NonNull List<@NonNull ItemModule> modulesToDisable = modules;
-        modules = Objects.requireNonNull(List.of());
-        for (ItemModule module : modulesToDisable) {
-            module.onDisable();
-        }
-        if (temporaryShieldManager != null) {
-            temporaryShieldManager.stop();
-        }
-        if (bossBarManager != null) {
-            bossBarManager.clearAll();
+    private ReloadResult rebuildRuntime(YamlConfiguration loadedConfig) {
+        FileConfiguration previousConfig = activeConfig;
+        stageConfig(loadedConfig);
+        PreparedRuntime prepared;
+        try {
+            prepared = prepareRuntime();
+        } catch (RuntimeException | LinkageError exception) {
+            // Reload boundary: report any failure to the sender instead of leaving a half-built runtime.
+            getLogger().log(Level.SEVERE, "Reload aborted: the new configuration or language files could not "
+                    + "be loaded. The current runtime and configuration remain active.", exception);
+            rejectStagedConfig(previousConfig);
+            return ReloadResult.VALIDATION_FAILED;
         }
 
-        activateConfig(loadedConfig);
-
-        getServer().getPluginManager().registerEvents(new DamageFlow(), this);
-        lang = new PluginLang(this);
-        ItemTextRenderer textRenderer = new ItemTextRenderer(this, lang);
-        crimsonSwordManager = new CrimsonSwordManager(this, textRenderer);
-        ObsidianGlaiveSettings obsidianGlaiveSettings = ObsidianGlaiveSettings.fromConfig(getConfig());
-        ObsidianGlaiveItemState obsidianGlaiveItemState = new ObsidianGlaiveItemState(this, obsidianGlaiveSettings);
-        RapierSettings rapierSettings = RapierSettings.fromConfig(getConfig());
-        IceRapierSettings iceRapierSettings = IceRapierSettings.fromConfig(getConfig());
-        CrescentKhopeshSettings crescentKhopeshSettings = CrescentKhopeshSettings.fromConfig(getConfig());
-        EmberfangSettings emberfangSettings = EmberfangSettings.fromConfig(getConfig());
-        ChiselSettings chiselSettings = ChiselSettings.fromConfig(getConfig());
-        itemRuntime = ItemRuntime.create(this, lang, textRenderer, crimsonSwordManager,
-                obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
-                crescentKhopeshSettings, emberfangSettings);
-        equipmentObserver = new TwoHandedEquipmentObserver(this);
-        getServer().getPluginManager().registerEvents(equipmentObserver, this);
-        cooldownManager = new CooldownManager(this);
-        bossBarManager = new pepin.pepeforge.util.ui.BossBarManager(this);
-        temporaryShieldManager = new TemporaryShieldManager(this, lang, bossBarManager);
-        resourcePackService = new ResourcePackService(this);
-        getServer().getPluginManager().registerEvents(resourcePackService, this);
-        resourcePackService.start();
-
-        boolean migrationEnabled = getConfig().getBoolean("migration.enabled", true);
-        pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(
-                this, itemRuntime.factory(), itemRuntime.identification(), itemRuntime.availability(),
-                itemRuntime.rapierUpdater(), itemRuntime.solarShieldUpdater(),
-                migrationEnabled, obsidianGlaiveItemState);
-        
-        getServer().getPluginManager().registerEvents(
-                new StatisticsListener(statsManager, itemRuntime.identification()), this);
-        getServer().getPluginManager().registerEvents(new pepin.pepeforge.item.ItemMigrationListener(itemMigrator), this);
-        getServer().getPluginManager().registerEvents(new CustomItemsMenuListener(lang,
-                itemRuntime.identification(), itemRuntime.availability(), equipmentObserver), this);
-        registerConfigMenuListener();
-
-        getServer().getPluginManager().registerEvents(new SmithingUpgradeListener(itemRuntime.factory(),
-                itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()), this);
-
-        registerPassiveAuras();
-        auraManager.startTask();
-
-        registerModules(obsidianGlaiveSettings, obsidianGlaiveItemState, rapierSettings, iceRapierSettings,
-                crescentKhopeshSettings, emberfangSettings, chiselSettings);
-        equipmentObserver.start();
-        // Shield consumption must follow item damage adjustments at the same event priority.
-        getServer().getPluginManager().registerEvents(temporaryShieldManager, this);
-        registerRecipeDiscoveryRefresher();
-
-        PepeForgeCommand commandExecutor = new PepeForgeCommand(this, lang, itemRuntime.factory(),
-                itemRuntime.registry(), itemRuntime.identification(), itemRuntime.availability(),
-                crimsonSwordManager, statsManager, itemMigrator, equipmentObserver);
-        PluginCommand command = getCommand("pepeforge");
-        if (command != null) {
-            command.setExecutor(commandExecutor);
-            command.setTabCompleter(commandExecutor);
+        stopRuntime(false);
+        try {
+            startRuntime(prepared);
+            commitConfig();
+            return ReloadResult.RELOADED;
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.SEVERE, "Reload failed while starting the new configuration. "
+                    + "Restoring the previous configuration.", exception);
         }
+        stopRuntime(false);
+        rejectStagedConfig(previousConfig);
 
-        recipeDiscoveryRefresher.refreshAllOnlinePlayers();
-        updateMetrics();
+        if (previousConfig != null) {
+            try {
+                startRuntime(prepareRuntime());
+                getLogger().warning("The previous configuration was restored. " + PluginConfigStore.CONFIG_FILE
+                        + " on disk is not active; fix it and run /pepeforge reload.");
+                return ReloadResult.ROLLED_BACK;
+            } catch (RuntimeException | LinkageError exception) {
+                getLogger().log(Level.SEVERE, "The previous configuration could not be restored. PepeForge is "
+                        + "inactive until /pepeforge reload succeeds.", exception);
+            }
+            stopRuntime(false);
+        }
+        PluginLang currentLang = Objects.requireNonNull(lang, "PepeForge language is not loaded");
+        InactivePepeForgeCommand inactiveCommand = new InactivePepeForgeCommand(this, currentLang);
+        setCommandExecutor(inactiveCommand, inactiveCommand);
+        return ReloadResult.FAILED;
     }
 
     public void openConfigMenu(Player player) {
         if (configFileInvalid) {
             player.sendMessage(lang.message("messages.config.config_invalid"));
+            return;
+        }
+        if (configRejected) {
+            player.sendMessage(lang.message("messages.config.config_rejected"));
             return;
         }
         ConfigMenuListener listener = configMenuListener;
@@ -522,8 +564,9 @@ public final class PepeForgePlugin extends JavaPlugin {
     }
 
     /**
-     * Saves the active configuration unless {@code config.yml} on disk is known to be unparseable; writing then
-     * would overwrite the file the administrator is fixing.
+     * Saves the active configuration unless it must not reach {@code config.yml}: when the file on disk cannot be
+     * parsed or holds a rejected configuration, writing would overwrite the file the administrator is fixing.
+     * While a reload is staged, the write is left to {@link #commitConfig()}.
      */
     @Override
     public void saveConfig() {
@@ -532,7 +575,21 @@ public final class PepeForgePlugin extends JavaPlugin {
                     + " because the file on disk could not be parsed. Fix it and run /pepeforge reload.");
             return;
         }
-        super.saveConfig();
+        if (configRejected) {
+            getLogger().warning("Skipped saving " + PluginConfigStore.CONFIG_FILE
+                    + " because the last reload failed and the file on disk is not active. "
+                    + "Fix it and run /pepeforge reload.");
+            return;
+        }
+        if (configStaged) {
+            return;
+        }
+        Path configFile = configStore().configFile();
+        try {
+            getConfig().save(configFile.toFile());
+        } catch (IOException exception) {
+            getLogger().log(Level.SEVERE, "Could not save config to " + configFile, exception);
+        }
     }
 
     private @Nullable YamlConfiguration loadConfigFile(String failureOutcome) {
@@ -545,13 +602,30 @@ public final class PepeForgePlugin extends JavaPlugin {
         }
     }
 
-    private void activateConfig(YamlConfiguration loadedConfig) {
+    /**
+     * Makes a parsed configuration active in memory without writing it, so the runtime can be prepared from it.
+     */
+    private void stageConfig(YamlConfiguration loadedConfig) {
         activeConfig = loadedConfig;
         configFileInvalid = false;
+        configStaged = true;
         migrateAnchorMechanicConfig();
         loadedConfig.options().copyDefaults(true);
+    }
+
+    /** Writes the staged configuration once its runtime has started and records it as the last good one. */
+    private void commitConfig() {
+        configStaged = false;
+        configRejected = false;
         saveConfig();
         configStore().rememberLastGood();
+    }
+
+    /** Restores the previous configuration and blocks writes, because the file on disk is not active. */
+    private void rejectStagedConfig(@Nullable FileConfiguration previousConfig) {
+        activeConfig = previousConfig;
+        configStaged = false;
+        configRejected = true;
     }
 
     private PluginConfigStore configStore() {

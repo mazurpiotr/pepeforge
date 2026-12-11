@@ -59,6 +59,11 @@ messages:
     reload_in_progress: "&ePepeForge jest już przeładowywany. Spróbuj ponownie za chwilę."
     reload_failed: "&cPrzeładowanie przerwane: config.yml zawiera błędny YAML. Poprzednia konfiguracja jest nadal aktywna; szczegóły znajdziesz w konsoli serwera."
     config_invalid: "&cMenu konfiguracji jest niedostępne, ponieważ config.yml zawiera błędny YAML. Popraw plik i użyj &6/pepeforge reload&c."
+    reload_validation_failed: "&cPrzeładowanie przerwane: nie udało się wczytać nowej konfiguracji lub pliku językowego. Nic nie zostało zmienione; szczegóły znajdziesz w konsoli serwera."
+    reload_rolled_back: "&cPrzeładowanie nie powiodło się przy uruchamianiu nowej konfiguracji. Przywrócono poprzednią konfigurację; szczegóły znajdziesz w konsoli serwera."
+    reload_runtime_failed: "&cPrzeładowanie nie powiodło się i nie udało się przywrócić poprzedniej konfiguracji. PepeForge jest nieaktywny; usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
+    config_rejected: "&cMenu konfiguracji jest niedostępne, ponieważ ostatnie przeładowanie się nie powiodło. Usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
+    runtime_inactive: "&cPepeForge jest nieaktywny po nieudanym przeładowaniu. Usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
     reload_reminder: "&eKonfiguracja zapisana. Użyj przycisku &6Reload Plugin &elub &6/pepeforge reload &eaby zastosować zmiany."
     obsidian_glaive:
       reset:
