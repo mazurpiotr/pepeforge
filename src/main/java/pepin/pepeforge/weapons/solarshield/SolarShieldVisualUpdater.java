@@ -6,6 +6,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.Objects;
 
@@ -21,7 +22,8 @@ public final class SolarShieldVisualUpdater {
 
     public void updateVisuals(ItemStack item, int charges) {
         if (item == null || !item.hasItemMeta() || !SolarShieldDefinition.ITEM_ID.equals(
-                item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING))) return;
+                PersistentDataCompat.get(
+                        item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING))) return;
         int clamped = Math.max(0, Math.min(SolarShieldDefinition.MAX_CHARGES, charges));
         ItemMeta meta = item.getItemMeta();
         meta.getPersistentDataContainer().set(chargesKey, PersistentDataType.INTEGER, clamped);
@@ -44,7 +46,9 @@ public final class SolarShieldVisualUpdater {
 
     public int getCharges(ItemStack item) {
         if (item == null || !item.hasItemMeta() || !SolarShieldDefinition.ITEM_ID.equals(
-                item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING))) return 0;
-        return item.getItemMeta().getPersistentDataContainer().getOrDefault(chargesKey, PersistentDataType.INTEGER, 0);
+                PersistentDataCompat.get(
+                        item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING))) return 0;
+        return PersistentDataCompat.getOrDefault(
+                item.getItemMeta().getPersistentDataContainer(), chargesKey, PersistentDataType.INTEGER, 0);
     }
 }

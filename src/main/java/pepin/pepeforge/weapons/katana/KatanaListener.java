@@ -48,6 +48,7 @@ import pepin.pepeforge.util.ui.ActionBarHelper;
 import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.Locale;
 import java.util.Map;
@@ -399,7 +400,8 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             return false;
         }
 
-        Long reflectUntil = projectile.getPersistentDataContainer().get(reflectUntilKey, PersistentDataType.LONG);
+        Long reflectUntil = PersistentDataCompat.get(
+                projectile.getPersistentDataContainer(), reflectUntilKey, PersistentDataType.LONG);
         if (reflectUntil != null && reflectUntil > now) {
             return false;
         }
@@ -520,8 +522,8 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
     private boolean matchesSession(ItemStack item, ParrySession session) {
         return item != null && item.hasItemMeta()
-                && session.token.equals(item.getItemMeta().getPersistentDataContainer()
-                        .get(parrySessionKey, PersistentDataType.STRING));
+                && session.token.equals(PersistentDataCompat.get(
+                        item.getItemMeta().getPersistentDataContainer(), parrySessionKey, PersistentDataType.STRING));
     }
 
     private boolean resetMatchingStack(ItemStack item, ParrySession session) {

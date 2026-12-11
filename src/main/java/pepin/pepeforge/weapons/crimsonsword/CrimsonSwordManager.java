@@ -12,6 +12,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.text.ItemTextData;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.TextValue;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,8 @@ public final class CrimsonSwordManager {
         if (meta == null) {
             return 0;
         }
-        return meta.getPersistentDataContainer().getOrDefault(levelKey, PersistentDataType.INTEGER, 0);
+        return PersistentDataCompat.getOrDefault(
+                meta.getPersistentDataContainer(), levelKey, PersistentDataType.INTEGER, 0);
     }
 
     public void setLevel(ItemStack item, int level) {
@@ -76,12 +78,12 @@ public final class CrimsonSwordManager {
         }
 
         PersistentDataContainer data = meta.getPersistentDataContainer();
-        int level = data.getOrDefault(levelKey, PersistentDataType.INTEGER, 0);
+        int level = PersistentDataCompat.getOrDefault(data, levelKey, PersistentDataType.INTEGER, 0);
         if (level <= 0 || level >= CrimsonSwordDefinition.MAX_LEVEL) {
             return false;
         }
 
-        double xp = data.getOrDefault(xpKey, PersistentDataType.DOUBLE, 0.0D) + amount;
+        double xp = PersistentDataCompat.getOrDefault(data, xpKey, PersistentDataType.DOUBLE, 0.0D) + amount;
         boolean leveledUp = false;
         while (level < CrimsonSwordDefinition.MAX_LEVEL) {
             double requiredXp = requiredXpForLevel(level);
@@ -121,9 +123,10 @@ public final class CrimsonSwordManager {
             return;
         }
 
-        int level = meta.getPersistentDataContainer()
-                .getOrDefault(levelKey, PersistentDataType.INTEGER, CrimsonSwordDefinition.MIN_LEVEL);
-        double xp = meta.getPersistentDataContainer().getOrDefault(xpKey, PersistentDataType.DOUBLE, 0.0D);
+        int level = PersistentDataCompat.getOrDefault(
+                meta.getPersistentDataContainer(), levelKey, PersistentDataType.INTEGER, CrimsonSwordDefinition.MIN_LEVEL);
+        double xp = PersistentDataCompat.getOrDefault(
+                meta.getPersistentDataContainer(), xpKey, PersistentDataType.DOUBLE, 0.0D);
         double requiredXp = level >= CrimsonSwordDefinition.MAX_LEVEL ? 0.0D : requiredXpForLevel(level);
 
         renderer.apply(item, CrimsonSwordDefinition.TEXT, textData(level, xp, requiredXp));

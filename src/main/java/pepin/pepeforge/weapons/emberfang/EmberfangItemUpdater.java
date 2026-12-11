@@ -10,6 +10,7 @@ import pepin.pepeforge.item.text.ItemTextData;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.TextValue;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.Map;
 import java.util.Objects;
@@ -27,7 +28,8 @@ public final class EmberfangItemUpdater {
 
     public boolean updateText(ItemStack item) {
         if (item == null || !item.hasItemMeta() || !EmberfangDefinition.ITEM_ID.equals(
-                item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING))) return false;
+                PersistentDataCompat.get(
+                        item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING))) return false;
         textRenderer.apply(item, EmberfangDefinition.TEXT, ItemTextData.values(Map.of(
                 "fire_damage", TextValue.literal(textRenderer.formatNumber(settings.fireDamage())).colored("dark_aqua"))));
         updateAttackDamage(item);
@@ -36,7 +38,8 @@ public final class EmberfangItemUpdater {
 
     public void updateAttackDamage(ItemStack item) {
         if (item == null || !item.hasItemMeta() || !EmberfangDefinition.ITEM_ID.equals(
-                item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING))) return;
+                PersistentDataCompat.get(
+                        item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING))) return;
         ItemMeta meta = item.getItemMeta();
         ItemMetaCompat.removeAttributeModifier(meta, Attribute.ATTACK_DAMAGE,
                 EmberfangDefinition.ATTACK_DAMAGE_MODIFIER_KEY);

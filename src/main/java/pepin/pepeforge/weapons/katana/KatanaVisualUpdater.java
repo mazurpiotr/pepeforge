@@ -6,6 +6,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.Objects;
 
@@ -45,7 +46,7 @@ public final class KatanaVisualUpdater {
 
     private boolean isKatana(ItemStack item) {
         return item != null && item.hasItemMeta()
-                && KatanaDefinition.ITEM_ID.equals(item.getItemMeta().getPersistentDataContainer()
-                        .get(itemIdKey, PersistentDataType.STRING));
+                && KatanaDefinition.ITEM_ID.equals(PersistentDataCompat.get(
+                        item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING));
     }
 }

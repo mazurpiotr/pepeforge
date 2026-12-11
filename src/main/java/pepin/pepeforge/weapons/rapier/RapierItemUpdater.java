@@ -13,6 +13,7 @@ import pepin.pepeforge.util.ColorUtil;
 import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
 import pepin.pepeforge.util.itemmeta.DataComponentCompat;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,22 +48,26 @@ public final class RapierItemUpdater {
 
     public RapierTier getTier(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
-        return RapierTier.fromItemId(item.getItemMeta().getPersistentDataContainer().get(itemIdKey, STRING_TYPE));
+        return RapierTier.fromItemId(PersistentDataCompat.get(
+                item.getItemMeta().getPersistentDataContainer(), itemIdKey, STRING_TYPE));
     }
 
     public RapierMode getMode(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return RapierMode.THRUST;
-        return RapierMode.fromStoredValue(item.getItemMeta().getPersistentDataContainer().get(modeKey, STRING_TYPE));
+        return RapierMode.fromStoredValue(PersistentDataCompat.get(
+                item.getItemMeta().getPersistentDataContainer(), modeKey, STRING_TYPE));
     }
 
     public boolean refresh(ItemStack item) {
         RapierTier tier = getTier(item);
         if (tier == null) return false;
         ItemMeta meta = item.getItemMeta();
-        boolean currentRevision = revision.equals(meta.getPersistentDataContainer().get(revisionKey, STRING_TYPE));
+        boolean currentRevision = revision.equals(PersistentDataCompat.get(
+                meta.getPersistentDataContainer(), revisionKey, STRING_TYPE));
         boolean currentWear = tier != RapierTier.ICE || meta instanceof Damageable durability
                 && durability.hasMaxDamage() && durability.getMaxDamage() == iceSettings.maxDurability()
-                && durability.getDamage() == meta.getPersistentDataContainer().getOrDefault(wearKey, PersistentDataType.INTEGER, -1);
+                && durability.getDamage() == PersistentDataCompat.getOrDefault(
+                        meta.getPersistentDataContainer(), wearKey, PersistentDataType.INTEGER, -1);
         if (currentRevision && currentWear) return false;
         updateMode(item, getMode(item));
         return true;

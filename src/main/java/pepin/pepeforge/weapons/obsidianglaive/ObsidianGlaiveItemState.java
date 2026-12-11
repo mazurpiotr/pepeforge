@@ -13,6 +13,7 @@ import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
 import pepin.pepeforge.util.itemmeta.AttackRangeCompat;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 public final class ObsidianGlaiveItemState {
     private final JavaPlugin plugin;
@@ -37,18 +38,18 @@ public final class ObsidianGlaiveItemState {
     }
 
     public String getIdentity(ItemStack item) {
-        return item != null && item.hasItemMeta() ? item.getItemMeta().getPersistentDataContainer()
-                .get(glaiveIdentityKey, PersistentDataType.STRING) : null;
+        return item != null && item.hasItemMeta() ? PersistentDataCompat.get(
+                item.getItemMeta().getPersistentDataContainer(), glaiveIdentityKey, PersistentDataType.STRING) : null;
     }
 
     public int getStage(ItemStack item) {
-        return item != null && item.hasItemMeta() ? item.getItemMeta().getPersistentDataContainer()
-                .getOrDefault(glaiveStageKey, PersistentDataType.INTEGER, 0) : 0;
+        return item != null && item.hasItemMeta() ? PersistentDataCompat.getOrDefault(
+                item.getItemMeta().getPersistentDataContainer(), glaiveStageKey, PersistentDataType.INTEGER, 0) : 0;
     }
 
     public boolean hasCurrentRevision(ItemStack item) {
-        return item != null && item.hasItemMeta() && glaiveRevision.equals(item.getItemMeta()
-                .getPersistentDataContainer().get(glaiveRevisionKey, PersistentDataType.STRING));
+        return item != null && item.hasItemMeta() && glaiveRevision.equals(PersistentDataCompat.get(
+                item.getItemMeta().getPersistentDataContainer(), glaiveRevisionKey, PersistentDataType.STRING));
     }
 
     public boolean refresh(ItemStack item) {
@@ -77,12 +78,12 @@ public final class ObsidianGlaiveItemState {
         int nextStage = settings.stabEnabled() ? Math.max(0, Math.min(2, stage)) : 0;
         ItemMeta meta = item.getItemMeta();
         boolean suspended = meta.getPersistentDataContainer().has(glaiveSuspendedKey, PersistentDataType.BYTE);
-        boolean current = glaiveRevision.equals(meta.getPersistentDataContainer()
-                .get(glaiveRevisionKey, PersistentDataType.STRING))
+        boolean current = glaiveRevision.equals(PersistentDataCompat.get(
+                meta.getPersistentDataContainer(), glaiveRevisionKey, PersistentDataType.STRING))
                 && meta.getPersistentDataContainer().has(glaiveIdentityKey, PersistentDataType.STRING);
         if (current) {
-            int previousStage = meta.getPersistentDataContainer()
-                    .getOrDefault(glaiveStageKey, PersistentDataType.INTEGER, 0);
+            int previousStage = PersistentDataCompat.getOrDefault(
+                    meta.getPersistentDataContainer(), glaiveStageKey, PersistentDataType.INTEGER, 0);
             if (previousStage == nextStage && !suspended) {
                 return;
             }
@@ -166,7 +167,7 @@ public final class ObsidianGlaiveItemState {
     }
 
     private boolean isGlaive(ItemStack item) {
-        return item != null && item.hasItemMeta() && ItemIds.OBSIDIAN_GLAIVE.equals(item.getItemMeta()
-                .getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING));
+        return item != null && item.hasItemMeta() && ItemIds.OBSIDIAN_GLAIVE.equals(PersistentDataCompat.get(
+                item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING));
     }
 }

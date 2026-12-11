@@ -6,6 +6,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.Objects;
 
@@ -25,7 +26,8 @@ public final class ItemIdentificationService {
         if (item == null || !item.hasItemMeta()) {
             return null;
         }
-        return item.getItemMeta().getPersistentDataContainer().get(itemIdKey, PersistentDataType.STRING);
+        return PersistentDataCompat.get(
+                item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING);
     }
 
     public boolean matches(ItemStack item, String itemId) {

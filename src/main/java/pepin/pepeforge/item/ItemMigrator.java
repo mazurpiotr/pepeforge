@@ -13,6 +13,7 @@ import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveItemState;
 import pepin.pepeforge.weapons.rapier.RapierItemUpdater;
 import pepin.pepeforge.weapons.solarshield.SolarShieldDefinition;
 import pepin.pepeforge.weapons.solarshield.SolarShieldVisualUpdater;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -93,7 +94,8 @@ public class ItemMigrator {
             if (itemAvailability.isEnabled(itemId)
                     && itemIdentification.matches(item, SolarShieldDefinition.ITEM_ID)) {
                 @NonNull NamespacedKey chargesKey = new NamespacedKey(plugin, SolarShieldDefinition.CHARGES_KEY_STRING);
-                int charges = oldMeta.getPersistentDataContainer().getOrDefault(chargesKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
+                int charges = PersistentDataCompat.getOrDefault(
+                        oldMeta.getPersistentDataContainer(), chargesKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
                 solarShieldUpdater.updateVisuals(item, charges);
             }
             return true;
