@@ -5,7 +5,9 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -20,6 +22,7 @@ import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.cooldown.CooldownManager;
+import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import java.lang.reflect.Field;
@@ -27,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -36,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -215,6 +220,33 @@ class AnchorListenerTest {
         listener.onPlayerDeathResult(event);
 
         assertFalse(player.getInventory().contains(Material.IRON_AXE));
+    }
+
+    @Test
+    void retiredSnareTimerRemovesTheCoralDisplay() {
+        ItemIdentificationService identification = mock(ItemIdentificationService.class);
+        ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
+        when(identification.matches(any(), any())).thenReturn(true);
+        when(availability.isEnabled(any())).thenReturn(true);
+        AnchorListener snareListener = new AnchorListener(plugin, identification, availability,
+                mock(CooldownManager.class), mock(PluginLang.class));
+        Player attacker = server.addPlayer();
+        Player target = server.addPlayer();
+        AtomicReference<Runnable> retired = new AtomicReference<>();
+        scheduler.when(() -> SchedulerCompat.runTimerForEntity(any(), any(), any(), any(), anyLong(), anyLong()))
+                .thenAnswer(call -> {
+                    retired.set(call.getArgument(3));
+                    return (ScheduledTaskCompat) () -> { };
+                });
+        EntityDamageByEntityEvent event = mock(EntityDamageByEntityEvent.class);
+        when(event.getDamager()).thenReturn(attacker);
+        when(event.getEntity()).thenReturn(target);
+
+        snareListener.onEntityDamage(event);
+        ItemDisplay coral = target.getWorld().getEntitiesByClass(ItemDisplay.class).iterator().next();
+        retired.get().run();
+
+        assertFalse(coral.isValid());
     }
 
     private void die(PlayerDeathEvent event) {

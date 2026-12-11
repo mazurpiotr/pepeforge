@@ -39,6 +39,7 @@ import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import java.util.HashMap;
@@ -272,7 +273,7 @@ public final class AnchorListener implements Listener {
         PersistentDataContainer pdc = target.getPersistentDataContainer();
         long now = System.currentTimeMillis();
         @NonNull PersistentDataType<Long, Long> longType = Objects.requireNonNull(PersistentDataType.LONG);
-        Long cooldownUntil = pdc.get(cooldownKey, longType);
+        Long cooldownUntil = PersistentDataCompat.get(pdc, cooldownKey, longType);
 
         if (cooldownUntil == null || now >= cooldownUntil) {
             // Apply Snare (SLOWNESS 10) for the configured duration
@@ -328,7 +329,10 @@ public final class AnchorListener implements Listener {
             }
 
             SnareEffectTask snareTask = new SnareEffectTask();
-            ScheduledTaskCompat task = SchedulerCompat.runTimerForEntity(target, plugin, snareTask, 1L, 1L);
+            // On Folia the timer stops without another run when the target leaves the server or is removed;
+            // the retired callback removes the coral then.
+            ScheduledTaskCompat task = SchedulerCompat.runTimerForEntity(target, plugin, snareTask,
+                    snareTask::cleanup, 1L, 1L);
             snareTask.taskRef = task;
             activeTasks.add(task);
         }
