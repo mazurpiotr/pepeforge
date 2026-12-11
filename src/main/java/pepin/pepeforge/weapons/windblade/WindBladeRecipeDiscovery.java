@@ -24,7 +24,8 @@ public final class WindBladeRecipeDiscovery {
                 player.discoverRecipe(WindBladeRecipeKeys.DIAMOND_WIND_BLADE);
             }
         }
-        if (availability.isEnabled(WindBladeTier.NETHERITE.itemId()) && inventory.contains(Material.NETHERITE_INGOT)) {
+        if (availability.isUpgradeAvailable(WindBladeTier.DIAMOND.itemId(), WindBladeTier.NETHERITE.itemId())
+                && inventory.contains(Material.NETHERITE_INGOT)) {
             player.discoverRecipe(WindBladeRecipeKeys.NETHERITE_WIND_BLADE);
         }
     }

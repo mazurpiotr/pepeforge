@@ -59,12 +59,11 @@ public final class WindBladeRecipes {
     }
 
     private void registerNetheriteUpgrade() {
-        if (!availability.isEnabled(WindBladeTier.NETHERITE.itemId())) {
-            return;
-        }
-
         NamespacedKey key = WindBladeRecipeKeys.NETHERITE_WIND_BLADE;
         RecipeRegistrar.remove(plugin, key);
+        if (!availability.isUpgradeAvailable(WindBladeTier.DIAMOND.itemId(), WindBladeTier.NETHERITE.itemId())) {
+            return;
+        }
 
         ItemStack result = itemFactory.create(ItemIds.NETHERITE_WIND_BLADE);
         SmithingTransformRecipe recipe = new SmithingTransformRecipe(

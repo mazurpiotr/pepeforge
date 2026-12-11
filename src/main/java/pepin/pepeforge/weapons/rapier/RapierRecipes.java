@@ -46,8 +46,9 @@ public final class RapierRecipes {
     }
 
     static boolean isRecipeAvailable(ItemAvailabilityService availability, RapierTier tier) {
-        return availability.isEnabled(tier.itemId()) && availability.isRecipeEnabled(tier.itemId())
-                && (tier != RapierTier.NETHERITE || availability.isEnabled(RapierTier.DIAMOND.itemId()));
+        return tier == RapierTier.NETHERITE
+                ? availability.isUpgradeAvailable(RapierTier.DIAMOND.itemId(), tier.itemId())
+                : availability.isEnabled(tier.itemId()) && availability.isRecipeEnabled(tier.itemId());
     }
 
     private void registerShaped(RapierTier tier) {

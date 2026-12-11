@@ -80,6 +80,7 @@ class RecipeDiscoveryRulesTest {
         ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         when(availability.isRecipeEnabled(anyString())).thenReturn(true);
         when(availability.isEnabled(anyString())).thenReturn(true);
+        when(availability.isUpgradeAvailable(anyString(), anyString())).thenReturn(true);
 
         return Stream.of(
                 rule("Anchor", new AnchorRecipeDiscovery(availability)::discoverFor, Material.IRON_BLOCK, "anchor"),

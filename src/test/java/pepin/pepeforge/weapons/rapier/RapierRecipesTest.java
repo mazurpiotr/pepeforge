@@ -38,6 +38,7 @@ class RapierRecipesTest {
         JavaPlugin plugin = MockBukkit.createMockPlugin();
         factory = mock(ItemFactory.class);
         availability = mock(ItemAvailabilityService.class);
+        when(availability.isUpgradeAvailable(anyString(), anyString())).thenCallRealMethod();
         for (RapierTier tier : RapierTier.values()) {
             when(availability.isEnabled(tier.itemId())).thenReturn(true);
             when(availability.isRecipeEnabled(tier.itemId())).thenReturn(true);

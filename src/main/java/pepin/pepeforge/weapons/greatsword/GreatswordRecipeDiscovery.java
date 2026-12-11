@@ -21,7 +21,7 @@ public final class GreatswordRecipeDiscovery {
         if (availability.isRecipeEnabled(GreatswordTier.DIAMOND.itemId()) && inventory.contains(Material.DIAMOND)) {
             player.discoverRecipe(GreatswordRecipeKeys.DIAMOND_GREATSWORD);
         }
-        if (availability.isEnabled(GreatswordTier.NETHERITE.itemId())
+        if (availability.isUpgradeAvailable(GreatswordTier.DIAMOND.itemId(), GreatswordTier.NETHERITE.itemId())
                 && inventory.contains(Material.NETHERITE_INGOT)) {
             player.discoverRecipe(GreatswordRecipeKeys.NETHERITE_GREATSWORD);
         }

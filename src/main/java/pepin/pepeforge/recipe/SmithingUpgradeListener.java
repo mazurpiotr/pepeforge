@@ -25,6 +25,13 @@ import java.util.Map;
 
 public final class SmithingUpgradeListener implements Listener {
 
+    /** Diamond tiers with a netherite upgrade, mapped to the upgraded item. */
+    private static final Map<String, String> NETHERITE_UPGRADES = Map.of(
+            ItemIds.DIAMOND_RAPIER, ItemIds.NETHERITE_RAPIER,
+            ItemIds.DIAMOND_GREATSWORD, ItemIds.NETHERITE_GREATSWORD,
+            ItemIds.DIAMOND_WIND_BLADE, ItemIds.NETHERITE_WIND_BLADE,
+            ItemIds.DIAMOND_SCYTHE, ItemIds.NETHERITE_SCYTHE);
+
     private final ItemFactory itemFactory;
     private final ItemIdentificationService itemIdentification;
     private final ItemAvailabilityService itemAvailability;
@@ -79,40 +86,23 @@ public final class SmithingUpgradeListener implements Listener {
         String customId = itemIdentification.getItemId(baseItem);
         if (customId == null) return null; // Not our custom item, let vanilla handle it
 
-        ItemStack properResult = null;
-
-        // Match based on custom ID to determine the correct upgrade result
-        switch (customId) {
-            case ItemIds.DIAMOND_RAPIER:
-                if (baseItem.getType() != Material.DIAMOND_SWORD
-                        || !itemAvailability.isEnabled(ItemIds.DIAMOND_RAPIER)
-                        || !itemAvailability.isRecipeEnabled(ItemIds.NETHERITE_RAPIER)) {
-                    return new ItemStack(Material.AIR);
-                }
-                properResult = itemFactory.create(ItemIds.NETHERITE_RAPIER);
-                rapierUpdater.updateMode(properResult, rapierUpdater.getMode(baseItem));
-                break;
-            case ItemIds.DIAMOND_GREATSWORD:
-                properResult = itemFactory.create(ItemIds.NETHERITE_GREATSWORD);
-                break;
-            case ItemIds.DIAMOND_WIND_BLADE:
-                properResult = itemFactory.create(ItemIds.NETHERITE_WIND_BLADE);
-                break;
-            case ItemIds.DIAMOND_SCYTHE:
-                properResult = itemFactory.create(ItemIds.NETHERITE_SCYTHE);
-                break;
-            case ItemIds.CRESCENT_SPEAR:
-            case ItemIds.CRESCENT_KHOPESH:
-                // Prevent unsupported upgrades from losing custom item identity.
-                return new ItemStack(Material.AIR);
-            default:
-                return null;
+        String resultId = NETHERITE_UPGRADES.get(customId);
+        if (resultId == null) {
+            // Prevent unsupported upgrades from losing custom item identity; vanilla handles everything else.
+            return ItemIds.CRESCENT_SPEAR.equals(customId) || ItemIds.CRESCENT_KHOPESH.equals(customId)
+                    ? new ItemStack(Material.AIR) : null;
+        }
+        // A disabled tier must also stop vanilla's netherite upgrade of the plain diamond base item.
+        if (!itemAvailability.isUpgradeAvailable(customId, resultId)
+                || (ItemIds.DIAMOND_RAPIER.equals(customId) && baseItem.getType() != Material.DIAMOND_SWORD)) {
+            return new ItemStack(Material.AIR);
         }
 
-        if (properResult != null) {
-            applyEnchantmentsAndDamage(baseItem, properResult);
+        ItemStack properResult = itemFactory.create(resultId);
+        if (ItemIds.DIAMOND_RAPIER.equals(customId)) {
+            rapierUpdater.updateMode(properResult, rapierUpdater.getMode(baseItem));
         }
-
+        applyEnchantmentsAndDamage(baseItem, properResult);
         return properResult;
     }
 

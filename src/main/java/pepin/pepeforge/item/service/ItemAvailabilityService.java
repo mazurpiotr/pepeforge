@@ -29,6 +29,15 @@ public final class ItemAvailabilityService {
         return !plugin.getConfig().contains(path) || plugin.getConfig().getBoolean(path);
     }
 
+    /**
+     * Whether a smithing upgrade may turn {@code baseItemId} into {@code resultItemId}: the base item is enabled
+     * and the result's recipe is enabled. Recipe registration, recipe discovery and the smithing table use this
+     * single rule.
+     */
+    public boolean isUpgradeAvailable(String baseItemId, String resultItemId) {
+        return isEnabled(baseItemId) && isRecipeEnabled(resultItemId);
+    }
+
     public List<String> enabledItemIds() {
         return registry.itemIds().stream().filter(this::isEnabled).toList();
     }

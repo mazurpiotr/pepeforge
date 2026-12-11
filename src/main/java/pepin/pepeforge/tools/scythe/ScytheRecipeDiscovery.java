@@ -22,7 +22,8 @@ public final class ScytheRecipeDiscovery {
         if (availability.isRecipeEnabled(ScytheTier.DIAMOND.itemId()) && inventory.contains(Material.DIAMOND)) {
             player.discoverRecipe(ScytheRecipeKeys.DIAMOND_SCYTHE);
         }
-        if (availability.isEnabled(ScytheTier.NETHERITE.itemId()) && inventory.contains(Material.NETHERITE_INGOT)) {
+        if (availability.isUpgradeAvailable(ScytheTier.DIAMOND.itemId(), ScytheTier.NETHERITE.itemId())
+                && inventory.contains(Material.NETHERITE_INGOT)) {
             player.discoverRecipe(ScytheRecipeKeys.NETHERITE_SCYTHE);
         }
     }

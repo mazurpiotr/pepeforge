@@ -59,12 +59,11 @@ public final class ScytheRecipes {
     }
 
     private void registerNetheriteUpgrade() {
-        if (!availability.isEnabled(ScytheTier.NETHERITE.itemId())) {
-            return;
-        }
-
         NamespacedKey key = ScytheRecipeKeys.NETHERITE_SCYTHE;
         RecipeRegistrar.remove(plugin, key);
+        if (!availability.isUpgradeAvailable(ScytheTier.DIAMOND.itemId(), ScytheTier.NETHERITE.itemId())) {
+            return;
+        }
 
         ItemStack result = itemFactory.create(ItemIds.NETHERITE_SCYTHE);
         SmithingTransformRecipe recipe = new SmithingTransformRecipe(

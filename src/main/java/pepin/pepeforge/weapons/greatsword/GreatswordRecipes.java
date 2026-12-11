@@ -59,12 +59,11 @@ public final class GreatswordRecipes {
     }
 
     private void registerNetheriteUpgrade() {
-        if (!availability.isEnabled(GreatswordTier.NETHERITE.itemId())) {
-            return;
-        }
-
         NamespacedKey key = GreatswordRecipeKeys.NETHERITE_GREATSWORD;
         RecipeRegistrar.remove(plugin, key);
+        if (!availability.isUpgradeAvailable(GreatswordTier.DIAMOND.itemId(), GreatswordTier.NETHERITE.itemId())) {
+            return;
+        }
 
         ItemStack result = itemFactory.create(ItemIds.NETHERITE_GREATSWORD);
         SmithingTransformRecipe recipe = new SmithingTransformRecipe(
