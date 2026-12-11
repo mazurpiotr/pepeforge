@@ -1,6 +1,16 @@
 package pepin.pepeforge.recipe;
 
 import org.bukkit.Material;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.inventory.meta.Repairable;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.NamespacedKey;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.inventory.ItemStack;
@@ -21,7 +31,6 @@ import pepin.pepeforge.weapons.rapier.RapierItemUpdater;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
@@ -77,14 +86,60 @@ class SmithingUpgradeListenerTest {
     }
 
     @Test
-    void customDisplayNameIsDetectedWhenItDiffersFromTheItemName() {
-        assertTrue(SmithingUpgradeListener.hasCustomDisplayName("My Greatsword", "Diamond Greatsword"));
+    void customItemWithoutAnUpgradeIsBlockedInsteadOfBecomingNetherite() {
+        Fixture f = new Fixture(ItemIds.EMBERFANG, Material.DIAMOND_SWORD, true);
+
+        f.listener.onPrepareSmithing(f.prepareEvent);
+
+        assertEquals(Material.AIR, f.preparedResult().getType());
+        verify(f.factory, never()).create(anyString());
     }
 
     @Test
-    void defaultItemNameIsNotTreatedAsACustomDisplayName() {
-        assertFalse(SmithingUpgradeListener.hasCustomDisplayName("Diamond Greatsword", "Diamond Greatsword"));
-        assertFalse(SmithingUpgradeListener.hasCustomDisplayName(null, "Diamond Greatsword"));
+    void upgradeKeepsDataTheBaseGainedButNotItsPepeForgeState() {
+        NamespacedKey itemId = new NamespacedKey("pepeforge", "item_id");
+        NamespacedKey foreignTag = new NamespacedKey("soulbound", "owner");
+        NamespacedKey ownModifier = new NamespacedKey("pepeforge", "netherite_greatsword_attack_damage");
+        NamespacedKey staleModifier = new NamespacedKey("pepeforge", "diamond_greatsword_attack_damage");
+        NamespacedKey foreignModifier = new NamespacedKey("otherplugin", "luck");
+
+        ItemStack base = new ItemStack(Material.DIAMOND_SWORD);
+        ItemMeta baseMeta = base.getItemMeta();
+        baseMeta.getPersistentDataContainer().set(itemId, PersistentDataType.STRING, ItemIds.DIAMOND_GREATSWORD);
+        baseMeta.getPersistentDataContainer().set(foreignTag, PersistentDataType.STRING, "Steve");
+        baseMeta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(staleModifier, 6.0,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        baseMeta.addAttributeModifier(Attribute.LUCK, new AttributeModifier(foreignModifier, 1.0,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
+        baseMeta.setUnbreakable(true);
+        baseMeta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        ((Repairable) baseMeta).setRepairCost(7);
+        ((Damageable) baseMeta).setDamage(12);
+        baseMeta.addEnchant(Enchantment.SHARPNESS, 5, true);
+        base.setItemMeta(baseMeta);
+
+        ItemStack result = new ItemStack(Material.NETHERITE_SWORD);
+        ItemMeta resultMeta = result.getItemMeta();
+        resultMeta.getPersistentDataContainer().set(itemId, PersistentDataType.STRING, ItemIds.NETHERITE_GREATSWORD);
+        resultMeta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(ownModifier, 8.0,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        result.setItemMeta(resultMeta);
+
+        SmithingUpgradeListener.copyPlayerData(base, result);
+
+        ItemMeta upgraded = result.getItemMeta();
+        assertEquals(ItemIds.NETHERITE_GREATSWORD,
+                upgraded.getPersistentDataContainer().get(itemId, PersistentDataType.STRING));
+        assertEquals("Steve", upgraded.getPersistentDataContainer().get(foreignTag, PersistentDataType.STRING));
+        assertEquals(java.util.List.of(ownModifier), upgraded.getAttributeModifiers(Attribute.ATTACK_DAMAGE).stream()
+                .map(AttributeModifier::getKey).toList());
+        assertEquals(java.util.List.of(foreignModifier), upgraded.getAttributeModifiers(Attribute.LUCK).stream()
+                .map(AttributeModifier::getKey).toList());
+        assertTrue(upgraded.isUnbreakable());
+        assertTrue(upgraded.hasItemFlag(ItemFlag.HIDE_UNBREAKABLE));
+        assertEquals(7, ((Repairable) upgraded).getRepairCost());
+        assertEquals(12, ((Damageable) upgraded).getDamage());
+        assertEquals(5, upgraded.getEnchantLevel(Enchantment.SHARPNESS));
     }
 
     private static final class Fixture {

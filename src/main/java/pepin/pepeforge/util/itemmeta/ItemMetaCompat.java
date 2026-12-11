@@ -41,6 +41,11 @@ public final class ItemMetaCompat {
     }
 
 
+    /** Copies a name the player gave the item, keeping all formatting the platform supports. */
+    public static boolean copyCustomName(ItemMeta source, ItemMeta target) {
+        return ADAPTER.copyCustomName(source, target);
+    }
+
     public static void setLore(ItemMeta meta, List<String> lore) {
         ADAPTER.setLore(meta, lore);
     }

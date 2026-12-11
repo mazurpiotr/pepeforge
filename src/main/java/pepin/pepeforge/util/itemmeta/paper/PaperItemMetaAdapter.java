@@ -10,6 +10,13 @@ import java.util.stream.Collectors;
 
 public final class PaperItemMetaAdapter implements ItemMetaAdapter {
 
+    /** Section-sign legacy text that keeps hex colours in Spigot's {@code §x§r§r§g§g§b§b} form. */
+    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
+            .character(LegacyComponentSerializer.SECTION_CHAR)
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build();
+
     @Override
     public void setDisplayName(ItemMeta meta, String name) {
         meta.customName(parse(name));
@@ -41,11 +48,23 @@ public final class PaperItemMetaAdapter implements ItemMetaAdapter {
         meta.lore(lore.stream().map(PaperItemMetaAdapter::parse).collect(Collectors.toList()));
     }
 
+    @Override
+    public boolean copyCustomName(ItemMeta source, ItemMeta target) {
+        Component name = source.customName();
+        Component itemName = source.hasItemName() ? source.itemName() : null;
+        if (name == null || name.equals(itemName)) {
+            return false;
+        }
+        // The component itself keeps hex colours, fonts and hover or click events.
+        target.customName(name);
+        return true;
+    }
+
     private static Component parse(String text) {
-        return text == null ? null : LegacyComponentSerializer.legacySection().deserialize(text);
+        return text == null ? null : LEGACY.deserialize(text);
     }
 
     private static String serialize(Component component) {
-        return component == null ? null : LegacyComponentSerializer.legacySection().serialize(component);
+        return component == null ? null : LEGACY.serialize(component);
     }
 }

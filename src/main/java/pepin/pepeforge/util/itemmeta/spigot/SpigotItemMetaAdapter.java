@@ -36,4 +36,18 @@ public final class SpigotItemMetaAdapter implements ItemMetaAdapter {
     public void setLore(ItemMeta meta, List<String> lore) {
         meta.setLore(lore);
     }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean copyCustomName(ItemMeta source, ItemMeta target) {
+        if (!source.hasDisplayName()) {
+            return false;
+        }
+        String name = source.getDisplayName();
+        if (source.hasItemName() && name.equals(source.getItemName())) {
+            return false;
+        }
+        target.setDisplayName(name);
+        return true;
+    }
 }

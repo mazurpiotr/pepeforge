@@ -9,4 +9,12 @@ public interface ItemMetaAdapter {
     String getDisplayName(ItemMeta meta);
     String getItemName(ItemMeta meta);
     void setLore(ItemMeta meta, List<String> lore);
+
+    /**
+     * Copies the custom name from {@code source} to {@code target} when it differs from the source's item name,
+     * keeping all formatting the platform supports.
+     *
+     * @return whether a name was copied
+     */
+    boolean copyCustomName(ItemMeta source, ItemMeta target);
 }

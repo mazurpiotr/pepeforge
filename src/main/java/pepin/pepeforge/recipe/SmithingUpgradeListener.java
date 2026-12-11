@@ -1,7 +1,9 @@
 package pepin.pepeforge.recipe;
 
+import com.google.common.collect.Multimap;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -9,10 +11,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.inventory.meta.Repairable;
 
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
@@ -24,6 +27,8 @@ import pepin.pepeforge.weapons.rapier.RapierItemUpdater;
 import java.util.Map;
 
 public final class SmithingUpgradeListener implements Listener {
+
+    private static final String PEPEFORGE_NAMESPACE = "pepeforge";
 
     /** Diamond tiers with a netherite upgrade, mapped to the upgraded item. */
     private static final Map<String, String> NETHERITE_UPGRADES = Map.of(
@@ -88,9 +93,8 @@ public final class SmithingUpgradeListener implements Listener {
 
         String resultId = NETHERITE_UPGRADES.get(customId);
         if (resultId == null) {
-            // Prevent unsupported upgrades from losing custom item identity; vanilla handles everything else.
-            return ItemIds.CRESCENT_SPEAR.equals(customId) || ItemIds.CRESCENT_KHOPESH.equals(customId)
-                    ? new ItemStack(Material.AIR) : null;
+            // Vanilla would turn the base material into netherite while keeping the custom identity.
+            return new ItemStack(Material.AIR);
         }
         // A disabled tier must also stop vanilla's netherite upgrade of the plain diamond base item.
         if (!itemAvailability.isUpgradeAvailable(customId, resultId)
@@ -102,38 +106,60 @@ public final class SmithingUpgradeListener implements Listener {
         if (ItemIds.DIAMOND_RAPIER.equals(customId)) {
             rapierUpdater.updateMode(properResult, rapierUpdater.getMode(baseItem));
         }
-        applyEnchantmentsAndDamage(baseItem, properResult);
+        copyPlayerData(baseItem, properResult);
         return properResult;
     }
 
-    private static void applyEnchantmentsAndDamage(ItemStack source, ItemStack target) {
-        if (source == null || target == null || !source.hasItemMeta() || !target.hasItemMeta()) return;
-
+    /**
+     * Carries over what the base item gained after it was made: enchantments, wear, a custom name, other plugins'
+     * persistent data and attribute modifiers, {@code Unbreakable}, item flags and the anvil repair cost. The
+     * result keeps its own PepeForge data, attributes, name and lore.
+     */
+    static void copyPlayerData(ItemStack source, ItemStack target) {
+        if (!source.hasItemMeta()) {
+            return;
+        }
         ItemMeta sourceMeta = source.getItemMeta();
         ItemMeta targetMeta = target.getItemMeta();
-
-        // Copy enchantments, flag true to allow unsafe enchantments (in case of custom items)
-        if (sourceMeta.hasEnchants()) {
-            for (Map.Entry<Enchantment, Integer> entry : sourceMeta.getEnchants().entrySet()) {
-                targetMeta.addEnchant(entry.getKey(), entry.getValue(), true);
-            }
+        if (sourceMeta == null || targetMeta == null) {
+            return;
         }
 
-        // Copy damage
+        // Unsafe levels are allowed because enchantments from other plugins may exceed vanilla limits.
+        for (Map.Entry<Enchantment, Integer> entry : sourceMeta.getEnchants().entrySet()) {
+            targetMeta.addEnchant(entry.getKey(), entry.getValue(), true);
+        }
         if (sourceMeta instanceof Damageable sourceDamage && targetMeta instanceof Damageable targetDamage) {
             targetDamage.setDamage(sourceDamage.getDamage());
         }
-
-        String sourceCustomName = ItemMetaCompat.getDisplayName(sourceMeta);
-        String sourceItemName = ItemMetaCompat.getItemName(sourceMeta);
-        if (hasCustomDisplayName(sourceCustomName, sourceItemName)) {
-            ItemMetaCompat.setDisplayName(targetMeta, sourceCustomName);
+        ItemMetaCompat.copyCustomName(sourceMeta, targetMeta);
+        // Without replacement the result keeps its own values for keys both items have.
+        sourceMeta.getPersistentDataContainer().copyTo(targetMeta.getPersistentDataContainer(), false);
+        copyForeignAttributeModifiers(sourceMeta, targetMeta);
+        if (sourceMeta.isUnbreakable()) {
+            targetMeta.setUnbreakable(true);
         }
-
+        targetMeta.addItemFlags(sourceMeta.getItemFlags().toArray(ItemFlag[]::new));
+        if (sourceMeta instanceof Repairable sourceRepair && targetMeta instanceof Repairable targetRepair
+                && sourceRepair.hasRepairCost()) {
+            targetRepair.setRepairCost(sourceRepair.getRepairCost());
+        }
         target.setItemMeta(targetMeta);
     }
 
-    static boolean hasCustomDisplayName(String customName, String itemName) {
-        return customName != null && !customName.equals(itemName);
+    private static void copyForeignAttributeModifiers(ItemMeta source, ItemMeta target) {
+        // CraftBukkit's getAttributeModifiers() throws when the meta has none.
+        if (!source.hasAttributeModifiers()) {
+            return;
+        }
+        Multimap<Attribute, AttributeModifier> modifiers = source.getAttributeModifiers();
+        if (modifiers == null) {
+            return;
+        }
+        for (Map.Entry<Attribute, AttributeModifier> entry : modifiers.entries()) {
+            if (!PEPEFORGE_NAMESPACE.equals(entry.getValue().getKey().getNamespace())) {
+                target.addAttributeModifier(entry.getKey(), entry.getValue());
+            }
+        }
     }
 }
