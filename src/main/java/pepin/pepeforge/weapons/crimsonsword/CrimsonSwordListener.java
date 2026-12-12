@@ -27,6 +27,8 @@ public final class CrimsonSwordListener implements Listener {
     private final AuraManager auraManager;
     private final Map<UUID, Double> auraDamageProgress = new ConcurrentHashMap<>();
     private final Set<UUID> auraDrainingPlayers = ConcurrentHashMap.newKeySet();
+    // Aura ticks already queued when the plugin reloads must not act through this stopped instance.
+    private volatile boolean running = true;
 
     public CrimsonSwordListener(ItemIdentificationService identification, ItemAvailabilityService availability,
             CrimsonSwordManager manager, AuraManager auraManager) {
@@ -41,12 +43,13 @@ public final class CrimsonSwordListener implements Listener {
     }
 
     public void stop() {
+        running = false;
         auraDamageProgress.clear();
         auraDrainingPlayers.clear();
     }
 
     public boolean isHoldingCrimsonSword(Player player) {
-        return isCrimsonSword(player.getInventory().getItemInMainHand());
+        return running && isCrimsonSword(player.getInventory().getItemInMainHand());
     }
 
     public void setAuraDraining(UUID playerId, boolean draining) {

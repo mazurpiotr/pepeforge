@@ -45,6 +45,8 @@ public final class EmberfangListener implements Listener {
     private final EmberfangSettings settings;
     private final Set<UUID> selfBurningPlayers = ConcurrentHashMap.newKeySet();
     private ScheduledTaskCompat selfBurnTask;
+    // Per-player tasks queued before stop() still run; this instance is never restarted after a reload.
+    private volatile boolean running;
 
     public EmberfangListener(JavaPlugin plugin, ItemIdentificationService identification,
             ItemAvailabilityService availability, EmberfangItemUpdater itemUpdater, EmberfangSettings settings) {
@@ -56,11 +58,9 @@ public final class EmberfangListener implements Listener {
     }
 
     public void start() {
+        running = true;
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            SchedulerCompat.runForPlayer(player, plugin, () -> {
-                refreshInventoryText(player);
-                refreshSelfBurnState(player);
-            });
+            SchedulerCompat.runForPlayer(player, plugin, () -> refreshPlayer(player));
         }
         selfBurnTask = SchedulerCompat.runTimer(
                 plugin,
@@ -70,6 +70,7 @@ public final class EmberfangListener implements Listener {
     }
 
     public void stop() {
+        running = false;
         if (selfBurnTask != null) {
             selfBurnTask.cancel();
             selfBurnTask = null;
@@ -198,7 +199,7 @@ public final class EmberfangListener implements Listener {
                 continue;
             }
             SchedulerCompat.runForPlayer(player, plugin, () -> {
-                if (!refreshSelfBurnState(player)) {
+                if (!running || !refreshSelfBurnState(player)) {
                     return;
                 }
                 DamageSource damageSource = DamageSource.builder(DamageType.HOT_FLOOR).build();
@@ -208,11 +209,22 @@ public final class EmberfangListener implements Listener {
     }
 
     private void scheduleRefresh(Player player) {
-        SchedulerCompat.runLater(plugin,
-                () -> SchedulerCompat.runForPlayer(player, plugin, () -> {
-                    refreshInventoryText(player);
-                    refreshSelfBurnState(player);
-                }), 1L);
+        if (!running) {
+            return;
+        }
+        SchedulerCompat.runLater(plugin, () -> {
+            if (running) {
+                SchedulerCompat.runForPlayer(player, plugin, () -> refreshPlayer(player));
+            }
+        }, 1L);
+    }
+
+    private void refreshPlayer(Player player) {
+        if (!running) {
+            return;
+        }
+        refreshInventoryText(player);
+        refreshSelfBurnState(player);
     }
 
     private void refreshInventoryText(Player player) {

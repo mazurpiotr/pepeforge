@@ -56,6 +56,8 @@ public final class StormcleaverListener implements Listener {
     private final Map<UUID, Long> fallDamageSuppression = new ConcurrentHashMap<>();
     private final Set<UUID> suppressedChargePlayers = ConcurrentHashMap.newKeySet();
     private ScheduledTaskCompat statusTask;
+    // Per-player tasks queued before stop() still run; this instance is never restarted after a reload.
+    private volatile boolean running;
 
     public StormcleaverListener(JavaPlugin plugin, ItemIdentificationService identification,
             ItemAvailabilityService availability, PluginLang lang) {
@@ -68,14 +70,20 @@ public final class StormcleaverListener implements Listener {
     }
 
     public void startStatusTask() {
+        running = true;
         statusTask = SchedulerCompat.runTimer(plugin, () -> {
             for (Player player : plugin.getServer().getOnlinePlayers()) {
-                SchedulerCompat.runForPlayer(player, plugin, () -> updateChargeState(player));
+                SchedulerCompat.runForPlayer(player, plugin, () -> {
+                    if (running) {
+                        updateChargeState(player);
+                    }
+                });
             }
         }, 1L, STATUS_INTERVAL_TICKS);
     }
 
     public void stop() {
+        running = false;
         if (statusTask != null) {
             statusTask.cancel();
             statusTask = null;

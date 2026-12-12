@@ -22,6 +22,11 @@ import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
+import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
+import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import java.util.ArrayList;
+import java.util.List;
+import org.bukkit.Server;
 
 class StormcleaverListenerTest {
     private static JavaPlugin plugin;
@@ -64,6 +69,42 @@ class StormcleaverListenerTest {
         listener.onDamage(hit(mock(Zombie.class)));
         assertEquals(1, charges.getCharges(player));
         listener.stop();
+    }
+
+    @Test
+    void statusTasksQueuedBeforeStopDoNotTouchThePlayer() {
+        JavaPlugin owner = mock(JavaPlugin.class);
+        when(owner.getName()).thenReturn("PepeForge");
+        when(owner.namespace()).thenReturn("pepeforge");
+        Server server = mock(Server.class);
+        when(owner.getServer()).thenReturn(server);
+        Player online = mock(Player.class);
+        when(server.getOnlinePlayers()).thenAnswer(call -> List.of(online));
+        StormcleaverListener stopped = new StormcleaverListener(owner, mock(ItemIdentificationService.class),
+                mock(ItemAvailabilityService.class), mock(PluginLang.class));
+
+        List<Runnable> playerTasks = new ArrayList<>();
+        List<Runnable> timers = new ArrayList<>();
+        try (var scheduler = mockStatic(SchedulerCompat.class)) {
+            scheduler.when(() -> SchedulerCompat.runForPlayer(eq(online), eq(owner), any(Runnable.class)))
+                    .thenAnswer(call -> playerTasks.add(call.getArgument(2)));
+            scheduler.when(() -> SchedulerCompat.runTimer(eq(owner), any(Runnable.class), anyLong(), anyLong()))
+                    .thenAnswer(call -> {
+                        timers.add(call.getArgument(1));
+                        return mock(ScheduledTaskCompat.class);
+                    });
+
+            stopped.startStatusTask();
+            timers.get(0).run();
+            playerTasks.remove(0).run();
+            verify(online).isOnline();
+
+            timers.get(0).run();
+            stopped.stop();
+            clearInvocations(online);
+            playerTasks.remove(0).run();
+            verifyNoInteractions(online);
+        }
     }
 
     private EntityDamageByEntityEvent hit(Entity target) {

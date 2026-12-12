@@ -72,15 +72,18 @@ public final class WindBladeListener implements Listener {
     }
 
     private ScheduledTaskCompat holdingTask;
+    // Per-player tasks queued before stop() still run; this instance is never restarted after a reload.
+    private volatile boolean running;
 
     public void startHoldingTask() {
+        running = true;
         holdingTask = SchedulerCompat.runTimer(plugin, () -> {
             for (Player player : plugin.getServer().getOnlinePlayers()) {
                 if (player == null) {
                     continue;
                 }
                 SchedulerCompat.runForPlayer(player, plugin, () -> {
-                    if (!player.isOnline()) {
+                    if (!running || !player.isOnline()) {
                         return;
                     }
                     ItemStack held = player.getInventory().getItemInMainHand();
@@ -95,6 +98,7 @@ public final class WindBladeListener implements Listener {
     }
 
     public void stop() {
+        running = false;
         if (holdingTask != null) {
             holdingTask.cancel();
             holdingTask = null;
