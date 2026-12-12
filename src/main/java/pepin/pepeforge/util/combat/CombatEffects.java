@@ -8,6 +8,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.util.Vector;
+import pepin.pepeforge.util.env.PlatformAdapters;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 /**
@@ -78,13 +79,25 @@ public final class CombatEffects {
             return false;
         }
         Vector current = target.getVelocity();
-        Vector result = KNOCKBACK.call(source, target, current.clone(), velocity.clone());
+        Vector result = callKnockbackEvents(source, target, KnockbackEventAdapter.Cause.ENTITY_ATTACK,
+                velocity.clone().subtract(current).length(), current, velocity);
         if (result == null || !isFinite(result) || !isAlive(target)
                 || !SchedulerCompat.isOwnedByCurrentRegion(target)) {
             return false;
         }
         target.setVelocity(result);
         return true;
+    }
+
+    /**
+     * Fires the platform's knockback events without moving {@code target}, for callers that compute and apply the
+     * velocity themselves.
+     *
+     * @return the velocity listeners settled on, or {@code null} when they cancelled the knockback
+     */
+    public static Vector callKnockbackEvents(Entity source, LivingEntity target, KnockbackEventAdapter.Cause cause,
+            double force, Vector current, Vector desired) {
+        return KNOCKBACK.call(source, target, cause, force, current.clone(), desired.clone());
     }
 
     static boolean isFinite(Vector vector) {
@@ -102,12 +115,9 @@ public final class CombatEffects {
         } catch (ClassNotFoundException exception) {
             return new BukkitKnockbackEventAdapter();
         }
-        try {
-            return (KnockbackEventAdapter) Class.forName(
-                    "pepin.pepeforge.util.combat.paper.PaperKnockbackEventAdapter")
-                    .getDeclaredConstructor().newInstance();
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not initialize Paper knockback events", exception);
-        }
+        return PlatformAdapters.load(KnockbackEventAdapter.class,
+                "pepin.pepeforge.util.combat.paper.PaperKnockbackEventAdapter",
+                "Could not initialize Paper knockback events; firing only the Bukkit event.",
+                BukkitKnockbackEventAdapter::new);
     }
 }

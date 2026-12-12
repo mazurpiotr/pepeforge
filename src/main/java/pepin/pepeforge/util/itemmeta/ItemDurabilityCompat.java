@@ -3,6 +3,7 @@ package pepin.pepeforge.util.itemmeta;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
+import pepin.pepeforge.util.env.PlatformAdapters;
 import pepin.pepeforge.util.itemmeta.spigot.SpigotItemDurabilityAdapter;
 
 public final class ItemDurabilityCompat {
@@ -25,12 +26,9 @@ public final class ItemDurabilityCompat {
         } catch (NoSuchMethodException exception) {
             return new SpigotItemDurabilityAdapter();
         }
-        try {
-            return (ItemDurabilityAdapter) Class.forName(
-                    "pepin.pepeforge.util.itemmeta.paper.PaperItemDurabilityAdapter")
-                    .getDeclaredConstructor().newInstance();
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not initialize Paper item durability", exception);
-        }
+        return PlatformAdapters.load(ItemDurabilityAdapter.class,
+                "pepin.pepeforge.util.itemmeta.paper.PaperItemDurabilityAdapter",
+                "Could not initialize Paper item durability; using the Spigot implementation.",
+                SpigotItemDurabilityAdapter::new);
     }
 }

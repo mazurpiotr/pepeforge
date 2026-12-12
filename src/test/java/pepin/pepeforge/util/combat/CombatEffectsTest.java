@@ -154,18 +154,27 @@ class CombatEffectsTest {
         var adapter = new BukkitKnockbackEventAdapter();
         Vector current = new Vector(0.0D, 0.0D, 0.0D);
 
-        assertEquals(new Vector(1.0D, 0.0D, 0.0D), adapter.call(source, target, current, new Vector(1.0D, 0.0D, 0.0D)));
+        assertEquals(new Vector(1.0D, 0.0D, 0.0D), adapter.call(source, target,
+                KnockbackEventAdapter.Cause.ENTITY_ATTACK, 1.0D, current, new Vector(1.0D, 0.0D, 0.0D)));
 
         onBukkitKnockback = event -> event.setCancelled(true);
-        assertNull(adapter.call(source, target, current, new Vector(1.0D, 0.0D, 0.0D)));
+        assertNull(adapter.call(source, target, KnockbackEventAdapter.Cause.ENTITY_ATTACK, 1.0D, current,
+                new Vector(1.0D, 0.0D, 0.0D)));
     }
 
     @Test
     void paperAdapterAddsThePaperKnockbackToTheCurrentVelocity() {
         var adapter = new PaperKnockbackEventAdapter();
 
-        Vector result = adapter.call(source, target, new Vector(0.0D, -0.1D, 0.0D), new Vector(0.5D, 0.2D, 0.0D));
+        Vector result = adapter.call(source, target, KnockbackEventAdapter.Cause.SWEEP_ATTACK, 0.4D,
+                new Vector(0.0D, -0.1D, 0.0D), new Vector(0.5D, 0.2D, 0.0D));
 
         assertEquals(new Vector(0.5D, 0.2D, 0.0D), result);
+        var bukkitEvent = (EntityKnockbackByEntityEvent) events.get(0);
+        assertEquals(org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.SWEEP_ATTACK, bukkitEvent.getCause());
+        assertEquals(0.4D, bukkitEvent.getForce(), 1.0E-9D);
+        var paperEvent = (com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent) events.get(1);
+        assertEquals(io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.SWEEP_ATTACK, paperEvent.getCause());
+        assertEquals(0.4F, paperEvent.getKnockbackStrength(), 1.0E-6F);
     }
 }

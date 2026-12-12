@@ -2,7 +2,9 @@ package pepin.pepeforge.util.itemmeta;
 
 import org.bukkit.inventory.ItemStack;
 import pepin.pepeforge.util.env.AdventureReflect;
+import pepin.pepeforge.util.env.PlatformAdapters;
 import pepin.pepeforge.util.env.ServerEnv;
+import pepin.pepeforge.util.itemmeta.spigot.NoOpDataComponentAdapter;
 
 import java.util.List;
 import pepin.pepeforge.item.text.RenderedItemText;
@@ -29,15 +31,11 @@ public final class DataComponentCompat {
 
     private static DataComponentAdapter createAdapter() {
         if (ServerEnv.hasDataComponentApi() && AdventureReflect.isSupported()) {
-            try {
-                return (DataComponentAdapter) Class.forName(
-                        "pepin.pepeforge.util.itemmeta.paper.PaperDataComponentAdapter"
-                ).getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException | LinkageError error) {
-                java.util.logging.Logger.getLogger("PepeForge").log(java.util.logging.Level.WARNING,
-                        "Could not initialize item data components; using server-language text.", error);
-            }
+            return PlatformAdapters.load(DataComponentAdapter.class,
+                    "pepin.pepeforge.util.itemmeta.paper.PaperDataComponentAdapter",
+                    "Could not initialize item data components; using server-language text.",
+                    NoOpDataComponentAdapter::new);
         }
-        return new pepin.pepeforge.util.itemmeta.spigot.NoOpDataComponentAdapter();
+        return new NoOpDataComponentAdapter();
     }
 }

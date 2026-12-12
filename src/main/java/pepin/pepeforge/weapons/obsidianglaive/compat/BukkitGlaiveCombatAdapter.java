@@ -67,7 +67,7 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
         return nativeKnockback != null
                 ? nativeKnockback.apply(() -> running, attacker, target, direction, strength, cause,
                         damageSource, finalDamage)
-                : BukkitGlaiveKnockback.apply(plugin, () -> running, attacker, target, direction, strength,
+                : BukkitGlaiveKnockback.apply(() -> running, attacker, target, direction, strength,
                         cause, finalDamage);
     }
 

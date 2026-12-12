@@ -7,7 +7,9 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import pepin.pepeforge.util.env.AdventureReflect;
+import pepin.pepeforge.util.env.PlatformAdapters;
 import pepin.pepeforge.util.env.ServerEnv;
+import pepin.pepeforge.util.itemmeta.spigot.SpigotItemMetaAdapter;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -104,13 +106,11 @@ public final class ItemMetaCompat {
 
     private static ItemMetaAdapter createAdapter() {
         if (ServerEnv.hasDataComponentApi() && AdventureReflect.isSupported()) {
-            try {
-                return (ItemMetaAdapter) Class.forName(
-                        "pepin.pepeforge.util.itemmeta.paper.PaperItemMetaAdapter"
-                ).getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException | LinkageError ignored) {
-            }
+            return PlatformAdapters.load(ItemMetaAdapter.class,
+                    "pepin.pepeforge.util.itemmeta.paper.PaperItemMetaAdapter",
+                    "Could not initialize Paper item text; using the Spigot implementation.",
+                    SpigotItemMetaAdapter::new);
         }
-        return new pepin.pepeforge.util.itemmeta.spigot.SpigotItemMetaAdapter();
+        return new SpigotItemMetaAdapter();
     }
 }

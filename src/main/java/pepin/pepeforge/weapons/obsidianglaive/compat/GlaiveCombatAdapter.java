@@ -8,6 +8,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.util.env.PlatformAdapters;
 
 public interface GlaiveCombatAdapter extends Listener {
     Attack capture(Player player, LivingEntity primary);
@@ -58,14 +59,12 @@ public interface GlaiveCombatAdapter extends Listener {
         } catch (ClassNotFoundException exception) {
             return new BukkitGlaiveCombatAdapter(plugin, identification, availability, nativeCombat);
         }
-        try {
-            return (GlaiveCombatAdapter) Class.forName(
-                    "pepin.pepeforge.weapons.obsidianglaive.compat.PaperGlaiveCombatAdapter")
-                    .getConstructor(JavaPlugin.class, ItemIdentificationService.class,
-                            ItemAvailabilityService.class, NativeGlaiveCombat.class)
-                    .newInstance(plugin, identification, availability, nativeCombat);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not initialize Obsidian Glaive combat", exception);
-        }
+        return PlatformAdapters.load(GlaiveCombatAdapter.class,
+                "pepin.pepeforge.weapons.obsidianglaive.compat.PaperGlaiveCombatAdapter",
+                "Could not initialize Paper Obsidian Glaive combat; using the Bukkit implementation.",
+                () -> new BukkitGlaiveCombatAdapter(plugin, identification, availability, nativeCombat),
+                new Class<?>[] {JavaPlugin.class, ItemIdentificationService.class, ItemAvailabilityService.class,
+                        NativeGlaiveCombat.class},
+                plugin, identification, availability, nativeCombat);
     }
 }

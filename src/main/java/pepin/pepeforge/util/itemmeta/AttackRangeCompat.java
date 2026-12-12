@@ -2,6 +2,7 @@ package pepin.pepeforge.util.itemmeta;
 
 import java.util.Objects;
 import org.bukkit.inventory.ItemStack;
+import pepin.pepeforge.util.env.PlatformAdapters;
 import pepin.pepeforge.util.env.ServerEnv;
 import pepin.pepeforge.util.itemmeta.spigot.SpigotAttackRangeAdapter;
 
@@ -47,13 +48,10 @@ public final class AttackRangeCompat {
 
     private static AttackRangeAdapter createAdapter() {
         if (ServerEnv.hasDataComponentApi()) {
-            try {
-                return (AttackRangeAdapter) Class.forName(
-                        "pepin.pepeforge.util.itemmeta.paper.PaperAttackRangeAdapter")
-                        .getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Could not initialize Paper attack ranges", exception);
-            }
+            return PlatformAdapters.load(AttackRangeAdapter.class,
+                    "pepin.pepeforge.util.itemmeta.paper.PaperAttackRangeAdapter",
+                    "Could not initialize Paper attack ranges; using the Spigot implementation.",
+                    SpigotAttackRangeAdapter::new);
         }
         return new SpigotAttackRangeAdapter();
     }

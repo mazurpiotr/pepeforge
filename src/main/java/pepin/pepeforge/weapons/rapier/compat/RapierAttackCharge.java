@@ -3,6 +3,7 @@ package pepin.pepeforge.weapons.rapier.compat;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
+import pepin.pepeforge.util.env.PlatformAdapters;
 
 public interface RapierAttackCharge extends Listener {
     float consume(Player attacker, LivingEntity target);
@@ -28,12 +29,9 @@ public interface RapierAttackCharge extends Listener {
         } catch (ClassNotFoundException ignored) {
             return bukkit();
         }
-        try {
-            return (RapierAttackCharge) Class.forName(
-                    "pepin.pepeforge.weapons.rapier.compat.PaperRapierAttackCharge")
-                    .getDeclaredConstructor().newInstance();
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not initialize rapier attack charge tracking", exception);
-        }
+        return PlatformAdapters.load(RapierAttackCharge.class,
+                "pepin.pepeforge.weapons.rapier.compat.PaperRapierAttackCharge",
+                "Could not initialize Paper rapier attack charge tracking; using the attack cooldown instead.",
+                RapierAttackCharge::bukkit);
     }
 }

@@ -16,13 +16,14 @@ import pepin.pepeforge.util.combat.BukkitKnockbackEventAdapter;
 public final class PaperKnockbackEventAdapter implements KnockbackEventAdapter {
 
     @Override
-    public Vector call(Entity source, LivingEntity target, Vector current, Vector desired) {
+    public Vector call(Entity source, LivingEntity target, Cause cause, double force, Vector current,
+            Vector desired) {
         org.bukkit.event.entity.EntityKnockbackByEntityEvent bukkitEvent =
-                BukkitKnockbackEventAdapter.callBukkitEvent(source, target, current, desired);
+                BukkitKnockbackEventAdapter.callBukkitEvent(source, target, cause, force, current, desired);
         Vector knockback = bukkitEvent.getFinalKnockback().clone().subtract(current);
         com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent event =
                 new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(target, source,
-                        EntityKnockbackEvent.Cause.ENTITY_ATTACK, (float) knockback.length(), knockback);
+                        EntityKnockbackEvent.Cause.valueOf(cause.name()), (float) force, knockback);
         event.setCancelled(bukkitEvent.isCancelled());
         Bukkit.getPluginManager().callEvent(event);
         return event.isCancelled() ? null : current.clone().add(event.getKnockback());

@@ -1,24 +1,30 @@
 package pepin.pepeforge.weapons.obsidianglaive.compat;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
-import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityKnockbackByEntityEvent;
 import org.bukkit.event.entity.EntityKnockbackEvent;
-import org.bukkit.plugin.PluginManager;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.AfterAll;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
@@ -29,13 +35,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-@SuppressWarnings("removal")
+@SuppressWarnings({"deprecation", "removal"})
 class GlaiveKnockbackTest {
     private static final double TOLERANCE = 1.0E-9D;
+    private static ServerMock server;
+    private static Plugin listenerPlugin;
 
     @BeforeAll
     static void startServer() {
-        MockBukkit.mock();
+        server = MockBukkit.mock();
+        listenerPlugin = MockBukkit.createMockPlugin();
     }
 
     @AfterAll
@@ -72,7 +81,7 @@ class GlaiveKnockbackTest {
         try (Fixture fixture = new Fixture(1.0D)) {
             assertFalse(fixture.push(0.75D));
             verify(fixture.target, never()).setVelocity(any());
-            verify(fixture.events, never()).callEvent(any());
+            assertTrue(fixture.dispatched.isEmpty());
         }
     }
 
@@ -97,6 +106,29 @@ class GlaiveKnockbackTest {
             assertFalse(fixture.push(0.4D));
 
             verify(fixture.target, never()).setVelocity(any());
+            assertTrue(fixture.paperEvent.get().isCancelled());
+        }
+    }
+
+    @Test
+    void fallbackFiresBukkitThenPaperEventsWithTheGlaiveCauseAndForce() {
+        try (Fixture fixture = new Fixture(0.5D)) {
+            fixture.paperMutation = event -> event.setKnockback(event.getKnockback().multiply(2.0D));
+
+            assertTrue(fixture.push(0.8D));
+
+            assertEquals(List.of(EntityKnockbackByEntityEvent.class,
+                    com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class), fixture.dispatched);
+            var paper = fixture.paperEvent.get();
+            assertSame(fixture.attacker, paper.getHitBy());
+            assertEquals(io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.SWEEP_ATTACK, paper.getCause());
+            assertEquals(0.4F, paper.getKnockbackStrength(), 1.0E-6F);
+            // Velocity (0.6, 0.2, -0.4) halved horizontally plus a 0.4 push along +Z, capped at 0.4 upwards;
+            // the Paper listener doubles the change from the current velocity.
+            Vector result = fixture.appliedVelocity();
+            assertEquals(0.6D + 2.0D * -0.3D, result.getX(), TOLERANCE);
+            assertEquals(0.2D + 2.0D * 0.2D, result.getY(), TOLERANCE);
+            assertEquals(-0.4D + 2.0D * 0.6D, result.getZ(), TOLERANCE);
         }
     }
 
@@ -136,7 +168,7 @@ class GlaiveKnockbackTest {
             }
             assertFalse(fixture.adapter.knockback(fixture.attacker, fixture.target, new Vector(), 0.4D,
                     GlaiveCombatAdapter.KnockbackCause.ENTITY_ATTACK, null, 2.0D));
-            verify(fixture.events, never()).callEvent(any());
+            assertTrue(fixture.dispatched.isEmpty());
             verify(fixture.target, never()).setVelocity(any());
         }
     }
@@ -146,7 +178,7 @@ class GlaiveKnockbackTest {
         try (Fixture fixture = new Fixture(0.0D)) {
             fixture.scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(fixture.target)).thenReturn(false);
             assertFalse(fixture.push(0.4D));
-            verify(fixture.events, never()).callEvent(any());
+            assertTrue(fixture.dispatched.isEmpty());
 
             fixture.scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(fixture.target)).thenReturn(true);
             fixture.mutation = event -> fixture.scheduler.when(
@@ -193,7 +225,7 @@ class GlaiveKnockbackTest {
             assertEquals(EntityKnockbackEvent.KnockbackCause.ENTITY_ATTACK, fixture.event.get().getCause());
             assertEquals(0.35D, fixture.appliedVelocity().getZ(), TOLERANCE);
             assertEquals(new Vector(0.0D, 0.35D, 0.35D), fixture.event.get().getKnockback());
-            verify(fixture.events, times(1)).callEvent(any());
+            assertEquals(2, fixture.dispatched.size());
         }
     }
 
@@ -262,19 +294,21 @@ class GlaiveKnockbackTest {
         private final JavaPlugin plugin = mock(JavaPlugin.class);
         private final Player attacker = mock(Player.class);
         private final LivingEntity target = mock(LivingEntity.class);
-        private final PluginManager events = mock(PluginManager.class);
         private final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
+        private final Listener listener = new Listener() { };
+        private final List<Class<?>> dispatched = new ArrayList<>();
         private final AtomicReference<EntityKnockbackByEntityEvent> event = new AtomicReference<>();
+        private final AtomicReference<com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent> paperEvent =
+                new AtomicReference<>();
         private final Vector direction = new Vector(0.0D, 20.0D, 10.0D);
         private final BukkitGlaiveCombatAdapter adapter;
         private Consumer<EntityKnockbackByEntityEvent> mutation = ignored -> { };
+        private Consumer<com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent> paperMutation =
+                ignored -> { };
 
         private Fixture(double resistance) {
-            Server server = mock(Server.class);
             World world = mock(World.class);
             when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
-            when(plugin.getServer()).thenReturn(server);
-            when(server.getPluginManager()).thenReturn(events);
             when(attacker.isOnline()).thenReturn(true);
             when(attacker.isValid()).thenReturn(true);
             when(attacker.getWorld()).thenReturn(world);
@@ -286,14 +320,27 @@ class GlaiveKnockbackTest {
             when(attribute.getValue()).thenReturn(resistance);
             when(target.getAttribute(Attribute.KNOCKBACK_RESISTANCE)).thenReturn(attribute);
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(Entity.class))).thenReturn(true);
-            doAnswer(invocation -> {
-                EntityKnockbackByEntityEvent raised = invocation.getArgument(0);
+            // Registered one by one: registerEvents reads plugin authors when an event class is deprecated.
+            listen(EntityKnockbackByEntityEvent.class, raised -> {
                 event.set(raised);
                 mutation.accept(raised);
-                return null;
-            }).when(events).callEvent(any());
+            });
+            listen(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class, raised -> {
+                paperEvent.set(raised);
+                paperMutation.accept(raised);
+            });
             adapter = new BukkitGlaiveCombatAdapter(plugin, mock(ItemIdentificationService.class),
                     mock(ItemAvailabilityService.class), null);
+        }
+
+        private <T extends Event> void listen(Class<T> type, Consumer<T> handler) {
+            server.getPluginManager().registerEvent(type, listener, EventPriority.NORMAL, (ignored, raised) -> {
+                // Event handlers also receive subclasses; keep only the exact type.
+                if (raised.getClass() == type) {
+                    dispatched.add(type);
+                    handler.accept(type.cast(raised));
+                }
+            }, listenerPlugin);
         }
 
         private boolean push(double strength) {
@@ -309,6 +356,7 @@ class GlaiveKnockbackTest {
 
         @Override
         public void close() {
+            HandlerList.unregisterAll(listener);
             scheduler.close();
         }
     }
