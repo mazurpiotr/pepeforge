@@ -3,7 +3,9 @@ package pepin.pepeforge.tools.chisel;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -21,7 +23,6 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -35,6 +36,9 @@ import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 
 class ChiselListenerTest {
+    // MockBukkit does not implement item wear, so the requested wear is recorded instead of applied.
+    private org.mockito.MockedStatic<pepin.pepeforge.util.itemmeta.ItemDurabilityCompat> durability;
+    private int wear;
     private static ServerMock server;
     private static JavaPlugin plugin;
 
@@ -56,6 +60,13 @@ class ChiselListenerTest {
 
     @BeforeEach
     void setUp() {
+        wear = 0;
+        durability = mockStatic(pepin.pepeforge.util.itemmeta.ItemDurabilityCompat.class);
+        durability.when(() -> pepin.pepeforge.util.itemmeta.ItemDurabilityCompat.damage(any(), any(), anyInt()))
+                .thenAnswer(call -> {
+                    wear += (int) call.getArgument(2);
+                    return null;
+                });
         player = server.addPlayer();
         block = server.addSimpleWorld("chisel_" + System.nanoTime()).getBlockAt(0, 64, 0);
         block.setType(Material.STONE);
@@ -68,6 +79,7 @@ class ChiselListenerTest {
     @AfterEach
     void tearDown() {
         HandlerList.unregisterAll(plugin);
+        durability.close();
     }
 
     @Test
@@ -153,7 +165,7 @@ class ChiselListenerTest {
     }
 
     private int damage() {
-        return ((Damageable) player.getInventory().getItemInMainHand().getItemMeta()).getDamage();
+        return wear;
     }
 
     public static final class EventRecorder implements Listener {
