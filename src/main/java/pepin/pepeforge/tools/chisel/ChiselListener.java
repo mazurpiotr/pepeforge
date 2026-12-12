@@ -1,7 +1,6 @@
 package pepin.pepeforge.tools.chisel;
 
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -16,12 +15,11 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.NonNull;
 
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.util.itemmeta.ItemDurabilityCompat;
 
 import java.util.EnumMap;
 
@@ -123,9 +121,7 @@ public final class ChiselListener implements Listener {
 
         playEffects(block);
 
-        if (player.getGameMode() != GameMode.CREATIVE) {
-            damageTool(tool, ChiselDefinition.DURABILITY_COST);
-        }
+        ItemDurabilityCompat.damage(player, EquipmentSlot.HAND, ChiselDefinition.DURABILITY_COST);
     }
 
     private static void addFamily(Material... family) {
@@ -185,20 +181,4 @@ public final class ChiselListener implements Listener {
         return true;
     }
 
-    private void damageTool(ItemStack tool, int amount) {
-        ItemMeta meta = tool.getItemMeta();
-        if (!(meta instanceof Damageable damageable)) {
-            return;
-        }
-
-        int maxDamage = tool.getType().getMaxDurability();
-        int nextDamage = damageable.getDamage() + amount;
-        if (nextDamage >= maxDamage) {
-            tool.setAmount(0);
-            return;
-        }
-
-        damageable.setDamage(nextDamage);
-        tool.setItemMeta(meta);
-    }
 }

@@ -17,12 +17,11 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.NonNull;
 
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.util.itemmeta.ItemDurabilityCompat;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -111,9 +110,7 @@ public final class ScytheListener implements Listener {
         world.playSound(center.getLocation(), Sound.ITEM_HOE_TILL, 0.55f, 1.35f);
         world.spawnParticle(Particle.SWEEP_ATTACK, player.getLocation().add(0.0, 1.0, 0.0), 3, 0.25, 0.2, 0.25, 0.0);
 
-        if (player.getGameMode() != GameMode.CREATIVE) {
-            damageTool(tool, harvestedBlocks.size());
-        }
+        ItemDurabilityCompat.damage(player, EquipmentSlot.HAND, harvestedBlocks.size());
     }
 
     private HarvestEntry prepareHarvest(Block block, Player player, ItemStack tool) {
@@ -298,22 +295,6 @@ public final class ScytheListener implements Listener {
         return !placeEvent.isCancelled() && placeEvent.canBuild();
     }
 
-    private void damageTool(ItemStack tool, int amount) {
-        ItemMeta meta = tool.getItemMeta();
-        if (!(meta instanceof Damageable damageable)) {
-            return;
-        }
-
-        int maxDamage = tool.getType().getMaxDurability();
-        int nextDamage = damageable.getDamage() + amount;
-        if (nextDamage >= maxDamage) {
-            tool.setAmount(0);
-            return;
-        }
-
-        damageable.setDamage(nextDamage);
-        tool.setItemMeta(meta);
-    }
 
     private static final class HarvestEntry {
         private final Block block;

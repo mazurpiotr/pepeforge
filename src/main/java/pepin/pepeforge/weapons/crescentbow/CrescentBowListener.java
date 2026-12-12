@@ -11,12 +11,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
+import pepin.pepeforge.util.itemmeta.ItemDurabilityCompat;
 
 public final class CrescentBowListener implements Listener {
 
@@ -48,7 +47,7 @@ public final class CrescentBowListener implements Listener {
         baseArrow.setDamage(Math.max(0.0D, baseArrow.getDamage() + CrescentMoonPower.getDamageModifier(player)));
         spawnSideArrow(player, baseArrow, CrescentBowDefinition.SIDE_ARROW_YAW_DEGREES);
         spawnSideArrow(player, baseArrow, -CrescentBowDefinition.SIDE_ARROW_YAW_DEGREES);
-        damageBow(bow, 1);
+        ItemDurabilityCompat.damage(player, event.getHand(), 1);
     }
 
     private void spawnSideArrow(Player player, AbstractArrow baseArrow, double yawDegrees) {
@@ -96,20 +95,4 @@ public final class CrescentBowListener implements Listener {
         return new Vector(x, vector.getY(), z);
     }
 
-    private void damageBow(ItemStack bow, int amount) {
-        ItemMeta meta = bow.getItemMeta();
-        if (!(meta instanceof Damageable damageable)) {
-            return;
-        }
-
-        int maxDamage = bow.getType().getMaxDurability();
-        int nextDamage = damageable.getDamage() + amount;
-        if (nextDamage >= maxDamage) {
-            bow.setAmount(0);
-            return;
-        }
-
-        damageable.setDamage(nextDamage);
-        bow.setItemMeta(meta);
-    }
 }
