@@ -29,6 +29,7 @@ import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.ui.ActionBarHelper;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.Map;
 import java.util.Set;
@@ -318,7 +319,7 @@ public final class StormcleaverListener implements Listener {
             if (push.lengthSquared() < 0.001D) {
                 push = player.getLocation().getDirection().clone();
             }
-            target.setVelocity(push.normalize().multiply(StormcleaverDefinition.SHOCKWAVE_KNOCKBACK)
+            CombatEffects.knockback(player, target, push.normalize().multiply(StormcleaverDefinition.SHOCKWAVE_KNOCKBACK)
                     .setY(StormcleaverDefinition.SHOCKWAVE_LIFT));
         }
 

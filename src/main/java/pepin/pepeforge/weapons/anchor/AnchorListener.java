@@ -41,6 +41,7 @@ import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -634,7 +635,7 @@ public final class AnchorListener implements Listener {
             }
             if (SchedulerCompat.isOwnedByCurrentRegion(target) && target.isValid() && !target.isDead()
                     && target.getWorld() == targetLocation.getWorld()) {
-                target.setVelocity(direction.clone().multiply(-speed).setY(AnchorDefinition.PULL_LIFT));
+                CombatEffects.knockback(player, target, direction.clone().multiply(-speed).setY(AnchorDefinition.PULL_LIFT));
             }
         }
         impactLoc.getWorld().playSound(impactLoc, Sound.BLOCK_CHAIN_PLACE, 1.0f, 1.2f);

@@ -42,6 +42,7 @@ import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentHandler;
 import pepin.pepeforge.util.ui.ActionBarHelper;
 import pepin.pepeforge.util.combat.DamageFlow;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -693,7 +694,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
         Vector velocity = target.getVelocity().add(push);
         velocity.setY(Math.max(velocity.getY(), 0.12D));
-        target.setVelocity(velocity);
+        CombatEffects.knockback(player, target, velocity);
     }
 
     private void applyMicroDash(Player player, int currentStage) {

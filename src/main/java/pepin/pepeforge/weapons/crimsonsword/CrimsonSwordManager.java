@@ -13,6 +13,7 @@ import pepin.pepeforge.item.text.ItemTextData;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.TextValue;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -251,14 +252,7 @@ public final class CrimsonSwordManager {
     }
 
     public void heal(Player player, double amount) {
-        if (amount <= 0.0D || player.isDead()) {
-            return;
-        }
-
-        org.bukkit.attribute.AttributeInstance maxHealthAttribute = player
-                .getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
-        double maxHealth = maxHealthAttribute == null ? 20.0D : maxHealthAttribute.getValue();
-        player.setHealth(Math.min(maxHealth, player.getHealth() + amount));
+        CombatEffects.heal(player, amount);
     }
 
     private ItemMeta getMeta(ItemStack item) {

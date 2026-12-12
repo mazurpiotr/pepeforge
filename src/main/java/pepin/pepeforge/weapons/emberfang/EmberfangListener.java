@@ -29,6 +29,7 @@ import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.Set;
 import java.util.UUID;
@@ -131,7 +132,7 @@ public final class EmberfangListener implements Listener {
         target.getWorld().playSound(target.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.45F, 1.35F);
 
         if (ThreadLocalRandom.current().nextDouble() < EmberfangDefinition.IGNITE_CHANCE) {
-            target.setFireTicks(Math.max(target.getFireTicks(), EmberfangDefinition.IGNITE_DURATION_TICKS));
+            CombatEffects.ignite(player, target, EmberfangDefinition.IGNITE_DURATION_TICKS);
         }
     }
 

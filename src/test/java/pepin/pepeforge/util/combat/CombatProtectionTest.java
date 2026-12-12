@@ -75,6 +75,8 @@ class CombatProtectionTest {
         when(attacker.isOnline()).thenReturn(true);
         when(defender.isValid()).thenReturn(true);
         when(defender.isOnline()).thenReturn(true);
+        when(attacker.getVelocity()).thenReturn(new org.bukkit.util.Vector());
+        when(defender.getVelocity()).thenReturn(new org.bukkit.util.Vector());
         World world = mock(World.class);
         when(attacker.getWorld()).thenReturn(world);
         when(defender.getWorld()).thenReturn(world);

@@ -27,6 +27,7 @@ import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.ui.ActionBarHelper;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -320,7 +321,7 @@ public final class CrescentSpearListener implements Listener {
         Vector velocity = target.getVelocity().add(push.normalize().multiply(
                 CrescentSpearDefinition.ACTIVE_LAST_HIT_KNOCKBACK));
         velocity.setY(Math.max(velocity.getY(), CrescentSpearDefinition.ACTIVE_LAST_HIT_LIFT));
-        target.setVelocity(velocity);
+        CombatEffects.knockback(player, target, velocity);
     }
 
     private LivingEntity findActiveTarget(Player player) {

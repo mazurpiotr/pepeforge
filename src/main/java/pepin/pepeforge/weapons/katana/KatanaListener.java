@@ -49,6 +49,7 @@ import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.Locale;
 import java.util.Map;
@@ -676,7 +677,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             push = defender.getEyeLocation().getDirection().multiply(-1.0D);
         }
         push.normalize().multiply(KatanaDefinition.MELEE_KNOCKBACK_STRENGTH).setY(0.22D);
-        attacker.setVelocity(push);
+        CombatEffects.knockback(defender, attacker, push);
     }
 
     private void playReflectEffects(World world, Location location) {
