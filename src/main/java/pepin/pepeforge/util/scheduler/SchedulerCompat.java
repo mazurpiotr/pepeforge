@@ -1,5 +1,7 @@
 package pepin.pepeforge.util.scheduler;
 
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -89,13 +91,14 @@ public final class SchedulerCompat {
         return !REGIONIZED || Bukkit.isOwnedByCurrentRegion(world, minChunkX, minChunkZ, maxChunkX, maxChunkZ);
     }
 
+    /**
+     * Teleports the entity, asynchronously where the server supports it. Folia rejects synchronous teleports, so
+     * a failed asynchronous teleport is reported rather than retried synchronously.
+     */
     public static void teleport(Entity entity, Location location) {
         if (teleportAsyncMethod != null) {
-            try {
-                teleportAsyncMethod.invoke(entity, location);
-                return;
-            } catch (Exception ignored) {
-            }
+            invokeTeleportAsync(entity, location);
+            return;
         }
         entity.teleport(location);
     }
@@ -107,12 +110,7 @@ public final class SchedulerCompat {
      */
     public static void teleport(Entity entity, Location location, Runnable afterTeleport) {
         if (teleportAsyncMethod != null) {
-            Object result;
-            try {
-                result = teleportAsyncMethod.invoke(entity, location);
-            } catch (IllegalAccessException | InvocationTargetException e) {
-                throw new IllegalStateException("teleportAsync failed for " + entity.getType(), e);
-            }
+            Object result = invokeTeleportAsync(entity, location);
             if (result instanceof CompletableFuture<?> future) {
                 future.thenAccept(teleported -> {
                     if (Boolean.TRUE.equals(teleported)) {
@@ -124,6 +122,23 @@ public final class SchedulerCompat {
         }
         if (entity.teleport(location)) {
             afterTeleport.run();
+        }
+    }
+
+    private static Object invokeTeleportAsync(Entity entity, Location location) {
+        try {
+            return teleportAsyncMethod.invoke(entity, location);
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException("teleportAsync is not accessible for " + entity.getType(), exception);
+        } catch (InvocationTargetException exception) {
+            Throwable cause = exception.getCause();
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException("teleportAsync failed for " + entity.getType(), cause);
         }
     }
 
@@ -262,11 +277,7 @@ public final class SchedulerCompat {
         Runnable retired
     ) {
         if (REGIONIZED) {
-            player.getScheduler().run(
-                    plugin,
-                    task -> runnable.run(),
-                    retired
-            );
+            runOn(player.getScheduler(), plugin, runnable, retired);
         } else {
             Bukkit.getScheduler().runTask(
                     plugin,
@@ -280,12 +291,21 @@ public final class SchedulerCompat {
             JavaPlugin plugin,
             Runnable runnable
     ) {
+        runForEntity(entity, plugin, runnable, null);
+    }
+
+    /**
+     * Runs {@code runnable} on the thread that owns the entity. On Folia {@code retired} runs instead when the
+     * entity is removed first, including when it is already gone and the task cannot be scheduled.
+     */
+    public static void runForEntity(
+            org.bukkit.entity.Entity entity,
+            JavaPlugin plugin,
+            Runnable runnable,
+            Runnable retired
+    ) {
         if (REGIONIZED) {
-            entity.getScheduler().run(
-                    plugin,
-                    task -> runnable.run(),
-                    null
-            );
+            runOn(entity.getScheduler(), plugin, runnable, retired);
         } else {
             Bukkit.getScheduler().runTask(
                     plugin,
@@ -332,18 +352,8 @@ public final class SchedulerCompat {
         long periodTicks
     ) {
         if (REGIONIZED) {
-            long foliaDelay = Math.max(1L, delayTicks);
-            var task = entity.getScheduler().runAtFixedRate(
-                    plugin,
-                    scheduledTask -> runnable.run(),
-                    retired,
-                    foliaDelay,
-                    periodTicks
-            );
-            if (task == null && retired != null) {
-                retired.run();
-            }
-            return task != null ? task::cancel : () -> {};
+            return runAtFixedRateOn(entity.getScheduler(), plugin, runnable, retired,
+                    Math.max(1L, delayTicks), periodTicks);
         }
 
         var task = Bukkit.getScheduler().runTaskTimer(
@@ -373,17 +383,7 @@ public final class SchedulerCompat {
             long delayTicks
     ) {
         if (isRegionized()) {
-            long foliaDelay = Math.max(1L, delayTicks);
-            var task = player.getScheduler().runDelayed(
-                    plugin,
-                    taskRef -> runnable.run(),
-                    retired,
-                    foliaDelay
-            );
-            if (task == null && retired != null) {
-                retired.run();
-            }
-            return task != null ? task::cancel : () -> {};
+            return runDelayedOn(player.getScheduler(), plugin, runnable, retired, Math.max(1L, delayTicks));
         }
 
         var task = Bukkit.getScheduler().runTaskLater(
@@ -401,14 +401,7 @@ public final class SchedulerCompat {
             long delayTicks
     ) {
         if (isRegionized()) {
-            long foliaDelay = Math.max(1L, delayTicks);
-            var task = entity.getScheduler().runDelayed(
-                    plugin,
-                    taskRef -> runnable.run(),
-                    null,
-                    foliaDelay
-            );
-            return task != null ? task::cancel : () -> {};
+            return runDelayedOn(entity.getScheduler(), plugin, runnable, null, Math.max(1L, delayTicks));
         }
 
         var task = Bukkit.getScheduler().runTaskLater(
@@ -417,5 +410,39 @@ public final class SchedulerCompat {
                 delayTicks
         );
         return task::cancel;
+    }
+
+    /*
+     * Folia returns null instead of a task when the entity's scheduler has already retired, and then runs neither
+     * the task nor its retired callback. These helpers run the callback themselves so cleanup is never lost.
+     */
+
+    static ScheduledTaskCompat runOn(EntityScheduler scheduler, Plugin plugin, Runnable runnable,
+            Runnable retired) {
+        ScheduledTask task = scheduler.run(plugin, scheduledTask -> runnable.run(), retired);
+        return handleRefused(task, retired);
+    }
+
+    static ScheduledTaskCompat runDelayedOn(EntityScheduler scheduler, Plugin plugin, Runnable runnable,
+            Runnable retired, long delayTicks) {
+        ScheduledTask task = scheduler.runDelayed(plugin, scheduledTask -> runnable.run(), retired, delayTicks);
+        return handleRefused(task, retired);
+    }
+
+    static ScheduledTaskCompat runAtFixedRateOn(EntityScheduler scheduler, Plugin plugin, Runnable runnable,
+            Runnable retired, long delayTicks, long periodTicks) {
+        ScheduledTask task = scheduler.runAtFixedRate(plugin, scheduledTask -> runnable.run(), retired,
+                delayTicks, periodTicks);
+        return handleRefused(task, retired);
+    }
+
+    private static ScheduledTaskCompat handleRefused(ScheduledTask task, Runnable retired) {
+        if (task != null) {
+            return task::cancel;
+        }
+        if (retired != null) {
+            retired.run();
+        }
+        return () -> { };
     }
 }
