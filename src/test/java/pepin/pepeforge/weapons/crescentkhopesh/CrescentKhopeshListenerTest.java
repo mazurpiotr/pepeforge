@@ -130,6 +130,63 @@ class CrescentKhopeshListenerTest {
     }
 
     @Test
+    void stopFromAnotherThreadDoesNotWaitForAStrikeDispatchingDamageEvents() throws InterruptedException {
+        plugin.getConfig().set("mechanics.crescent_khopesh.moonstrike_mode", "SWEEP");
+        rebuildListener();
+        boolean[] stoppedDuringStrike = new boolean[1];
+        try (var animations = mockConstruction(MoonSweepAuraEffect.class);
+                var attacks = mockConstruction(MoonSweep.class, (sweep, context) -> doAnswer(call -> {
+                    // Stands in for a slow damage listener in another plugin while a reload stops the weapon.
+                    Thread reload = new Thread(listener::stop);
+                    reload.start();
+                    reload.join(2000L);
+                    stoppedDuringStrike[0] = !reload.isAlive();
+                    return null;
+                }).when(sweep).strike())) {
+            doCallRealMethod().when(listener).activate(any(), any());
+            listener.activate(player, target.getUniqueId());
+
+            org.junit.jupiter.api.Assertions.assertTrue(stoppedDuringStrike[0]);
+            verify(animations.constructed().getFirst()).stop();
+        }
+    }
+
+    @Test
+    void stopDuringAuraRegistrationWithdrawsTheSweepWithoutStriking() {
+        plugin.getConfig().set("mechanics.crescent_khopesh.moonstrike_mode", "SWEEP");
+        rebuildListener();
+        doAnswer(call -> {
+            listener.stop();
+            return null;
+        }).when(auraManager).addOrExtendActiveAura(eq(player), any(MoonSweepAuraEffect.class), anyInt());
+        try (var animations = mockConstruction(MoonSweepAuraEffect.class);
+                var attacks = mockConstruction(MoonSweep.class)) {
+            doCallRealMethod().when(listener).activate(any(), any());
+            listener.activate(player, target.getUniqueId());
+
+            org.junit.jupiter.api.Assertions.assertTrue(attacks.constructed().isEmpty());
+            verify(auraManager).removeActiveAura(player, MoonSweepAuraEffect.class);
+            verify(animations.constructed().getFirst(), atLeastOnce()).stop();
+        }
+    }
+
+    @Test
+    void stopBeforeTheWaveIsRegisteredStopsItInsteadOfStartingIt() {
+        doAnswer(call -> {
+            listener.stop();
+            return null;
+        }).when(shield).grant(eq(player), anyString(), anyDouble(), anyDouble(), anyInt());
+        try (var waves = mockConstruction(MoonWave.class)) {
+            doCallRealMethod().when(listener).activate(any(), any());
+            listener.activate(player, target.getUniqueId());
+
+            MoonWave wave = waves.constructed().getFirst();
+            verify(wave).stop();
+            verify(wave, never()).start();
+        }
+    }
+
+    @Test
     void configuredHitRequirementControlsActivation() {
         plugin.getConfig().set("mechanics.crescent_khopesh.hits_required", 5);
         rebuildListener();
