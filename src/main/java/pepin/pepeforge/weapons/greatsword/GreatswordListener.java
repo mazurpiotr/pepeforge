@@ -19,6 +19,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -388,6 +389,12 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     @EventHandler(priority = EventPriority.LOWEST)
     public void onItemHeld(PlayerItemHeldEvent event) {
         clearPlayerState(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        // Combo and swing ticks use the previous world's clock, which may be ahead of the new one.
+        forgetPlayerState(event.getPlayer().getUniqueId());
     }
 
     @EventHandler

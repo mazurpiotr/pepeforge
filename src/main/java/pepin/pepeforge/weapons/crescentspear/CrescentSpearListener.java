@@ -13,6 +13,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -239,6 +240,14 @@ public final class CrescentSpearListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
         cancelPlayerTasks(playerId);
+        chargeManager.clearTransientState(playerId);
+        specialAttackUntilTick.remove(playerId);
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        // Tick windows use the previous world's clock, which may be ahead of the new one.
+        UUID playerId = event.getPlayer().getUniqueId();
         chargeManager.clearTransientState(playerId);
         specialAttackUntilTick.remove(playerId);
     }

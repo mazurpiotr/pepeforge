@@ -12,12 +12,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.world.WorldMock;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -104,6 +106,42 @@ class StormcleaverListenerTest {
             clearInvocations(online);
             playerTasks.remove(0).run();
             verifyNoInteractions(online);
+        }
+    }
+
+    @Test
+    void chargesDecayAfterMovingToAWorldWithAYoungerClock() {
+        WorldMock previous = (WorldMock) player.getWorld();
+        previous.setGameTime(10_000L);
+        listener.onDamage(hit(mock(Zombie.class)));
+        assertEquals(1, charges.getCharges(player));
+
+        WorldMock younger = MockBukkit.getMock().addSimpleWorld("younger_" + player.getUniqueId());
+        younger.setGameTime(100L);
+        player.teleport(younger.getSpawnLocation());
+        listener.onWorldChange(new PlayerChangedWorldEvent(player, previous));
+
+        List<Runnable> timers = new ArrayList<>();
+        try (var scheduler = mockStatic(SchedulerCompat.class)) {
+            scheduler.when(() -> SchedulerCompat.runForPlayer(eq(player), eq(plugin), any(Runnable.class)))
+                    .thenAnswer(call -> {
+                        call.<Runnable>getArgument(2).run();
+                        return null;
+                    });
+            scheduler.when(() -> SchedulerCompat.runTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong()))
+                    .thenAnswer(call -> {
+                        timers.add(call.getArgument(1));
+                        return mock(ScheduledTaskCompat.class);
+                    });
+            listener.startStatusTask();
+
+            timers.get(0).run();
+            assertEquals(1, charges.getCharges(player));
+            younger.setGameTime(100L + StormcleaverDefinition.DEFAULT_CHARGE_DECAY_INTERVAL);
+            timers.get(0).run();
+            assertEquals(0, charges.getCharges(player));
+        } finally {
+            listener.stop();
         }
     }
 

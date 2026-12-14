@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.world.WorldMock;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -69,6 +71,23 @@ class CrescentSpearListenerTest {
     @Test
     void mobHitsGrantCharges() {
         listener.onSuccessfulDamage(hit(mock(Zombie.class)));
+        assertEquals(1, charges.getCharges(player));
+    }
+
+    @Test
+    void worldChangeForgetsActiveSkillWindowFromTheOtherWorldsClock() {
+        WorldMock previous = (WorldMock) player.getWorld();
+        previous.setGameTime(10_000L);
+        charges.setCharges(player, CrescentSpearDefinition.DEFAULT_CHARGES_REQUIRED);
+        listener.onSuccessfulDamage(hit(mock(Zombie.class)));
+        assertEquals(0, charges.getCharges(player));
+
+        WorldMock younger = MockBukkit.getMock().addSimpleWorld("younger_" + player.getUniqueId());
+        younger.setGameTime(100L);
+        player.teleport(younger.getSpawnLocation());
+        listener.onWorldChange(new PlayerChangedWorldEvent(player, previous));
+        listener.onSuccessfulDamage(hit(mock(Zombie.class)));
+
         assertEquals(1, charges.getCharges(player));
     }
 

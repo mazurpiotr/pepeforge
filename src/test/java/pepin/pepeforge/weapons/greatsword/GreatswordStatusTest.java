@@ -15,6 +15,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -283,6 +284,22 @@ class GreatswordStatusTest {
 
             assertTrue(fixture.tasks.isEmpty());
             verify(fixture.player, never()).addPotionEffect(any(PotionEffect.class));
+        }
+    }
+
+    @Test
+    void worldChangeForgetsSwingTicksFromTheOtherWorldsClock() {
+        try (Fixture fixture = new Fixture()) {
+            fixture.swingAt(10_000);
+            fixture.tick(10_002);
+            verify(fixture.world).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
+
+            fixture.listener.onWorldChange(new PlayerChangedWorldEvent(fixture.player, mock(World.class)));
+            fixture.swingAt(100);
+            fixture.tick(102);
+
+            verify(fixture.world, times(2)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                    anyFloat(), anyFloat());
         }
     }
 

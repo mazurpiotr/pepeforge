@@ -41,6 +41,19 @@ class ChargeManagerTest {
     }
 
     @Test
+    void decayRestartsWindowWhenClockMovesBackwards() {
+        Player player = MockBukkit.getMock().addPlayer();
+        ChargeManager manager = new ChargeManager(new NamespacedKey(plugin, "test_backwards"));
+
+        manager.addCharge(player, 5, 10_000);
+        manager.addCharge(player, 5, 10_000);
+
+        assertEquals(2, manager.decay(player, 100, 5, 1));
+        assertEquals(2, manager.decay(player, 104, 5, 1));
+        assertEquals(1, manager.decay(player, 105, 5, 1));
+    }
+
+    @Test
     void resetClearsChargesAndTransientDecayState() {
         Player player = MockBukkit.getMock().addPlayer();
         ChargeManager manager = new ChargeManager(new NamespacedKey(plugin, "test_reset"));

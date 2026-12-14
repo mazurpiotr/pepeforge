@@ -14,6 +14,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -160,6 +161,12 @@ public final class StormcleaverListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         cleanupPlayer(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        // The last charge tick uses the previous world's clock, which may be ahead of the new one.
+        chargeManager.clearTransientState(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
