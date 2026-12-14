@@ -316,7 +316,7 @@ public final class ConfigMenuListener implements Listener {
         String itemId = itemIdentification.getItemId(clicked);
         if (itemId != null) {
             defer(player, event.getView().getTopInventory(), session ->
-                    show(session, ItemConfigMenu.create(itemId, itemAvailability, plugin)));
+                    show(session, ItemConfigMenu.create(itemId, itemAvailability, plugin, lang)));
         }
     }
 
@@ -394,7 +394,7 @@ public final class ConfigMenuListener implements Listener {
 
         if (refresh) {
             markDirty(player);
-            ItemConfigMenu.refresh(event.getView().getTopInventory(), itemAvailability, plugin);
+            ItemConfigMenu.refresh(event.getView().getTopInventory(), itemAvailability, plugin, lang);
         }
     }
 

@@ -49,7 +49,7 @@ class ObsidianGlaiveConfigTest {
         when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
         when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
 
-        Inventory inventory = ItemConfigMenu.create(ItemIds.OBSIDIAN_GLAIVE, availability, plugin);
+        Inventory inventory = ItemConfigMenu.create(ItemIds.OBSIDIAN_GLAIVE, availability, plugin, lang);
 
         assertNotNull(inventory.getItem(11));
         assertNotNull(inventory.getItem(15));

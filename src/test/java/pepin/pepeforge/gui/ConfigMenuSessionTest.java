@@ -27,6 +27,7 @@ import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.lang.TestLanguages;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -325,7 +326,7 @@ class ConfigMenuSessionTest {
             when(availability.isEnabled(ItemIds.KATANA))
                     .thenAnswer(call -> config.getBoolean("items.katana.enabled", true));
             when(availability.isRecipeEnabled(ItemIds.KATANA)).thenReturn(true);
-            when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
+            TestLanguages.answerText(lang, "en_us");
             when(lang.message(anyString())).thenAnswer(call -> call.getArgument(0));
             scheduler.when(() -> SchedulerCompat.runLaterForPlayer(
                     any(Player.class), eq(plugin), any(Runnable.class), any(Runnable.class), eq(1L)))

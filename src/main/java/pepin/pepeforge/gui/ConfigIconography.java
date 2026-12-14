@@ -9,7 +9,6 @@ import org.bukkit.block.banner.PatternType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
 import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.util.ColorUtil;
 
 public final class ConfigIconography {
 
@@ -25,7 +24,7 @@ public final class ConfigIconography {
     private ConfigIconography() {
     }
 
-    public static @NonNull ItemStack createStateButton(boolean enabled) {
+    public static @NonNull ItemStack createStateButton(boolean enabled, String displayName) {
         DyeColor color = enabled ? DyeColor.GREEN : DyeColor.RED;
         ItemStack button = new ItemStack(Material.BLACK_BANNER);
         BannerMeta meta = (BannerMeta) Objects.requireNonNull(button.getItemMeta());
@@ -33,12 +32,12 @@ public final class ConfigIconography {
                 new Pattern(color, PatternType.HALF_HORIZONTAL),
                 new Pattern(color, PatternType.GRADIENT),
                 new Pattern(DyeColor.BLACK, PatternType.BORDER)));
-        meta.setDisplayName(enabled ? ColorUtil.GREEN + "Enabled" : ColorUtil.RED + "Disabled");
+        meta.setDisplayName(displayName);
         button.setItemMeta(meta);
         return button;
     }
 
-    public static @NonNull ItemStack createBackButton() {
+    public static @NonNull ItemStack createBackButton(String displayName) {
         ItemStack button = new ItemStack(Material.WHITE_BANNER);
         BannerMeta meta = (BannerMeta) Objects.requireNonNull(button.getItemMeta());
         meta.setPatterns(List.of(
@@ -46,12 +45,12 @@ public final class ConfigIconography {
                 new Pattern(DyeColor.WHITE, PatternType.SQUARE_TOP_RIGHT),
                 new Pattern(DyeColor.WHITE, PatternType.SQUARE_BOTTOM_RIGHT),
                 new Pattern(DyeColor.WHITE, PatternType.STRIPE_RIGHT)));
-        meta.setDisplayName(ColorUtil.YELLOW + "Back");
+        meta.setDisplayName(displayName);
         button.setItemMeta(meta);
         return button;
     }
 
-    public static @NonNull ItemStack createNextButton() {
+    public static @NonNull ItemStack createNextButton(String displayName) {
         ItemStack button = new ItemStack(Material.BLUE_BANNER);
         BannerMeta meta = (BannerMeta) Objects.requireNonNull(button.getItemMeta());
         meta.setPatterns(List.of(
@@ -60,7 +59,7 @@ public final class ConfigIconography {
                 new Pattern(DyeColor.BLUE, PatternType.SQUARE_TOP_LEFT),
                 new Pattern(DyeColor.BLUE, PatternType.SQUARE_BOTTOM_LEFT),
                 new Pattern(DyeColor.BLUE, PatternType.BORDER)));
-        meta.setDisplayName(ColorUtil.YELLOW + "Next");
+        meta.setDisplayName(displayName);
         button.setItemMeta(meta);
         return button;
     }

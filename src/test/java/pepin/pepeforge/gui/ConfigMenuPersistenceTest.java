@@ -35,6 +35,7 @@ import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.lang.TestLanguages;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -181,7 +182,7 @@ class ConfigMenuPersistenceTest {
             when(availability.isRecipeEnabled(ItemIds.ANCHOR)).thenAnswer(call ->
                     plugin.getConfig().getBoolean("items.anchor.enabled", true)
                             && plugin.getConfig().getBoolean("items.anchor.recipe_enabled", true));
-            when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
+            TestLanguages.answerText(lang, "en_us");
             when(lang.message(anyString())).thenAnswer(call -> call.getArgument(0));
             scheduler.when(() -> SchedulerCompat.isOwnedByCurrentRegion(any(Entity.class))).thenReturn(true);
             scheduler.when(() -> SchedulerCompat.runLaterForPlayer(
@@ -211,9 +212,9 @@ class ConfigMenuPersistenceTest {
 
         private void assertAvailability(boolean itemEnabled, boolean recipeEnabled) {
             assertTrue(inventory.getItem(11).getItemMeta().getDisplayName()
-                    .contains(itemEnabled ? "TRUE" : "FALSE"));
+                    .contains(itemEnabled ? "ENABLED" : "DISABLED"));
             assertTrue(inventory.getItem(15).getItemMeta().getDisplayName()
-                    .contains(recipeEnabled ? "TRUE" : "FALSE"));
+                    .contains(recipeEnabled ? "ENABLED" : "DISABLED"));
         }
 
         private void enterAnchorMenu() {

@@ -10,29 +10,32 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.ConfigIconography;
-import pepin.pepeforge.util.ColorUtil;
+import pepin.pepeforge.gui.ConfigText;
 import pepin.pepeforge.weapons.rapier.IceRapierSettings;
 
 public final class IceRapierConfig {
 
     private final PepeForgePlugin plugin;
+    private final ConfigText text;
 
-    public IceRapierConfig(PepeForgePlugin plugin) {
+    public IceRapierConfig(PepeForgePlugin plugin, ConfigText text) {
         this.plugin = plugin;
+        this.text = text;
     }
 
     public void build(Inventory inventory) {
-        inventory.setItem(18, button(ConfigIconography.RESET, ColorUtil.RED + "Reset Ice Rapier Defaults",
-                List.of(ColorUtil.GRAY + "Reset only Ice Rapier settings",
-                        ColorUtil.GRAY + "Reload the plugin to apply changes")));
+        inventory.setItem(18, button(ConfigIconography.RESET, text.config("ice_rapier.reset.title"),
+                List.of(text.config("ice_rapier.reset.lore"), text.common("reload_to_apply"))));
         for (Setting setting : Setting.values()) {
+            String base = "ice_rapier.settings." + setting.key;
             inventory.setItem(setting.slot, button(setting.icon,
-                    ColorUtil.GOLD + setting.label + ": " + ColorUtil.GREEN
-                            + setting.format(setting.current(plugin.getConfig())),
-                    List.of(ColorUtil.GRAY + setting.description,
-                            ColorUtil.GRAY + "Range: " + setting.format(setting.min) + " - " + setting.format(setting.max),
-                            ColorUtil.GRAY + "Left-Click: -1 | Right-Click: +1",
-                            ColorUtil.GRAY + "Reload the plugin to apply changes")));
+                    text.setting(text.config(base + ".name"),
+                            setting.format(text, setting.current(plugin.getConfig()))),
+                    List.of(text.config(base + ".description"),
+                            text.range(setting.format(text, setting.min), setting.format(text, setting.max)),
+                            text.decrease("1"),
+                            text.increase("1"),
+                            text.common("reload_to_apply"))));
         }
     }
 
@@ -48,42 +51,40 @@ public final class IceRapierConfig {
     }
 
     enum Setting {
-        MIN_DAMAGE(19, "min_damage", "Minimum Damage", Material.IRON_INGOT,
+        MIN_DAMAGE(19, "min_damage", Material.IRON_INGOT,
                 IceRapierSettings.DEFAULT_MIN_DAMAGE, IceRapierSettings.MIN_DAMAGE,
-                IceRapierSettings.MAX_DAMAGE, false, "HP", "Damage near the end of the blade's durability"),
-        MAX_DAMAGE(20, "max_damage", "Maximum Damage", Material.DIAMOND,
+                IceRapierSettings.MAX_DAMAGE, false, "hp"),
+        MAX_DAMAGE(20, "max_damage", Material.DIAMOND,
                 IceRapierSettings.DEFAULT_MAX_DAMAGE, IceRapierSettings.MIN_DAMAGE,
-                IceRapierSettings.MAX_DAMAGE, false, "HP", "Damage when the blade is fully repaired"),
-        DURABILITY(21, "max_durability", "Maximum Durability", Material.ANVIL,
+                IceRapierSettings.MAX_DAMAGE, false, "hp"),
+        DURABILITY(21, "max_durability", Material.ANVIL,
                 IceRapierSettings.DEFAULT_MAX_DURABILITY, IceRapierSettings.MIN_DURABILITY,
-                IceRapierSettings.MAX_DURABILITY, true, "points", "Custom maximum blade durability"),
-        FREEZE(22, "freeze_ticks", "Freeze Meter", Material.POWDER_SNOW_BUCKET,
+                IceRapierSettings.MAX_DURABILITY, true, "points"),
+        FREEZE(22, "freeze_ticks", Material.POWDER_SNOW_BUCKET,
                 IceRapierSettings.DEFAULT_FREEZE_TICKS, IceRapierSettings.MIN_FREEZE_TICKS,
-                IceRapierSettings.MAX_FREEZE_TICKS, true, "ticks", "Both modes; naturally decays, not a duration");
+                IceRapierSettings.MAX_FREEZE_TICKS, true, "ticks");
 
         final int slot;
         final String path;
-        final String label;
+        final String key;
         final Material icon;
         final double defaultValue;
         final double min;
         final double max;
         final boolean integer;
         final String unit;
-        final String description;
 
-        Setting(int slot, String key, String label, Material icon, double defaultValue,
-                double min, double max, boolean integer, String unit, String description) {
+        Setting(int slot, String key, Material icon, double defaultValue,
+                double min, double max, boolean integer, String unit) {
             this.slot = slot;
             this.path = "mechanics.ice_rapier." + key;
-            this.label = label;
+            this.key = key;
             this.icon = icon;
             this.defaultValue = defaultValue;
             this.min = min;
             this.max = max;
             this.integer = integer;
             this.unit = unit;
-            this.description = description;
         }
 
         double current(FileConfiguration config) {
@@ -104,8 +105,8 @@ public final class IceRapierConfig {
             }
         }
 
-        String format(double value) {
-            return (integer ? Integer.toString((int) value) : String.format(Locale.ROOT, "%.2f", value)) + " " + unit;
+        String format(ConfigText text, double value) {
+            return text.unit(unit, integer ? Integer.toString((int) value) : String.format(Locale.ROOT, "%.2f", value));
         }
     }
 }

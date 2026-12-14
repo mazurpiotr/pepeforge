@@ -1,0 +1,141 @@
+package pepin.pepeforge.gui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.lang.TestLanguages;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
+import pepin.pepeforge.weapons.greatsword.GreatswordDefinition;
+
+class ConfigMenuLocalizationTest {
+
+    /** English fragments that must not appear in the Polish menus. */
+    private static final List<String> ENGLISH_FRAGMENTS = List.of(
+            "left-click", "right-click", "range:", "reset", "click to", "enabled", "disabled",
+            "damage", "cooldown", "blocks", "ticks", "back", "reload", "config");
+
+    private PepeForgePlugin plugin;
+    private YamlConfiguration config;
+    private ItemAvailabilityService availability;
+    private PluginLang polish;
+
+    @BeforeAll
+    static void startServer() {
+        MockBukkit.mock();
+    }
+
+    @AfterAll
+    static void stopServer() {
+        MockBukkit.unmock();
+    }
+
+    @BeforeEach
+    void setup() {
+        plugin = mock(PepeForgePlugin.class);
+        config = new YamlConfiguration();
+        when(plugin.getConfig()).thenReturn(config);
+        availability = mock(ItemAvailabilityService.class);
+        polish = TestLanguages.answerText(mock(PluginLang.class), "pl_pl");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            ItemIds.ANCHOR, ItemIds.IRON_WIND_BLADE, ItemIds.IRON_RAPIER, ItemIds.ICE_RAPIER,
+            ItemIds.IRON_GREATSWORD, ItemIds.STORMCLEAVER, ItemIds.EMBERFANG, ItemIds.OBSIDIAN_GLAIVE,
+            ItemIds.CRESCENT_KHOPESH})
+    void itemMenusAreFullyTranslated(String itemId) {
+        when(availability.isEnabled(itemId)).thenReturn(true);
+        assertTranslated(ItemConfigMenu.create(itemId, availability, plugin, polish), itemId);
+    }
+
+    @Test
+    void alternativeModeControlsAreTranslated() {
+        config.set(GreatswordDefinition.MOMENTUM_MODE_PATH, "CONTINUOUS");
+        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, "WAVE");
+
+        Inventory greatsword = ItemConfigMenu.create(ItemIds.IRON_GREATSWORD, availability, plugin, polish);
+        Inventory khopesh = ItemConfigMenu.create(ItemIds.CRESCENT_KHOPESH, availability, plugin, polish);
+
+        assertTrue(greatsword.getItem(23) != null, "The idle limit button is shown in CONTINUOUS mode");
+        assertTranslated(greatsword, "greatsword CONTINUOUS");
+        assertTranslated(khopesh, "khopesh WAVE");
+    }
+
+    @Test
+    void mainMenuIsTranslated() {
+        ItemRegistry registry = mock(ItemRegistry.class);
+        ItemFactory factory = mock(ItemFactory.class);
+        when(registry.itemIds()).thenReturn(List.of(ItemIds.ANCHOR));
+        when(factory.create(ItemIds.ANCHOR)).thenReturn(new ItemStack(Material.ANVIL));
+
+        Inventory inventory = ConfigMenu.create(registry, factory, availability, plugin, polish);
+
+        assertEquals("§cWYŁĄCZONY", inventory.getItem(0).getItemMeta().getLore().getFirst());
+        assertEquals("§ePrzeładuj plugin", inventory.getItem(53).getItemMeta().getDisplayName());
+        assertTranslated(inventory, "main menu");
+    }
+
+    @Test
+    void englishTextsKeepTheirPreviousWording() {
+        PluginLang english = TestLanguages.answerText(mock(PluginLang.class), "en_us");
+        config.set("mechanics.anchor.snare_duration", 30);
+
+        Inventory inventory = ItemConfigMenu.create(ItemIds.ANCHOR, availability, plugin, english);
+
+        assertEquals("§6Snare Duration: §a1.5s (30 ticks)", inventory.getItem(24).getItemMeta().getDisplayName());
+        assertEquals(List.of("§7Left-Click: -0.5s", "§7Right-Click: +0.5s"),
+                inventory.getItem(20).getItemMeta().getLore());
+        assertEquals("§eBack", inventory.getItem(26).getItemMeta().getDisplayName());
+    }
+
+    private static void assertTranslated(Inventory inventory, String menu) {
+        List<String> texts = new ArrayList<>();
+        for (ItemStack item : inventory.getContents()) {
+            if (item == null) {
+                continue;
+            }
+            ItemMeta meta = item.getItemMeta();
+            if (meta == null) {
+                continue;
+            }
+            texts.add(meta.getDisplayName());
+            if (meta.hasLore()) {
+                texts.addAll(meta.getLore());
+            }
+        }
+        assertFalse(texts.isEmpty(), "No controls in " + menu);
+        for (String text : texts) {
+            assertFalse(text.contains("messages."), menu + " shows a missing key: " + text);
+            assertFalse(text.matches(".*\\{[a-z_]+}.*"), menu + " shows an unresolved placeholder: " + text);
+            String lower = text.toLowerCase(Locale.ROOT);
+            for (String fragment : ENGLISH_FRAGMENTS) {
+                assertFalse(lower.contains(fragment), menu + " shows English text '" + fragment + "': " + text);
+            }
+        }
+    }
+}

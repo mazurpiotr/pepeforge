@@ -16,7 +16,6 @@ import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.lang.PluginLang;
-import pepin.pepeforge.util.ColorUtil;
 
 public final class ConfigMenu {
     public static final int METRICS_SLOT = 51;
@@ -27,10 +26,11 @@ public final class ConfigMenu {
     public static @NonNull Inventory create(ItemRegistry itemRegistry, ItemFactory itemFactory,
                                             ItemAvailabilityService itemAvailability,
                                             JavaPlugin plugin, PluginLang lang) {
+        ConfigText text = new ConfigText(lang);
         Inventory inventory = Objects.requireNonNull(Bukkit.createInventory(
                 new Holder(),
                 54,
-                ColorUtil.DARK_GRAY + "Configuration"));
+                text.common("menu_title")));
 
         int slot = 0;
         for (String itemId : itemRegistry.itemIds()) {
@@ -39,7 +39,7 @@ public final class ConfigMenu {
                 ItemMeta meta = item.getItemMeta();
                 if (meta != null) {
                     java.util.List<String> lore = meta.hasLore() ? meta.getLore() : new java.util.ArrayList<>();
-                    lore.add(0, ColorUtil.RED + "DISABLED");
+                    lore.add(0, text.common("item_disabled"));
                     meta.setLore(lore);
                     item.setItemMeta(meta);
                 }
@@ -50,7 +50,7 @@ public final class ConfigMenu {
         ItemStack reloadBtn = new ItemStack(Material.NETHER_STAR);
         ItemMeta meta = reloadBtn.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(ColorUtil.YELLOW + "Reload Plugin");
+            meta.setDisplayName(text.common("reload_plugin"));
             reloadBtn.setItemMeta(meta);
         }
         inventory.setItem(53, reloadBtn);
@@ -61,10 +61,10 @@ public final class ConfigMenu {
 
     public static void updateMetricsButton(Inventory inventory, JavaPlugin plugin, PluginLang lang) {
         boolean enabled = plugin.getConfig().getBoolean("metrics.enabled", true);
-        ItemStack button = ConfigIconography.createStateButton(enabled);
+        ItemStack button = ConfigIconography.createStateButton(enabled,
+                lang.text("messages.config.metrics.title"));
         ItemMeta meta = button.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(lang.text("messages.config.metrics.title"));
             meta.setLore(List.of(
                     lang.text("messages.config.metrics.description"),
                     lang.text("messages.config.metrics." + (enabled ? "enabled" : "disabled")),

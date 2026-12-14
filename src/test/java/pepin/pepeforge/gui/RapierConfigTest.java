@@ -27,6 +27,7 @@ import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.lang.TestLanguages;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -83,7 +84,7 @@ class RapierConfigTest {
             return view;
         }).when(player).openInventory(any(Inventory.class));
         PluginLang lang = mock(PluginLang.class);
-        when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
+        TestLanguages.answerText(lang, "en_us");
         listener = new ConfigMenuListener(
                 plugin, registry, factory, identification, availability, lang);
         AtomicReference<Runnable> navigation = new AtomicReference<>();

@@ -1,12 +1,13 @@
 package pepin.pepeforge.gui.itemconfig.windblade;
 
+import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.ConfigIconography;
-import pepin.pepeforge.util.ColorUtil;
+import pepin.pepeforge.gui.ConfigText;
 import pepin.pepeforge.weapons.windblade.WindBladeTier;
 
 import java.util.List;
@@ -14,58 +15,49 @@ import java.util.List;
 public class WindBladeConfig {
 
     private final PepeForgePlugin plugin;
+    private final ConfigText text;
 
-    public WindBladeConfig(PepeForgePlugin plugin) {
+    public WindBladeConfig(PepeForgePlugin plugin, ConfigText text) {
         this.plugin = plugin;
+        this.text = text;
     }
 
     public void build(Inventory inventory) {
+        inventory.setItem(18, button(ConfigIconography.RESET, text.config("wind_blade.reset.title"),
+                List.of(text.config("wind_blade.reset.lore"))));
 
-        ItemStack resetBtn = new ItemStack(ConfigIconography.RESET);
-        ItemMeta resetMeta = resetBtn.getItemMeta();
-        if (resetMeta != null) {
-            resetMeta.setDisplayName(ColorUtil.RED + "Reset Wind Blade Defaults");
-            resetMeta.setLore(List.of(ColorUtil.GRAY + "Reset shared dash settings"));
-            resetBtn.setItemMeta(resetMeta);
-        }
-        inventory.setItem(18, resetBtn);
+        double cooldown = plugin.getConfig().getLong("mechanics.wind_blade.dash_cooldown",
+                WindBladeTier.DEFAULT_DASH_COOLDOWN_MILLIS) / 1000.0D;
+        String cooldownStep = text.unit("seconds", "0.5");
+        inventory.setItem(19, button(ConfigIconography.COOLDOWN,
+                text.setting(name("dash_cooldown"), text.unit("seconds", String.valueOf(cooldown))),
+                List.of(text.decrease(cooldownStep), text.increase(cooldownStep))));
 
-        ItemStack cooldownBtn = new ItemStack(ConfigIconography.COOLDOWN);
-        ItemMeta cooldownMeta = cooldownBtn.getItemMeta();
-        if (cooldownMeta != null) {
-                double cooldown = plugin.getConfig().getLong("mechanics.wind_blade.dash_cooldown",
-                    WindBladeTier.DEFAULT_DASH_COOLDOWN_MILLIS) / 1000.0D;
-            cooldownMeta.setDisplayName(ColorUtil.GOLD + "Dash Cooldown: " + ColorUtil.GREEN + cooldown + "s");
-            cooldownMeta.setLore(List.of(
-                    ColorUtil.GRAY + "Left-Click: -0.5s",
-                    ColorUtil.GRAY + "Right-Click: +0.5s"));
-            cooldownBtn.setItemMeta(cooldownMeta);
-        }
-        inventory.setItem(19, cooldownBtn);
+        double strength = plugin.getConfig().getDouble("mechanics.wind_blade.dash_strength",
+                WindBladeTier.DEFAULT_DASH_STRENGTH);
+        inventory.setItem(20, button(ConfigIconography.STRENGTH,
+                text.setting(name("dash_strength"), String.valueOf(strength)),
+                List.of(text.decrease("0.1"), text.increase("0.1"))));
 
-        ItemStack strengthBtn = new ItemStack(ConfigIconography.STRENGTH);
-        ItemMeta strengthMeta = strengthBtn.getItemMeta();
-        if (strengthMeta != null) {
-                double strength = plugin.getConfig().getDouble("mechanics.wind_blade.dash_strength",
-                    WindBladeTier.DEFAULT_DASH_STRENGTH);
-            strengthMeta.setDisplayName(ColorUtil.GOLD + "Dash Strength: " + ColorUtil.GREEN + strength);
-            strengthMeta.setLore(List.of(
-                    ColorUtil.GRAY + "Left-Click: -0.1",
-                    ColorUtil.GRAY + "Right-Click: +0.1"));
-            strengthBtn.setItemMeta(strengthMeta);
-        }
-        inventory.setItem(20, strengthBtn);
+        boolean gliding = plugin.getConfig().getBoolean("mechanics.wind_blade.dash_while_gliding",
+                WindBladeTier.DEFAULT_DASH_WHILE_GLIDING);
+        inventory.setItem(21, button(ConfigIconography.TOGGLE,
+                text.toggle(name("dash_while_gliding"), gliding),
+                List.of(text.config("wind_blade.settings.dash_while_gliding.description"))));
+    }
 
-        ItemStack glidingBtn = new ItemStack(ConfigIconography.TOGGLE);
-        ItemMeta glidingMeta = glidingBtn.getItemMeta();
-        if (glidingMeta != null) {
-                boolean enabled = plugin.getConfig().getBoolean("mechanics.wind_blade.dash_while_gliding",
-                    WindBladeTier.DEFAULT_DASH_WHILE_GLIDING);
-            glidingMeta.setDisplayName(ColorUtil.GOLD + "Dash While Gliding: "
-                    + (enabled ? ColorUtil.GREEN + "ENABLED" : ColorUtil.RED + "DISABLED"));
-            glidingMeta.setLore(List.of(ColorUtil.GRAY + "Click to toggle Elytra dashing"));
-            glidingBtn.setItemMeta(glidingMeta);
+    private String name(String setting) {
+        return text.config("wind_blade.settings." + setting + ".name");
+    }
+
+    private static ItemStack button(Material material, String title, List<String> lore) {
+        ItemStack button = new ItemStack(material);
+        ItemMeta meta = button.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(title);
+            meta.setLore(lore);
+            button.setItemMeta(meta);
         }
-        inventory.setItem(21, glidingBtn);
+        return button;
     }
 }

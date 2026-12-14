@@ -14,6 +14,12 @@ messages:
     crimson_sword_only: "&cTylko Karmazynowy Miecz."
     setlevel_success: "&aUstawiono poziom Karmazynowego Miecza na {level}."
     invalid_level: "&cNieprawidłowy poziom."
+    migration:
+      usage: "&cUżycie: /pepeforge migration <on|pause|disable>"
+      enabled: "&aLeniwa migracja przedmiotów została w pełni włączona."
+      paused: "&eLeniwa migracja przedmiotów wstrzymana do restartu serwera."
+      disabled: "&cLeniwa migracja przedmiotów została w pełni wyłączona."
+      invalid: "&cNieprawidłowy stan. Użyj on, pause lub disable."
   menu:
     title: "&8Przedmioty Pepe"
     item_received: "&aPrzedmiot dodany do ekwipunku."
@@ -64,7 +70,169 @@ messages:
     reload_runtime_failed: "&cPrzeładowanie nie powiodło się i nie udało się przywrócić poprzedniej konfiguracji. PepeForge jest nieaktywny; usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
     config_rejected: "&cMenu konfiguracji jest niedostępne, ponieważ ostatnie przeładowanie się nie powiodło. Usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
     runtime_inactive: "&cPepeForge jest nieaktywny po nieudanym przeładowaniu. Usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
-    reload_reminder: "&eKonfiguracja zapisana. Użyj przycisku &6Reload Plugin &elub &6/pepeforge reload &eaby zastosować zmiany."
+    reload_reminder: "&eKonfiguracja zapisana. Użyj przycisku &6Przeładuj plugin &elub &6/pepeforge reload &eaby zastosować zmiany."
+    common:
+      menu_title: "&8Konfiguracja"
+      item_menu_title: "&8Konfiguracja: {item}"
+      reload_plugin: "&ePrzeładuj plugin"
+      item_disabled: "&cWYŁĄCZONY"
+      item_enabled: "&fPrzedmiot: {state}"
+      recipe_enabled: "&fReceptura: {state}"
+      back: "&eWróć"
+      next: "&eDalej"
+      state:
+        enabled: "&aWŁĄCZONE"
+        disabled: "&cWYŁĄCZONE"
+      setting: "&6{name}: &a{value}"
+      toggle: "&6{name}: {state}"
+      range: "&7Zakres: {min} - {max}"
+      decrease: "&7LPM: -{step}"
+      increase: "&7PPM: +{step}"
+      click_toggle: "&7Kliknij, aby przełączyć"
+      click_switch: "&7Kliknij, aby zmienić"
+      reload_to_apply: "&7Przeładuj plugin, aby zastosować zmiany"
+      units:
+        seconds: "{value} s"
+        ticks: "{value} tick."
+        seconds_ticks: "{seconds} s ({ticks} tick.)"
+        blocks: "{value} bl."
+        blocks_per_tick: "{value} bl./tick"
+        hp: "{value} HP"
+        hearts: "{value} serc"
+        points: "{value} pkt"
+        hits: "{value} traf."
+        degrees: "{value}°"
+        percent: "{value} %"
+        attacks_per_second: "{value} ataku/s"
+    anchor:
+      reset:
+        title: "&cPrzywróć ustawienia Kotwicy"
+        lore: "&7Przywraca wszystkie ustawienia domyślne"
+      settings:
+        hook:
+          name: "Zarzucenie Kotwicy"
+          description: "&7Kliknij, aby przełączyć umiejętność aktywną"
+        hook_cooldown:
+          name: "Odnowienie Zarzucenia"
+        range:
+          name: "Zasięg"
+        snare:
+          name: "Unieruchomienie"
+          description: "&7Kliknij, aby przełączyć unieruchomienie przy trafieniu"
+        snare_duration:
+          name: "Czas Unieruchomienia"
+        snare_cooldown:
+          name: "Odnowienie Unieruchomienia"
+    greatsword:
+      reset:
+        title: "&cPrzywróć ustawienia Wielkiego Miecza"
+        lore: "&7Przywraca wspólne efekty Momentum"
+      settings:
+        projectile_immunity:
+          name: "Odporność na odrzut od pocisków"
+        micro_dash:
+          name: "Mikrozryw przy zamachu"
+        micro_dash_strength:
+          name: "Siła mikrozrywu"
+        momentum_mode:
+          name: "Tryb Momentum"
+          window: "&7WINDOW: zamach w oknie po sygnale"
+          continuous: "&7CONTINUOUS: każdy naładowany zamach podtrzymuje Momentum"
+        momentum_idle:
+          name: "Limit bezczynności Momentum"
+    emberfang:
+      reset:
+        title: "&cPrzywróć ustawienia Ognistego Kła"
+        lore: "&7Przywraca dodatkowe obrażenia od ognia"
+      settings:
+        fire_damage:
+          name: "Dodatkowe obrażenia od ognia"
+    wind_blade:
+      reset:
+        title: "&cPrzywróć ustawienia Ostrza Wiatru"
+        lore: "&7Przywraca wspólne ustawienia zrywu"
+      settings:
+        dash_cooldown:
+          name: "Odnowienie zrywu"
+        dash_strength:
+          name: "Siła zrywu"
+        dash_while_gliding:
+          name: "Zryw podczas lotu"
+          description: "&7Kliknij, aby przełączyć zryw podczas lotu na Elytrze"
+    stormcleaver:
+      reset:
+        title: "&cPrzywróć ustawienia Rozcinacza Burz"
+        lore: "&7Przywraca wspólne ustawienia Gromowego Uderzenia"
+      settings:
+        charges_required:
+          name: "Wymagane ładunki"
+        jump_multiplier:
+          name: "Mnożnik wybicia"
+        charge_decay:
+          name: "Zanik ładunku"
+    rapier:
+      reset:
+        title: "&cPrzywróć ustawienia rapierów"
+        lore: "&7Przywraca wspólne ustawienia wszystkich trzech rapierów"
+      family_description: "&7Konfiguracja rodziny rapierów"
+      settings:
+        frontal_bonus:
+          name: "Premia z przodu"
+          description: "&7Kliknij, aby przełączyć opcjonalną premię do obrażeń z przodu"
+        iron_damage:
+          name: "Obrażenia żelaznego"
+        diamond_damage:
+          name: "Obrażenia diamentowego"
+        netherite_damage:
+          name: "Obrażenia netherytowego"
+        attack_speed:
+          name: "Szybkość ataku"
+        frontal_bonus_percent:
+          name: "Premia do obrażeń z przodu"
+        frontal_cone:
+          name: "Stożek z przodu"
+    ice_rapier:
+      reset:
+        title: "&cPrzywróć ustawienia Lodowego rapiera"
+        lore: "&7Przywraca tylko ustawienia Lodowego rapiera"
+      settings:
+        min_damage:
+          name: "Minimalne obrażenia"
+          description: "&7Obrażenia pod koniec wytrzymałości ostrza"
+        max_damage:
+          name: "Maksymalne obrażenia"
+          description: "&7Obrażenia przy w pełni naprawionym ostrzu"
+        max_durability:
+          name: "Maksymalna wytrzymałość"
+          description: "&7Własna maksymalna wytrzymałość ostrza"
+        freeze_ticks:
+          name: "Wskaźnik zamarzania"
+          description: "&7Oba tryby; opada samoczynnie, to nie czas trwania"
+    crescent_khopesh:
+      reset:
+        title: "&cPrzywróć ustawienia Khopesza Półksiężyca"
+        lore: "&7Przywraca ustawienia Księżycowego Uderzenia"
+      settings:
+        hits_required:
+          name: "Wymagane trafienia"
+        shield_absorption:
+          name: "Limit tarczy"
+          grant: "&7Każdy cel daje 0,5 HP tarczy (0,25 serca)"
+          expiry: "&7Wygasa 4 sekundy po ostatnim przyroście"
+        wave_range:
+          name: "Zasięg fali"
+        wave_width:
+          name: "Szerokość fali"
+        wave_speed:
+          name: "Prędkość fali"
+        sweep_range:
+          name: "Zasięg zamachu do przodu"
+        sweep_width:
+          name: "Szerokość zamachu"
+        mode:
+          name: "Tryb Księżycowego Uderzenia"
+          switch: "&7Kliknij, aby przełączyć między SWEEP i WAVE"
+          dimensions: "&7Każdy wariant ma własne wymiary"
     obsidian_glaive:
       reset:
         title: "&cPrzywróć ustawienia Glewii Obsydianowej"

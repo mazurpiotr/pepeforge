@@ -53,12 +53,11 @@ public final class ObsidianGlaiveConfig {
     }
 
     private ItemStack createToggle(String setting, boolean enabled) {
-        ItemStack button = ConfigIconography.createStateButton(enabled);
+        String base = "messages.config.obsidian_glaive." + setting;
+        ItemStack button = ConfigIconography.createStateButton(enabled, format(base + ".title", "state",
+                lang.text(base + (enabled ? ".enabled" : ".disabled"))));
         ItemMeta meta = button.getItemMeta();
         if (meta != null) {
-            String base = "messages.config.obsidian_glaive." + setting;
-            meta.setDisplayName(format(base + ".title", "state",
-                    lang.text(base + (enabled ? ".enabled" : ".disabled"))));
             meta.setLore(List.of(lang.text(base + ".description"),
                     lang.text("messages.config.obsidian_glaive.toggle")));
             button.setItemMeta(meta);

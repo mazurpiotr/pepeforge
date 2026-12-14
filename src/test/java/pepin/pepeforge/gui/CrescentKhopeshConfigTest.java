@@ -28,6 +28,7 @@ import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.lang.TestLanguages;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.weapons.crescentkhopesh.MoonstrikeMode;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.*;
 
 class CrescentKhopeshConfigTest {
 
+    private PluginLang lang;
     private static final String PATH = "mechanics.crescent_khopesh.";
     private PepeForgePlugin plugin;
     private ItemFactory factory;
@@ -85,8 +87,8 @@ class CrescentKhopeshConfigTest {
             inventory = call.getArgument(0);
             return view;
         }).when(player).openInventory(any(Inventory.class));
-        PluginLang lang = mock(PluginLang.class);
-        when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
+        lang = mock(PluginLang.class);
+        TestLanguages.answerText(lang, "en_us");
         listener = new ConfigMenuListener(
                 plugin, registry, factory, identification, availability, lang);
         AtomicReference<Runnable> navigation = new AtomicReference<>();
@@ -189,7 +191,7 @@ class CrescentKhopeshConfigTest {
     void missingOrInvalidModeUsesSweepAndShowsSweepDimensionsWithoutSpeed() {
         config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, null);
         assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
-        ItemConfigMenu.refresh(inventory, availability, plugin);
+        ItemConfigMenu.refresh(inventory, availability, plugin, lang);
         assertTrue(inventory.getItem(21).getItemMeta().getDisplayName().contains("2.00 blocks"));
         assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("3.00 blocks"));
         assertNull(inventory.getItem(23));

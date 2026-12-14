@@ -14,6 +14,12 @@ messages:
     crimson_sword_only: "&cOnly Crimson Sword is supported."
     setlevel_success: "&aCrimson Sword level set to {level}."
     invalid_level: "&cInvalid level."
+    migration:
+      usage: "&cUsage: /pepeforge migration <on|pause|disable>"
+      enabled: "&aLazy Item Migration enabled completely."
+      paused: "&eLazy Item Migration paused until restart."
+      disabled: "&cLazy Item Migration disabled completely."
+      invalid: "&cInvalid state. Use on, pause, or disable."
   menu:
     title: "&8Pepe Items"
     item_received: "&aItem added to your inventory."
@@ -65,6 +71,168 @@ messages:
     config_rejected: "&cThe configuration menu is unavailable because the last reload failed. Fix the problem shown in the console and run &6/pepeforge reload&c."
     runtime_inactive: "&cPepeForge is inactive after a failed reload. Fix the problem shown in the console and run &6/pepeforge reload&c."
     reload_reminder: "&eConfiguration saved. Use the &6Reload Plugin &ebutton or &6/pepeforge reload &eto apply changes."
+    common:
+      menu_title: "&8Configuration"
+      item_menu_title: "&8Config: {item}"
+      reload_plugin: "&eReload Plugin"
+      item_disabled: "&cDISABLED"
+      item_enabled: "&fItem: {state}"
+      recipe_enabled: "&fCrafting Recipe: {state}"
+      back: "&eBack"
+      next: "&eNext"
+      state:
+        enabled: "&aENABLED"
+        disabled: "&cDISABLED"
+      setting: "&6{name}: &a{value}"
+      toggle: "&6{name}: {state}"
+      range: "&7Range: {min} - {max}"
+      decrease: "&7Left-Click: -{step}"
+      increase: "&7Right-Click: +{step}"
+      click_toggle: "&7Click to toggle"
+      click_switch: "&7Click to switch"
+      reload_to_apply: "&7Reload the plugin to apply changes"
+      units:
+        seconds: "{value}s"
+        ticks: "{value} ticks"
+        seconds_ticks: "{seconds}s ({ticks} ticks)"
+        blocks: "{value} blocks"
+        blocks_per_tick: "{value} blocks/tick"
+        hp: "{value} HP"
+        hearts: "{value} hearts"
+        points: "{value} points"
+        hits: "{value} hits"
+        degrees: "{value} degrees"
+        percent: "{value} %"
+        attacks_per_second: "{value} attacks/s"
+    anchor:
+      reset:
+        title: "&cReset Anchor Defaults"
+        lore: "&7Reset all settings to default values"
+      settings:
+        hook:
+          name: "Hook Ability"
+          description: "&7Click to toggle active ability"
+        hook_cooldown:
+          name: "Hook Cooldown"
+        range:
+          name: "Range"
+        snare:
+          name: "Snare Passive"
+          description: "&7Click to toggle basic hit snare"
+        snare_duration:
+          name: "Snare Duration"
+        snare_cooldown:
+          name: "Snare Cooldown"
+    greatsword:
+      reset:
+        title: "&cReset Greatsword Defaults"
+        lore: "&7Reset shared momentum effects"
+      settings:
+        projectile_immunity:
+          name: "Projectile Knockback Immunity"
+        micro_dash:
+          name: "Swing Micro Dash"
+        micro_dash_strength:
+          name: "Micro Dash Strength"
+        momentum_mode:
+          name: "Momentum Mode"
+          window: "&7WINDOW: swing inside the window after the cue"
+          continuous: "&7CONTINUOUS: any charged swing keeps Momentum"
+        momentum_idle:
+          name: "Momentum Idle Limit"
+    emberfang:
+      reset:
+        title: "&cReset Emberfang Defaults"
+        lore: "&7Reset bonus fire damage"
+      settings:
+        fire_damage:
+          name: "Bonus Fire Damage"
+    wind_blade:
+      reset:
+        title: "&cReset Wind Blade Defaults"
+        lore: "&7Reset shared dash settings"
+      settings:
+        dash_cooldown:
+          name: "Dash Cooldown"
+        dash_strength:
+          name: "Dash Strength"
+        dash_while_gliding:
+          name: "Dash While Gliding"
+          description: "&7Click to toggle Elytra dashing"
+    stormcleaver:
+      reset:
+        title: "&cReset Stormcleaver Defaults"
+        lore: "&7Reset shared dive settings"
+      settings:
+        charges_required:
+          name: "Required Charges"
+        jump_multiplier:
+          name: "Jump Multiplier"
+        charge_decay:
+          name: "Charge Decay"
+    rapier:
+      reset:
+        title: "&cReset Rapier Defaults"
+        lore: "&7Reset shared settings for all three tiers"
+      family_description: "&7Rapier family configuration"
+      settings:
+        frontal_bonus:
+          name: "Frontal Bonus"
+          description: "&7Click to toggle the optional frontal damage bonus"
+        iron_damage:
+          name: "Iron Damage"
+        diamond_damage:
+          name: "Diamond Damage"
+        netherite_damage:
+          name: "Netherite Damage"
+        attack_speed:
+          name: "Attack Speed"
+        frontal_bonus_percent:
+          name: "Frontal Damage Bonus"
+        frontal_cone:
+          name: "Frontal Cone"
+    ice_rapier:
+      reset:
+        title: "&cReset Ice Rapier Defaults"
+        lore: "&7Reset only Ice Rapier settings"
+      settings:
+        min_damage:
+          name: "Minimum Damage"
+          description: "&7Damage near the end of the blade's durability"
+        max_damage:
+          name: "Maximum Damage"
+          description: "&7Damage when the blade is fully repaired"
+        max_durability:
+          name: "Maximum Durability"
+          description: "&7Custom maximum blade durability"
+        freeze_ticks:
+          name: "Freeze Meter"
+          description: "&7Both modes; naturally decays, not a duration"
+    crescent_khopesh:
+      reset:
+        title: "&cReset Crescent Khopesh Defaults"
+        lore: "&7Reset Moonstrike settings"
+      settings:
+        hits_required:
+          name: "Required Hits"
+        shield_absorption:
+          name: "Shield Limit"
+          grant: "&7Each target grants 0.5 shield HP (0.25 heart)"
+          expiry: "&7Expires 4 seconds after the last grant"
+        wave_range:
+          name: "Wave Range"
+        wave_width:
+          name: "Wave Width"
+        wave_speed:
+          name: "Wave Speed"
+        sweep_range:
+          name: "Sweep Forward Reach"
+        sweep_width:
+          name: "Sweep Width"
+        mode:
+          name: "Moonstrike Mode"
+          switch: "&7Click to switch between SWEEP and WAVE"
+          dimensions: "&7Each variant keeps its own dimensions"
     obsidian_glaive:
       reset:
         title: "&cReset Obsidian Glaive Defaults"

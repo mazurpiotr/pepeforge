@@ -14,7 +14,6 @@ import pepin.pepeforge.item.ItemRegistry;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
-import pepin.pepeforge.util.ColorUtil;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordDefinition;
@@ -138,7 +137,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (args.length != 2) {
-                sender.sendMessage(ColorUtil.RED + "Usage: /pepeforge migration <on|pause|disable>");
+                sender.sendMessage(lang.message("messages.command.migration.usage"));
                 return true;
             }
             String action = args[1].toLowerCase(java.util.Locale.ROOT);
@@ -148,17 +147,17 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                     itemMigrator.setActive(true);
                     plugin.getConfig().set("migration.enabled", true);
                     plugin.saveConfig();
-                    sender.sendMessage(ColorUtil.GREEN + "Lazy Item Migration enabled completely.");
+                    sender.sendMessage(lang.message("messages.command.migration.enabled"));
                 } else if ("pause".equals(action)) {
                     itemMigrator.setActive(false);
-                    sender.sendMessage(ColorUtil.YELLOW + "Lazy Item Migration paused until restart.");
+                    sender.sendMessage(lang.message("messages.command.migration.paused"));
                 } else if ("disable".equals(action) || "off".equals(action)) {
                     itemMigrator.setActive(false);
                     plugin.getConfig().set("migration.enabled", false);
                     plugin.saveConfig();
-                    sender.sendMessage(ColorUtil.RED + "Lazy Item Migration disabled completely.");
+                    sender.sendMessage(lang.message("messages.command.migration.disabled"));
                 } else {
-                    sender.sendMessage(ColorUtil.RED + "Invalid state. Use on, pause, or disable.");
+                    sender.sendMessage(lang.message("messages.command.migration.invalid"));
                 }
             }
             return true;

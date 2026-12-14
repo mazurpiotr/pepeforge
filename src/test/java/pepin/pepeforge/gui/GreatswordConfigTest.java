@@ -10,6 +10,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.lang.TestLanguages;
 import pepin.pepeforge.gui.itemconfig.greatsword.GreatswordConfig;
 import pepin.pepeforge.gui.itemconfig.greatsword.GreatswordConfigListener;
 import pepin.pepeforge.weapons.greatsword.GreatswordDefinition;
@@ -78,13 +80,13 @@ class GreatswordConfigTest {
     @Test
     void idleLimitButtonIsShownOnlyInContinuousMode() {
         Inventory inventory = mock(Inventory.class);
-        new GreatswordConfig(plugin).build(inventory);
+        new GreatswordConfig(plugin, new ConfigText(TestLanguages.answerText(mock(PluginLang.class), "en_us"))).build(inventory);
         verify(inventory).setItem(23, null);
         verify(inventory, never()).setItem(eq(23), notNull());
 
         config.set(GreatswordDefinition.MOMENTUM_MODE_PATH, "CONTINUOUS");
         clearInvocations(inventory);
-        new GreatswordConfig(plugin).build(inventory);
+        new GreatswordConfig(plugin, new ConfigText(TestLanguages.answerText(mock(PluginLang.class), "en_us"))).build(inventory);
         verify(inventory).setItem(eq(23), any(ItemStack.class));
         verify(inventory).setItem(eq(22), any(ItemStack.class));
     }

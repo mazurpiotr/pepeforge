@@ -7,8 +7,6 @@ import org.jspecify.annotations.NonNull;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.itemconfig.anchor.AnchorConfig;
 import pepin.pepeforge.gui.itemconfig.rapier.RapierConfig;
@@ -21,7 +19,7 @@ import pepin.pepeforge.gui.itemconfig.stormcleaver.StormcleaverConfig;
 import pepin.pepeforge.gui.itemconfig.windblade.WindBladeConfig;
 import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
-import pepin.pepeforge.util.ColorUtil;
+import pepin.pepeforge.lang.PluginLang;
 
 public final class ItemConfigMenu {
 
@@ -29,92 +27,81 @@ public final class ItemConfigMenu {
     }
 
     public static @NonNull Inventory create(String itemId, ItemAvailabilityService itemAvailability,
-                                            PepeForgePlugin plugin) {
+                                            PepeForgePlugin plugin, PluginLang lang) {
         Inventory inventory = Objects.requireNonNull(Bukkit.createInventory(
                 new Holder(itemId),
                 27,
-                ColorUtil.DARK_GRAY + "Config: " + itemId));
+                new ConfigText(lang).common("item_menu_title", "item", itemId)));
 
-        refresh(inventory, itemAvailability, plugin);
+        refresh(inventory, itemAvailability, plugin, lang);
         return inventory;
     }
 
     public static void refresh(Inventory inventory, ItemAvailabilityService itemAvailability,
-                               PepeForgePlugin plugin) {
+                               PepeForgePlugin plugin, PluginLang lang) {
         String itemId = getItemId(inventory);
         if (itemId == null) {
             throw new IllegalArgumentException("Expected an item configuration inventory");
         }
         inventory.clear();
-        buildCommonButtons(itemId, itemAvailability, inventory);
+        ConfigText text = new ConfigText(lang);
+        buildCommonButtons(itemId, itemAvailability, inventory, text);
 
         if ("anchor".equals(itemId)) {
-            AnchorConfig anchorConfig = new AnchorConfig(plugin);
+            AnchorConfig anchorConfig = new AnchorConfig(plugin, text);
             anchorConfig.build(inventory);
         }
 
         if (isWindBlade(itemId)) {
-            WindBladeConfig windBladeConfig = new WindBladeConfig(plugin);
+            WindBladeConfig windBladeConfig = new WindBladeConfig(plugin, text);
             windBladeConfig.build(inventory);
         }
 
         if (ItemIds.ICE_RAPIER.equals(itemId)) {
-            new IceRapierConfig(plugin).build(inventory);
+            new IceRapierConfig(plugin, text).build(inventory);
         } else if (isRapier(itemId)) {
-            new RapierConfig(plugin).build(inventory);
+            new RapierConfig(plugin, text).build(inventory);
         }
 
         if (isGreatsword(itemId)) {
-            GreatswordConfig greatswordConfig = new GreatswordConfig(plugin);
+            GreatswordConfig greatswordConfig = new GreatswordConfig(plugin, text);
             greatswordConfig.build(inventory);
         }
 
         if ("stormcleaver".equals(itemId)) {
-            StormcleaverConfig stormcleaverConfig = new StormcleaverConfig(plugin);
+            StormcleaverConfig stormcleaverConfig = new StormcleaverConfig(plugin, text);
             stormcleaverConfig.build(inventory);
         }
 
         if (ItemIds.EMBERFANG.equals(itemId)) {
-            EmberfangConfig emberfangConfig = new EmberfangConfig(plugin);
+            EmberfangConfig emberfangConfig = new EmberfangConfig(plugin, text);
             emberfangConfig.build(inventory);
         }
 
         if (ItemIds.OBSIDIAN_GLAIVE.equals(itemId)) {
-            new ObsidianGlaiveConfig(plugin, plugin.getPluginLang()).build(inventory);
+            new ObsidianGlaiveConfig(plugin, lang).build(inventory);
         }
 
         if (ItemIds.CRESCENT_KHOPESH.equals(itemId)) {
-            new CrescentKhopeshConfig(plugin).build(inventory);
+            new CrescentKhopeshConfig(plugin, text).build(inventory);
         }
 
     }
 
     private static void buildCommonButtons(String itemId, ItemAvailabilityService itemAvailability,
-                                           Inventory inventory) {
+                                           Inventory inventory, ConfigText text) {
         boolean isEnabled = itemAvailability.isEnabled(itemId);
         boolean isRecipeEnabled = itemAvailability.isRecipeEnabled(itemId);
 
-        ItemStack enabledBtn = ConfigIconography.createStateButton(isEnabled);
-        ItemMeta enabledMeta = enabledBtn.getItemMeta();
-        if (enabledMeta != null) {
-            enabledMeta.setDisplayName(ColorUtil.WHITE + "Item Enabled: "
-                    + (isEnabled ? ColorUtil.GREEN + "TRUE" : ColorUtil.RED + "FALSE"));
-            enabledBtn.setItemMeta(enabledMeta);
-        }
-        inventory.setItem(11, enabledBtn);
+        inventory.setItem(11, ConfigIconography.createStateButton(isEnabled,
+                text.common("item_enabled", "state", text.state(isEnabled))));
 
         if (hasRecipeToggle(itemId)) {
-            ItemStack recipeBtn = ConfigIconography.createStateButton(isRecipeEnabled);
-            ItemMeta recipeMeta = recipeBtn.getItemMeta();
-            if (recipeMeta != null) {
-                recipeMeta.setDisplayName(ColorUtil.WHITE + "Crafting Recipe Enabled: "
-                        + (isRecipeEnabled ? ColorUtil.GREEN + "TRUE" : ColorUtil.RED + "FALSE"));
-                recipeBtn.setItemMeta(recipeMeta);
-            }
-            inventory.setItem(15, recipeBtn);
+            inventory.setItem(15, ConfigIconography.createStateButton(isRecipeEnabled,
+                    text.common("recipe_enabled", "state", text.state(isRecipeEnabled))));
         }
 
-        inventory.setItem(26, ConfigIconography.createBackButton());
+        inventory.setItem(26, ConfigIconography.createBackButton(text.common("back")));
     }
 
     public static boolean isItemConfigMenu(Inventory inventory) {
