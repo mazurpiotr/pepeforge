@@ -84,34 +84,29 @@ public final class CrescentSpearListener implements Listener {
                 if (!isRunning(generation)) {
                     return;
                 }
-                for (Player player : plugin.getServer().getOnlinePlayers()) {
-                    if (!isRunning(generation)) {
+                SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                    if (!isRunning(generation) || !player.isOnline()) {
                         return;
                     }
-                    SchedulerCompat.runForPlayer(player, plugin, () -> {
-                        if (!isRunning(generation) || !player.isOnline()) {
-                            return;
+                    UUID playerId = player.getUniqueId();
+                    int currentCharge = chargeManager.getCharges(player);
+                    int chargesRequired = getChargesRequired();
+                    if (currentCharge > 0 && currentCharge < chargesRequired) {
+                        long currentTick = player.getWorld().getGameTime();
+                        currentCharge = chargeManager.decay(player, currentTick,
+                                CrescentSpearDefinition.CHARGE_DECAY_DELAY_TICKS,
+                                CrescentSpearDefinition.CHARGE_DECAY_PER_INTERVAL,
+                                chargesRequired);
+                    }
+                    boolean holdingSpear = isCrescentSpear(player.getInventory().getItemInMainHand());
+                    if (holdingSpear) {
+                        if (currentCharge >= chargesRequired) {
+                            showReadyActionBar(player);
+                        } else if (currentCharge > 0) {
+                            showChargeActionBar(player, currentCharge);
                         }
-                        UUID playerId = player.getUniqueId();
-                        int currentCharge = chargeManager.getCharges(player);
-                        int chargesRequired = getChargesRequired();
-                        if (currentCharge > 0 && currentCharge < chargesRequired) {
-                            long currentTick = player.getWorld().getGameTime();
-                            currentCharge = chargeManager.decay(player, currentTick,
-                                    CrescentSpearDefinition.CHARGE_DECAY_DELAY_TICKS,
-                                    CrescentSpearDefinition.CHARGE_DECAY_PER_INTERVAL,
-                                    chargesRequired);
-                        }
-                        boolean holdingSpear = isCrescentSpear(player.getInventory().getItemInMainHand());
-                        if (holdingSpear) {
-                            if (currentCharge >= chargesRequired) {
-                                showReadyActionBar(player);
-                            } else if (currentCharge > 0) {
-                                showChargeActionBar(player, currentCharge);
-                            }
-                        }
-                    });
-                }
+                    }
+                });
             }, 1L, CrescentSpearDefinition.STATUS_INTERVAL_TICKS);
             lifecycleGeneration = generation;
             running = true;

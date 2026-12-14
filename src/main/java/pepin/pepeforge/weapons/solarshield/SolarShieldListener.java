@@ -85,50 +85,45 @@ public final class SolarShieldListener implements Listener {
                 if (!isRunning(generation)) {
                     return;
                 }
-                for (Player player : plugin.getServer().getOnlinePlayers()) {
-                    if (!isRunning(generation)) {
+                SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                    if (!isRunning(generation) || !player.isOnline()) {
                         return;
                     }
-                    SchedulerCompat.runForPlayer(player, plugin, () -> {
-                        if (!isRunning(generation) || !player.isOnline()) {
-                            return;
-                        }
-                        UUID playerId = player.getUniqueId();
+                    UUID playerId = player.getUniqueId();
 
-                        int pTicks = passiveTicks.getOrDefault(playerId, 0) + UPDATE_PERIOD_TICKS;
-                        boolean doPassiveDischarge = false;
-                        if (pTicks >= SolarShieldDefinition.DISCHARGE_TICKS) {
-                            pTicks = 0;
-                            doPassiveDischarge = true;
-                        }
-                        passiveTicks.put(playerId, pTicks);
+                    int pTicks = passiveTicks.getOrDefault(playerId, 0) + UPDATE_PERIOD_TICKS;
+                    boolean doPassiveDischarge = false;
+                    if (pTicks >= SolarShieldDefinition.DISCHARGE_TICKS) {
+                        pTicks = 0;
+                        doPassiveDischarge = true;
+                    }
+                    passiveTicks.put(playerId, pTicks);
 
-                        PlayerInventory inv = player.getInventory();
+                    PlayerInventory inv = player.getInventory();
 
-                        // Shields elsewhere in the inventory slowly lose charges; both hands advance below.
-                        if (doPassiveDischarge) {
-                            for (int i = 0; i < inv.getSize(); i++) {
-                                if (i == inv.getHeldItemSlot() || i == OFF_HAND_INVENTORY_SLOT) {
-                                    continue;
-                                }
-                                ItemStack item = inv.getItem(i);
-                                if (isSolarShield(item)) {
-                                    int currentCharges = getCharges(item);
-                                    if (currentCharges > 0) {
-                                        visualUpdater.updateVisuals(item, currentCharges - 1);
-                                        inv.setItem(i, item);
-                                    }
+                    // Shields elsewhere in the inventory slowly lose charges; both hands advance below.
+                    if (doPassiveDischarge) {
+                        for (int i = 0; i < inv.getSize(); i++) {
+                            if (i == inv.getHeldItemSlot() || i == OFF_HAND_INVENTORY_SLOT) {
+                                continue;
+                            }
+                            ItemStack item = inv.getItem(i);
+                            if (isSolarShield(item)) {
+                                int currentCharges = getCharges(item);
+                                if (currentCharges > 0) {
+                                    visualUpdater.updateVisuals(item, currentCharges - 1);
+                                    inv.setItem(i, item);
                                 }
                             }
                         }
+                    }
 
-                        double intensity = SolarPower.getSolarIntensity(player);
-                        SolarCharge offHandCharge = advanceHeldShield(player, false, offHandProgress, intensity);
-                        SolarCharge mainHandCharge = advanceHeldShield(player, true, mainHandProgress, intensity);
-                        // The bar follows the off-hand shield, the one that blocks, when both hands hold one.
-                        updateStatusBar(player, offHandCharge != null ? offHandCharge : mainHandCharge, intensity);
-                    });
-                }
+                    double intensity = SolarPower.getSolarIntensity(player);
+                    SolarCharge offHandCharge = advanceHeldShield(player, false, offHandProgress, intensity);
+                    SolarCharge mainHandCharge = advanceHeldShield(player, true, mainHandProgress, intensity);
+                    // The bar follows the off-hand shield, the one that blocks, when both hands hold one.
+                    updateStatusBar(player, offHandCharge != null ? offHandCharge : mainHandCharge, intensity);
+                });
             }, UPDATE_PERIOD_TICKS, UPDATE_PERIOD_TICKS);
             lifecycleGeneration = generation;
             running = true;

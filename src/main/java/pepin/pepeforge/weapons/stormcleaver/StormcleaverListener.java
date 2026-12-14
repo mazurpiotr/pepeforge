@@ -73,13 +73,11 @@ public final class StormcleaverListener implements Listener {
     public void startStatusTask() {
         running = true;
         statusTask = SchedulerCompat.runTimer(plugin, () -> {
-            for (Player player : plugin.getServer().getOnlinePlayers()) {
-                SchedulerCompat.runForPlayer(player, plugin, () -> {
-                    if (running) {
-                        updateChargeState(player);
-                    }
-                });
-            }
+            SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                if (running) {
+                    updateChargeState(player);
+                }
+            });
         }, 1L, STATUS_INTERVAL_TICKS);
     }
 

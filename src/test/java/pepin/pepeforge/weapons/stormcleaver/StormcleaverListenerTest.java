@@ -88,8 +88,12 @@ class StormcleaverListenerTest {
         List<Runnable> playerTasks = new ArrayList<>();
         List<Runnable> timers = new ArrayList<>();
         try (var scheduler = mockStatic(SchedulerCompat.class)) {
-            scheduler.when(() -> SchedulerCompat.runForPlayer(eq(online), eq(owner), any(Runnable.class)))
-                    .thenAnswer(call -> playerTasks.add(call.getArgument(2)));
+            scheduler.when(() -> SchedulerCompat.forEachOnlinePlayer(eq(owner), any()))
+                    .thenAnswer(call -> {
+                        java.util.function.Consumer<Player> action = call.getArgument(1);
+                        playerTasks.add(() -> action.accept(online));
+                        return null;
+                    });
             scheduler.when(() -> SchedulerCompat.runTimer(eq(owner), any(Runnable.class), anyLong(), anyLong()))
                     .thenAnswer(call -> {
                         timers.add(call.getArgument(1));
@@ -123,9 +127,9 @@ class StormcleaverListenerTest {
 
         List<Runnable> timers = new ArrayList<>();
         try (var scheduler = mockStatic(SchedulerCompat.class)) {
-            scheduler.when(() -> SchedulerCompat.runForPlayer(eq(player), eq(plugin), any(Runnable.class)))
+            scheduler.when(() -> SchedulerCompat.forEachOnlinePlayer(eq(plugin), any()))
                     .thenAnswer(call -> {
-                        call.<Runnable>getArgument(2).run();
+                        call.<java.util.function.Consumer<Player>>getArgument(1).accept(player);
                         return null;
                     });
             scheduler.when(() -> SchedulerCompat.runTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong()))

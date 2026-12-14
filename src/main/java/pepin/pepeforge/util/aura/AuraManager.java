@@ -62,25 +62,19 @@ public final class AuraManager {
             currentTick = taskTick;
         }
 
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (generation != lifecycleGeneration) {
+        SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+            if (generation != lifecycleGeneration || !player.isOnline()) {
                 return;
             }
-
-            SchedulerCompat.runForPlayer(player, plugin, () -> {
-                if (generation != lifecycleGeneration || !player.isOnline()) {
+            for (AuraEffect effect : passiveAuras) {
+                if (generation != lifecycleGeneration) {
                     return;
                 }
-                for (AuraEffect effect : passiveAuras) {
-                    if (generation != lifecycleGeneration) {
-                        return;
-                    }
-                    if (currentTick % effect.getTickInterval() == 0L) {
-                        effect.tick(player);
-                    }
+                if (currentTick % effect.getTickInterval() == 0L) {
+                    effect.tick(player);
                 }
-            });
-        }
+            }
+        });
     }
 
     public void addOrExtendActiveAura(Player player, TimedAuraEffect effect, int durationTicks) {

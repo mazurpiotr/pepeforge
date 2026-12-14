@@ -153,34 +153,38 @@ class AuraManagerTest {
         doReturn(List.of(player)).when(server).getOnlinePlayers();
         when(player.isOnline()).thenReturn(true);
 
-        BukkitScheduler scheduler = mock(BukkitScheduler.class);
-        BukkitTask firstGlobalTask = mock(BukkitTask.class);
-        BukkitTask playerTask = mock(BukkitTask.class);
-        BukkitTask restartedGlobalTask = mock(BukkitTask.class);
+        ScheduledTaskCompat firstGlobalTask = mock(ScheduledTaskCompat.class);
+        ScheduledTaskCompat restartedGlobalTask = mock(ScheduledTaskCompat.class);
+        java.util.List<Runnable> timers = new java.util.ArrayList<>();
+        java.util.List<Runnable> playerTasks = new java.util.ArrayList<>();
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
-            when(scheduler.runTaskTimer(any(), any(Runnable.class), anyLong(), anyLong()))
-                    .thenReturn(firstGlobalTask, restartedGlobalTask);
-            when(scheduler.runTask(any(), any(Runnable.class))).thenReturn(playerTask);
+        try (MockedStatic<SchedulerCompat> compat = mockStatic(SchedulerCompat.class)) {
+            compat.when(() -> SchedulerCompat.runTimer(any(), any(Runnable.class), anyLong(), anyLong()))
+                    .thenAnswer(call -> {
+                        timers.add(call.getArgument(1));
+                        return timers.size() == 1 ? firstGlobalTask : restartedGlobalTask;
+                    });
+            // Queue each player's callback, as Folia's entity scheduler does.
+            compat.when(() -> SchedulerCompat.forEachOnlinePlayer(any(), any()))
+                    .thenAnswer(call -> {
+                        java.util.function.Consumer<Player> action = call.getArgument(1);
+                        playerTasks.add(() -> action.accept(player));
+                        return null;
+                    });
 
             AuraManager manager = new AuraManager(plugin);
             AtomicInteger ticks = new AtomicInteger();
             manager.registerPassiveAura(new CountingAura(ticks));
             manager.startTask();
 
-            ArgumentCaptor<Runnable> globalCallbacks = ArgumentCaptor.forClass(Runnable.class);
-            verify(scheduler).runTaskTimer(any(), globalCallbacks.capture(), anyLong(), anyLong());
-            globalCallbacks.getValue().run();
-
-            ArgumentCaptor<Runnable> playerCallbacks = ArgumentCaptor.forClass(Runnable.class);
-            verify(scheduler).runTask(any(), playerCallbacks.capture());
+            timers.get(0).run();
+            assertEquals(1, playerTasks.size());
 
             manager.stop();
             manager.registerPassiveAura(new CountingAura(ticks));
             manager.startTask();
 
-            playerCallbacks.getValue().run();
+            playerTasks.get(0).run();
 
             assertEquals(0, ticks.get());
             verify(firstGlobalTask).cancel();

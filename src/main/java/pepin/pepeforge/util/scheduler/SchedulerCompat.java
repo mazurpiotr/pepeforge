@@ -286,6 +286,32 @@ public final class SchedulerCompat {
         }
     }
 
+    /**
+     * Runs {@code action} for every online player on the thread that owns that player. Call it only from a
+     * {@link #runTimer global timer}. On Folia each player gets its own entity task, as with
+     * {@link #runForPlayer}. Elsewhere the global timer already runs on the main thread, so the action runs at
+     * once, without scheduling a task per player. An exception for one player is logged and does not skip the
+     * remaining players, matching how separate tasks behave.
+     */
+    public static void forEachOnlinePlayer(JavaPlugin plugin, Consumer<Player> action) {
+        forEachOnlinePlayer(plugin, action, REGIONIZED);
+    }
+
+    static void forEachOnlinePlayer(JavaPlugin plugin, Consumer<Player> action, boolean regionized) {
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            if (regionized) {
+                runOn(player.getScheduler(), plugin, () -> action.accept(player), null);
+                continue;
+            }
+            try {
+                action.accept(player);
+            } catch (RuntimeException exception) {
+                plugin.getLogger().log(java.util.logging.Level.SEVERE,
+                        "Periodic task failed for player " + player.getName(), exception);
+            }
+        }
+    }
+
     public static void runForEntity(
             org.bukkit.entity.Entity entity,
             JavaPlugin plugin,

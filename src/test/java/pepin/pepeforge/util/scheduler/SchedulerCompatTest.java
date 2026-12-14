@@ -1,6 +1,10 @@
 package pepin.pepeforge.util.scheduler;
 
 import org.bukkit.Bukkit;
+import org.junit.jupiter.api.Test;
+import org.bukkit.Server;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -12,9 +16,18 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -112,5 +125,56 @@ class SchedulerCompatTest {
                         entity, plugin, runnable, retired, delay, period);
             };
         }
+    }
+
+    @Test
+    void forEachOnlinePlayerRunsAtOnceOutsideFoliaAndIsolatesFailures() {
+        JavaPlugin plugin = mock(JavaPlugin.class);
+        Server server = mock(Server.class);
+        when(plugin.getServer()).thenReturn(server);
+        when(plugin.getLogger()).thenReturn(Logger.getLogger("SchedulerCompatTest"));
+        Player failing = mock(Player.class);
+        Player healthy = mock(Player.class);
+        doReturn(List.of(failing, healthy)).when(server).getOnlinePlayers();
+        List<Player> visited = new ArrayList<>();
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                visited.add(player);
+                if (player == failing) {
+                    throw new IllegalStateException("test failure");
+                }
+            }, false);
+        }
+
+        assertEquals(List.of(failing, healthy), visited);
+        verifyNoInteractions(scheduler);
+    }
+
+    @Test
+    void forEachOnlinePlayerQueuesOneEntityTaskPerPlayerOnFolia() {
+        JavaPlugin plugin = mock(JavaPlugin.class);
+        Server server = mock(Server.class);
+        when(plugin.getServer()).thenReturn(server);
+        Player player = mock(Player.class);
+        EntityScheduler entityScheduler =
+                mock(EntityScheduler.class);
+        when(player.getScheduler()).thenReturn(entityScheduler);
+        when(entityScheduler.run(eq(plugin), any(), isNull()))
+                .thenReturn(mock(ScheduledTask.class));
+        doReturn(List.of(player)).when(server).getOnlinePlayers();
+        List<Player> visited = new ArrayList<>();
+
+        SchedulerCompat.forEachOnlinePlayer(plugin, visited::add, true);
+
+        assertTrue(visited.isEmpty(), "The action waits for the entity task");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Consumer<ScheduledTask>> task =
+                ArgumentCaptor.forClass(Consumer.class);
+        verify(entityScheduler).run(eq(plugin), task.capture(), isNull());
+        task.getValue().accept(mock(ScheduledTask.class));
+        assertEquals(List.of(player), visited);
     }
 }

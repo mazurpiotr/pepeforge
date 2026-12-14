@@ -40,8 +40,12 @@ class WindBladeListenerTest {
         List<Runnable> playerTasks = new ArrayList<>();
         List<Runnable> timers = new ArrayList<>();
         try (var scheduler = mockStatic(SchedulerCompat.class)) {
-            scheduler.when(() -> SchedulerCompat.runForPlayer(eq(player), eq(plugin), any(Runnable.class)))
-                    .thenAnswer(call -> playerTasks.add(call.getArgument(2)));
+            scheduler.when(() -> SchedulerCompat.forEachOnlinePlayer(eq(plugin), any()))
+                    .thenAnswer(call -> {
+                        java.util.function.Consumer<Player> action = call.getArgument(1);
+                        playerTasks.add(() -> action.accept(player));
+                        return null;
+                    });
             scheduler.when(() -> SchedulerCompat.runTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong()))
                     .thenAnswer(call -> {
                         timers.add(call.getArgument(1));

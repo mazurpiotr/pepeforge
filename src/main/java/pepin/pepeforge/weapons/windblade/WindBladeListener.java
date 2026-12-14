@@ -78,22 +78,17 @@ public final class WindBladeListener implements Listener {
     public void startHoldingTask() {
         running = true;
         holdingTask = SchedulerCompat.runTimer(plugin, () -> {
-            for (Player player : plugin.getServer().getOnlinePlayers()) {
-                if (player == null) {
-                    continue;
+            SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                if (!running || !player.isOnline()) {
+                    return;
                 }
-                SchedulerCompat.runForPlayer(player, plugin, () -> {
-                    if (!running || !player.isOnline()) {
-                        return;
-                    }
-                    ItemStack held = player.getInventory().getItemInMainHand();
-                    WindBladeTier tier = getEnabledTier(held);
-                    if (tier == null || !tier.grantsHoldingSpeed()) {
-                        return;
-                    }
-                    applySpeedEffectIfBetter(player, HOLDING_SPEED_EFFECT);
-                });
-            }
+                ItemStack held = player.getInventory().getItemInMainHand();
+                WindBladeTier tier = getEnabledTier(held);
+                if (tier == null || !tier.grantsHoldingSpeed()) {
+                    return;
+                }
+                applySpeedEffectIfBetter(player, HOLDING_SPEED_EFFECT);
+            });
         }, 1L, 20L);
     }
 
