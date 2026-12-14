@@ -227,7 +227,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         if (statsManager == null) {
             statsManager = new StatisticsManager(this);
         }
-        pluginManager.registerEvents(new StatisticsListener(statsManager, itemRuntime.identification()), this);
+        pluginManager.registerEvents(new StatisticsListener(this, statsManager, itemRuntime.identification()), this);
 
         boolean migrationEnabled = getConfig().getBoolean("migration.enabled", true);
         pepin.pepeforge.item.ItemMigrator itemMigrator = new pepin.pepeforge.item.ItemMigrator(
@@ -257,7 +257,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         setCommandExecutor(commandExecutor, commandExecutor);
 
         pluginManager.registerEvents(new CustomItemsMenuListener(lang,
-                itemRuntime.identification(), itemRuntime.availability(), equipmentObserver), this);
+                itemRuntime.identification(), itemRuntime.availability(), equipmentObserver, statsManager), this);
         registerConfigMenuListener();
 
         registerRecipeDiscoveryRefresher();

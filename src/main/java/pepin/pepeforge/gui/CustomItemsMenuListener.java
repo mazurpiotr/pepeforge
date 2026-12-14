@@ -6,9 +6,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
+import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.stats.StatisticsManager;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
 
 public final class CustomItemsMenuListener implements Listener {
@@ -17,14 +19,16 @@ public final class CustomItemsMenuListener implements Listener {
     private final ItemIdentificationService itemIdentification;
     private final ItemAvailabilityService itemAvailability;
     private final TwoHandedEquipmentObserver equipmentObserver;
+    private final StatisticsManager statsManager;
 
     public CustomItemsMenuListener(PluginLang lang, ItemIdentificationService itemIdentification,
             ItemAvailabilityService itemAvailability,
-            TwoHandedEquipmentObserver equipmentObserver) {
+            TwoHandedEquipmentObserver equipmentObserver, StatisticsManager statsManager) {
         this.lang = lang;
         this.itemIdentification = itemIdentification;
         this.itemAvailability = itemAvailability;
         this.equipmentObserver = equipmentObserver;
+        this.statsManager = statsManager;
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -57,10 +61,11 @@ public final class CustomItemsMenuListener implements Listener {
             return;
         }
 
-        ItemStack granted = clicked.clone();
+        ItemStack granted = ItemFactory.asFullStack(clicked.clone());
         player.getInventory().addItem(granted).values()
                 .forEach(overflow -> player.getWorld().dropItemNaturally(player.getLocation(), overflow));
         equipmentObserver.requestRefresh(player);
+        statsManager.incrementGiven(itemId);
         player.sendMessage(lang.message("messages.menu.item_received"));
     }
 

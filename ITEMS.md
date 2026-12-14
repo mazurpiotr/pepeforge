@@ -298,7 +298,7 @@ A consumable ranged weapon that's perfect for finishing off fleeing enemies or o
 
 ![Throwing Knife](media/receipes/pepeforge_throwing_knife.png)
 
-The recipe produces 4 knives.
+The recipe produces 4 knives. `/pepeforge give` and the items menu hand out a full stack of 16 knives.
 
 ## ⚡ Stormcleaver
 

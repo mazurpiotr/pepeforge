@@ -185,7 +185,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        ItemStack item = itemFactory.create(itemId);
+        ItemStack item = itemFactory.createGrant(itemId);
 
         Player target = Bukkit.getPlayerExact(args[2]);
         if (target == null) {

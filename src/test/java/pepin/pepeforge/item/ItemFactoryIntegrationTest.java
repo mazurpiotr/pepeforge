@@ -25,6 +25,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -80,6 +81,15 @@ class ItemFactoryIntegrationTest {
             assertEquals(itemId, item.getItemMeta().getPersistentDataContainer()
                     .get(ITEM_ID_KEY, PersistentDataType.STRING), itemId);
         }
+    }
+
+    @Test
+    void grantsAFullStackOfKnivesAndASingleWeapon() {
+        ItemStack knives = factory.createGrant(ItemIds.THROWING_KNIFE);
+        assertTrue(knives.getAmount() > 1);
+        assertEquals(knives.getMaxStackSize(), knives.getAmount());
+
+        assertEquals(1, factory.createGrant(ItemIds.ANCHOR).getAmount());
     }
 
     private List<String> lore() {
