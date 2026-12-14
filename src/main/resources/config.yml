@@ -95,7 +95,8 @@ mechanics:
 
 # Item availability settings
 # enabled: hard on/off switch for the item itself
-# recipe_enabled: controls custom crafting-table recipes separately and must be set explicitly
+# recipe_enabled: controls custom crafting-table recipes separately; a missing key means enabled.
+#                 A disabled item also disables its recipes.
 items:
   ice_rapier:
     enabled: true

@@ -2,7 +2,7 @@
 
 # Pepe's Forge
 ![License](https://img.shields.io/github/license/mazurpiotr/pepeforge?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.4.1-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.5.0-blue?style=for-the-badge)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11+-brightgreen?style=for-the-badge)
 ![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Spigot%20%7C%20Folia-fuchsia?style=for-the-badge)
@@ -23,7 +23,7 @@ See [ITEMS.md](ITEMS.md) for the full item and recipe list.
 
 1. Download the JAR matching your server's Minecraft release from [Releases](../../releases).
 2. Make sure the server uses the Java runtime required by that release.
-3. Place `pepeforge-X.Y.Z.jar` in your server's `plugins/` folder and start the server once.
+3. Place the JAR in your server's `plugins/` folder and start the server once: `pepeforge-X.Y.Z-mc1.21.11.jar` for Minecraft 1.21.11, or `pepeforge-X.Y.Z-mc26.x.jar` for Minecraft 26.1 and newer.
 4. Configure Resource Pack delivery as described below.
 5. Restart the server or run `/pepeforge reload` after changing the configuration.
 
@@ -90,7 +90,7 @@ Chisel conversions must be allowed by protection plugins. `mechanics.chisel.prot
 
 Use `/pepeforge config` for the supported in-game item and recipe settings. Custom crafting recipes and smithing upgrades may be controlled separately where applicable.
 
-Disabling an item also disables its recipes. The recipe switch displays this effective state; an enabled item can still have its recipes disabled separately.
+Disabling an item also disables its recipes; a change made in `/pepeforge config` takes full effect after `/pepeforge reload`. The recipe switch displays this effective state; an enabled item can still have its recipes disabled separately.
 
 Rapiers expose their per-tier damage, shared attack speed and optional frontal bonus under `mechanics.rapier` and in `/pepeforge config`. Each tier has independent item and recipe switches; `items.netherite_rapier.recipe_enabled` controls the smithing upgrade. See [ITEMS.md](ITEMS.md#rapier) for controls and recipes.
 
@@ -121,7 +121,7 @@ Alternatively, set `metrics.enabled: false` in `config.yml` and run `/pepeforge 
 
 ## Commands
 
-- `/pepeforge items` - Opens a menu to preview all items
+- `/pepeforge items` - Opens a menu of all enabled items; clicking an item gives it to you
 - `/pepeforge config` - Opens an in-game GUI menu to toggle items and recipes
 - `/pepeforge reload` - Reloads the plugin configuration
 - `/pepeforge migration <on|pause|disable>` - Controls lazy legacy-item migration
