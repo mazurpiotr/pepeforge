@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.gui.itemconfig.SimpleOptionsConfig;
 import pepin.pepeforge.gui.itemconfig.anchor.AnchorConfig;
 import pepin.pepeforge.gui.itemconfig.rapier.RapierConfig;
 import pepin.pepeforge.gui.itemconfig.rapier.IceRapierConfig;
@@ -79,12 +80,14 @@ public final class ItemConfigMenu {
         }
 
         if (ItemIds.OBSIDIAN_GLAIVE.equals(itemId)) {
-            new ObsidianGlaiveConfig(plugin, lang).build(inventory);
+            new ObsidianGlaiveConfig(plugin, text).build(inventory);
         }
 
         if (ItemIds.CRESCENT_KHOPESH.equals(itemId)) {
             new CrescentKhopeshConfig(plugin, text).build(inventory);
         }
+
+        SimpleOptionsConfig.build(itemId, plugin, text, inventory);
 
     }
 

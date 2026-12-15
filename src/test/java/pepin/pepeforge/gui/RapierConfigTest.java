@@ -108,8 +108,8 @@ class RapierConfigTest {
         for (int slot : new int[] {11, 13, 15, 18, 19, 20, 21, 22, 24, 25, 26}) {
             assertNotNull(inventory.getItem(slot), "Missing control in slot " + slot);
         }
-        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("5.00 HP"));
-        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("2.00 attacks/s"));
+        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("5 HP"));
+        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("1.8 attacks/s"));
         assertNull(inventory.getItem(23));
         for (String id : List.of(ItemIds.IRON_RAPIER, ItemIds.DIAMOND_RAPIER, ItemIds.NETHERITE_RAPIER)) {
             assertTrue(ItemConfigMenu.isRapier(id));
@@ -149,7 +149,7 @@ class RapierConfigTest {
         assertEquals(5D, config.getDouble(PATH + "damage.iron"));
         assertEquals(6D, config.getDouble(PATH + "damage.diamond"));
         assertEquals(7D, config.getDouble(PATH + "damage.netherite"));
-        assertEquals(2D, config.getDouble(PATH + "attack_speed"));
+        assertEquals(1.8D, config.getDouble(PATH + "attack_speed"));
         assertFalse(config.contains(PATH + "stab_duration_ticks"));
         assertEquals(20D, config.getDouble(PATH + "frontal_bonus_percent"));
         assertEquals(120D, config.getDouble(PATH + "frontal_cone_degrees"));
@@ -164,7 +164,7 @@ class RapierConfigTest {
     void nonFiniteValuesRecoverAndUnrelatedClicksDoNotSave() {
         config.set(PATH + "attack_speed", Double.NaN);
         listener.onClick(click(22, false, true));
-        assertEquals(2.1D, config.getDouble(PATH + "attack_speed"), 1.0E-8);
+        assertEquals(1.9D, config.getDouble(PATH + "attack_speed"), 1.0E-8);
         listener.onClick(click(22, false, false));
         listener.onClick(click(23, false, true));
         listener.onClick(click(5, false, true));
@@ -190,7 +190,7 @@ class RapierConfigTest {
                 Arguments.of(19, "damage.iron", 5D, 1D, 1D, 40D),
                 Arguments.of(20, "damage.diamond", 6D, 1D, 1D, 40D),
                 Arguments.of(21, "damage.netherite", 7D, 1D, 1D, 40D),
-                Arguments.of(22, "attack_speed", 2D, 0.1D, 0.5D, 4D),
+                Arguments.of(22, "attack_speed", 1.8D, 0.1D, 0.5D, 4D),
                 Arguments.of(24, "frontal_bonus_percent", 20D, 1D, 0D, 100D),
                 Arguments.of(25, "frontal_cone_degrees", 120D, 1D, 1D, 180D));
     }

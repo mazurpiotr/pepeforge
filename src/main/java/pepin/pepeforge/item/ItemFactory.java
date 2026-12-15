@@ -3,17 +3,27 @@ package pepin.pepeforge.item;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public final class ItemFactory {
 
     private final ItemRegistry registry;
+    private final Consumer<ItemStack> finisher;
 
     public ItemFactory(ItemRegistry registry) {
+        this(registry, item -> { });
+    }
+
+    /** @param finisher applied to every created item, such as the configured lore and repair material */
+    public ItemFactory(ItemRegistry registry, Consumer<ItemStack> finisher) {
         this.registry = Objects.requireNonNull(registry);
+        this.finisher = Objects.requireNonNull(finisher);
     }
 
     public ItemStack create(String canonicalItemId) {
-        return registry.requireCreator(canonicalItemId).create();
+        ItemStack item = registry.requireCreator(canonicalItemId).create();
+        finisher.accept(item);
+        return item;
     }
 
     /** Creates the item as a full stack, as handed out by {@code /pepeforge give} and the items menu. */

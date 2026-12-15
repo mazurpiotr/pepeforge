@@ -11,7 +11,7 @@ class ObsidianGlaiveSettingsTest {
     @Test
     void defaultsAndMalformedValuesUseExistingFallbacks() {
         YamlConfiguration config = new YamlConfiguration();
-        ObsidianGlaiveSettings defaults = new ObsidianGlaiveSettings(7, true, true);
+        ObsidianGlaiveSettings defaults = new ObsidianGlaiveSettings(7, true, true, true);
         assertEquals(defaults, ObsidianGlaiveSettings.fromConfig(config));
         for (Object value : new Object[]{"invalid", Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
             config.set("mechanics.obsidian_glaive.damage", value);
@@ -30,6 +30,6 @@ class ObsidianGlaiveSettingsTest {
         config.set("mechanics.obsidian_glaive.stab_lift_enabled", false);
         ObsidianGlaiveSettings captured = ObsidianGlaiveSettings.fromConfig(config);
         config.set("mechanics.obsidian_glaive.damage", 12);
-        assertEquals(new ObsidianGlaiveSettings(expected, false, false), captured);
+        assertEquals(new ObsidianGlaiveSettings(expected, false, false, true), captured);
     }
 }

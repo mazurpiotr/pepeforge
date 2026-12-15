@@ -110,8 +110,8 @@ class IceRapierConfigTest {
             assertNotNull(inventory.getItem(slot), "Missing control in slot " + slot);
         }
         assertTrue(inventory.getItem(18).getItemMeta().getDisplayName().contains("Reset Ice Rapier Defaults"));
-        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("4.00 HP"));
-        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("8.00 HP"));
+        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("4 HP"));
+        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("8 HP"));
         assertTrue(inventory.getItem(22).getItemMeta().getLore().getFirst().contains("not a duration"));
         for (int slot : new int[] {13, 23, 24, 25}) {
             assertNull(inventory.getItem(slot));
@@ -165,7 +165,7 @@ class IceRapierConfigTest {
         listener.onClick(click(18, true, false));
         assertEquals(4D, config.getDouble(PATH + "min_damage"));
         assertEquals(8D, config.getDouble(PATH + "max_damage"));
-        assertEquals(32, config.getInt(PATH + "max_durability"));
+        assertEquals(96, config.getInt(PATH + "max_durability"));
         assertEquals(200, config.getInt(PATH + "freeze_ticks"));
         assertFalse(config.getBoolean("items.ice_rapier.enabled"));
         assertFalse(config.getBoolean("items.ice_rapier.recipe_enabled"));
@@ -217,7 +217,7 @@ class IceRapierConfigTest {
         return Stream.of(
                 Arguments.of(19, "min_damage", 4D, 1D, 40D),
                 Arguments.of(20, "max_damage", 8D, 1D, 40D),
-                Arguments.of(21, "max_durability", 32D, 1D, 250D),
+                Arguments.of(21, "max_durability", 96D, 1D, 250D),
                 Arguments.of(22, "freeze_ticks", 200D, 1D, 600D));
     }
 }

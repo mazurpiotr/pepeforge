@@ -1,16 +1,13 @@
 package pepin.pepeforge.weapons.emberfang;
 
 import org.bukkit.configuration.file.FileConfiguration;
+import pepin.pepeforge.config.setting.ConfigSpec;
 
-public record EmberfangSettings(double fireDamage) {
-    public static final String FIRE_DAMAGE_CONFIG_PATH = "mechanics.emberfang.fire_damage";
-    public static final double DEFAULT_FIRE_DAMAGE = 4.0D;
-    public static final double MIN_FIRE_DAMAGE = 0.0D;
-    public static final double GUI_MAX_FIRE_DAMAGE = 6.0D;
-    public static final double FIRE_DAMAGE_STEP = 0.5D;
+public record EmberfangSettings(double fireDamage, double igniteChance, boolean twoHanded) {
 
     public static EmberfangSettings fromConfig(FileConfiguration config) {
-        double value = config.getDouble(FIRE_DAMAGE_CONFIG_PATH, DEFAULT_FIRE_DAMAGE);
-        return new EmberfangSettings(Double.isFinite(value) ? Math.max(MIN_FIRE_DAMAGE, value) : DEFAULT_FIRE_DAMAGE);
+        return new EmberfangSettings(ConfigSpec.Emberfang.FIRE_DAMAGE.read(config),
+                ConfigSpec.Emberfang.IGNITE_CHANCE.read(config) / 100.0D,
+                ConfigSpec.Emberfang.TWO_HANDED.read(config));
     }
 }

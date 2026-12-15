@@ -26,6 +26,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Transformation;
 import org.jspecify.annotations.NonNull;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
@@ -115,7 +116,8 @@ public final class ThrowingKnifeListener implements Listener {
             return;
         }
 
-        cooldownManager.setCooldown(player, "throwing_knife", ThrowingKnifeDefinition.COOLDOWN_MILLIS);
+        cooldownManager.setCooldown(player, "throwing_knife",
+                ConfigSpec.ThrowingKnife.COOLDOWN_MS.readLong(plugin.getConfig()));
 
         player.swingMainHand();
 
@@ -207,7 +209,7 @@ public final class ThrowingKnifeListener implements Listener {
                             .withCausingEntity(shooter)
                             .withDirectEntity(snowball)
                             .build();
-                    if (DamageFlow.damage(target, ThrowingKnifeDefinition.DAMAGE, snowball, damageSource)
+                    if (DamageFlow.damage(target, ConfigSpec.ThrowingKnife.DAMAGE.read(plugin.getConfig()), snowball, damageSource)
                             .accepted()) {
                         @NonNull World targetWorld = Objects.requireNonNull(target.getWorld());
                         targetWorld.playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1.0f, 1.0f);

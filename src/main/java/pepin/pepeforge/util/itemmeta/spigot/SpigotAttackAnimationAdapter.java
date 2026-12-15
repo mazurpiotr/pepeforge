@@ -11,7 +11,7 @@ public final class SpigotAttackAnimationAdapter implements AttackAnimationAdapte
     private final Access access = findAccess();
 
     @Override
-    public boolean apply(ItemStack item, boolean stab) {
+    public boolean apply(ItemStack item, boolean stab, int durationTicks) {
         if (access == null) {
             return false;
         }
@@ -24,6 +24,9 @@ public final class SpigotAttackAnimationAdapter implements AttackAnimationAdapte
             // A fresh component removes custom durations stored by older rapiers.
             Object animation = access.getAnimation().invoke(defaultMeta);
             access.setType().invoke(animation, stab ? access.stab() : access.whack());
+            if (durationTicks > 0) {
+                access.setDuration().invoke(animation, durationTicks);
+            }
             access.setAnimation().invoke(meta, animation);
             item.setItemMeta(meta);
             return true;
@@ -40,7 +43,7 @@ public final class SpigotAttackAnimationAdapter implements AttackAnimationAdapte
             Class<?> type = Class.forName("org.bukkit.inventory.meta.components.SwingAnimationComponent$Type");
             return new Access(ItemMeta.class.getMethod("getSwingAnimation"),
                     ItemMeta.class.getMethod("setSwingAnimation", component),
-                    component.getMethod("setType", type),
+                    component.getMethod("setType", type), component.getMethod("setDuration", int.class),
                     type.getField("STAB").get(null), type.getField("WHACK").get(null));
         } catch (ClassNotFoundException | NoSuchMethodException | NoSuchFieldException exception) {
             return null;
@@ -49,7 +52,7 @@ public final class SpigotAttackAnimationAdapter implements AttackAnimationAdapte
         }
     }
 
-    private record Access(Method getAnimation, Method setAnimation, Method setType,
+    private record Access(Method getAnimation, Method setAnimation, Method setType, Method setDuration,
                           Object stab, Object whack) {
     }
 }

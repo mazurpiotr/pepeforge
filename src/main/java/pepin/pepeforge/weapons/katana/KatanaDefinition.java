@@ -32,7 +32,6 @@ public final class KatanaDefinition {
     public static final int PARRY_DURATION_TICKS = 12;
     public static final int PARRY_EXTENSION_TICKS = 4;
     public static final int PARRY_MAX_DURATION_TICKS = 24;
-    public static final int COOLDOWN_TICKS = 40;
     public static final double PROJECTILE_SCAN_RADIUS = 3.25D;
     public static final double PARRY_FRONT_DOT_THRESHOLD = 0.10D;
     public static final double PROJECTILE_TOWARD_PLAYER_DOT_THRESHOLD = 0.45D;

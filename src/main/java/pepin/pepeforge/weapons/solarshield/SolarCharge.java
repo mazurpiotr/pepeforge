@@ -13,10 +13,11 @@ record SolarCharge(int charges, double progress) {
 
     /**
      * Advances the state by {@code ticks} server ticks of the given solar intensity (0 means shade or darkness).
+     * One charge takes {@code chargeTicks} ticks in full light.
      */
-    SolarCharge advance(double intensity, int ticks) {
+    SolarCharge advance(double intensity, int ticks, int chargeTicks) {
         if (intensity > 0.0D) {
-            double gained = ((double) ticks / SolarShieldDefinition.CHARGE_TICKS) * intensity;
+            double gained = ((double) ticks / Math.max(1, chargeTicks)) * intensity;
             if (charges < SolarShieldDefinition.MAX_CHARGES) {
                 double next = progress + gained;
                 return next >= 1.0D ? new SolarCharge(charges + 1, next - 1.0D) : new SolarCharge(charges, next);

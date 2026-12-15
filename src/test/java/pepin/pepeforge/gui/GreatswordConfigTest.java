@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.lang.TestLanguages;
@@ -47,45 +48,45 @@ class GreatswordConfigTest {
     @Test
     void modeTogglesAndIdleLimitIsOnlyEditableInContinuousMode() {
         assertFalse(listener.handleClick(click(23, false)));
-        assertFalse(config.contains(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH));
+        assertFalse(config.contains(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
 
         assertTrue(listener.handleClick(click(22, true)));
-        assertEquals("CONTINUOUS", config.getString(GreatswordDefinition.MOMENTUM_MODE_PATH));
+        assertEquals("CONTINUOUS", config.getString(ConfigSpec.Greatsword.MOMENTUM_MODE.path()));
 
         assertTrue(listener.handleClick(click(23, false)));
-        assertEquals(25, config.getInt(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH));
-        config.set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH, 60);
+        assertEquals(25, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
+        config.set(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path(), 60);
         assertTrue(listener.handleClick(click(23, false)));
-        assertEquals(60, config.getInt(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH));
-        config.set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH, 10);
+        assertEquals(60, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
+        config.set(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path(), 10);
         assertTrue(listener.handleClick(click(23, true)));
-        assertEquals(10, config.getInt(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH));
+        assertEquals(10, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
 
         assertTrue(listener.handleClick(click(22, true)));
-        assertEquals("WINDOW", config.getString(GreatswordDefinition.MOMENTUM_MODE_PATH));
+        assertEquals("WINDOW", config.getString(ConfigSpec.Greatsword.MOMENTUM_MODE.path()));
         verify(plugin, times(5)).saveConfig();
     }
 
     @Test
     void resetRestoresMomentumDefaults() {
-        config.set(GreatswordDefinition.MOMENTUM_MODE_PATH, "CONTINUOUS");
-        config.set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH, 45);
-        config.set(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH, false);
+        config.set(ConfigSpec.Greatsword.MOMENTUM_MODE.path(), "CONTINUOUS");
+        config.set(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path(), 45);
+        config.set(ConfigSpec.Greatsword.MOMENTUM_CUE_ENABLED.path(), false);
 
         assertTrue(listener.handleClick(click(18, true)));
 
-        assertTrue(config.getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH));
+        assertTrue(config.getBoolean(ConfigSpec.Greatsword.MOMENTUM_CUE_ENABLED.path()));
 
-        assertEquals("WINDOW", config.getString(GreatswordDefinition.MOMENTUM_MODE_PATH));
-        assertEquals(20, config.getInt(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH));
+        assertEquals("WINDOW", config.getString(ConfigSpec.Greatsword.MOMENTUM_MODE.path()));
+        assertEquals(20, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
     }
 
     @Test
     void cueToggleSwitchesTheSound() {
         assertTrue(listener.handleClick(click(24, true)));
-        assertFalse(config.getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH));
+        assertFalse(config.getBoolean(ConfigSpec.Greatsword.MOMENTUM_CUE_ENABLED.path()));
         assertTrue(listener.handleClick(click(24, false)));
-        assertTrue(config.getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH));
+        assertTrue(config.getBoolean(ConfigSpec.Greatsword.MOMENTUM_CUE_ENABLED.path()));
         verify(plugin, times(2)).saveConfig();
 
         Inventory inventory = mock(Inventory.class);
@@ -100,7 +101,7 @@ class GreatswordConfigTest {
         verify(inventory).setItem(23, null);
         verify(inventory, never()).setItem(eq(23), notNull());
 
-        config.set(GreatswordDefinition.MOMENTUM_MODE_PATH, "CONTINUOUS");
+        config.set(ConfigSpec.Greatsword.MOMENTUM_MODE.path(), "CONTINUOUS");
         clearInvocations(inventory);
         new GreatswordConfig(plugin, new ConfigText(TestLanguages.answerText(mock(PluginLang.class), "en_us"))).build(inventory);
         verify(inventory).setItem(eq(23), any(ItemStack.class));

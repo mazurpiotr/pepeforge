@@ -1,5 +1,6 @@
 package pepin.pepeforge.tools.scythe;
 
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -23,6 +24,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.itemmeta.ItemDurabilityCompat;
@@ -55,10 +57,13 @@ public final class ScytheListener implements Listener {
 
     private static final ThreadLocal<Boolean> PROTECTION_CHECK = ThreadLocal.withInitial(() -> false);
 
+    private final JavaPlugin plugin;
     private final ItemIdentificationService identification;
     private final ItemAvailabilityService availability;
 
-    public ScytheListener(ItemIdentificationService identification, ItemAvailabilityService availability) {
+    public ScytheListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability) {
+        this.plugin = plugin;
         this.identification = identification;
         this.availability = availability;
     }
@@ -172,8 +177,10 @@ public final class ScytheListener implements Listener {
         }
 
         Map<@NonNull Material, Integer> pooledDrops = collectDrops(harvested);
-        for (HarvestEntry entry : harvested) {
-            replant(entry, pooledDrops, player);
+        if (ConfigSpec.Scythe.REPLANT_ENABLED.read(plugin.getConfig())) {
+            for (HarvestEntry entry : harvested) {
+                replant(entry, pooledDrops, player);
+            }
         }
 
         for (Map.Entry<@NonNull Material, Integer> pooledDrop : pooledDrops.entrySet()) {

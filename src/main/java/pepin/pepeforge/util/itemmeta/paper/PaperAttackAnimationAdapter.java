@@ -11,10 +11,13 @@ public final class PaperAttackAnimationAdapter implements AttackAnimationAdapter
     private static final DataComponentType.Valued<SwingAnimation> ATTACK_ANIMATION = resolveComponent();
 
     @Override
-    public boolean apply(ItemStack item, boolean stab) {
-        item.setData(ATTACK_ANIMATION, SwingAnimation.swingAnimation()
-                .type(stab ? SwingAnimation.Animation.STAB : SwingAnimation.Animation.WHACK)
-                .build());
+    public boolean apply(ItemStack item, boolean stab, int durationTicks) {
+        SwingAnimation.Builder builder = SwingAnimation.swingAnimation()
+                .type(stab ? SwingAnimation.Animation.STAB : SwingAnimation.Animation.WHACK);
+        if (durationTicks > 0) {
+            builder.duration(durationTicks);
+        }
+        item.setData(ATTACK_ANIMATION, builder.build());
         return true;
     }
 

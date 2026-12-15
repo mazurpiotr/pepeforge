@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
@@ -75,8 +76,8 @@ class ConfigMenuLocalizationTest {
 
     @Test
     void alternativeModeControlsAreTranslated() {
-        config.set(GreatswordDefinition.MOMENTUM_MODE_PATH, "CONTINUOUS");
-        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, "WAVE");
+        config.set(ConfigSpec.Greatsword.MOMENTUM_MODE.path(), "CONTINUOUS");
+        config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), "WAVE");
 
         Inventory greatsword = ItemConfigMenu.create(ItemIds.IRON_GREATSWORD, availability, plugin, polish);
         Inventory khopesh = ItemConfigMenu.create(ItemIds.CRESCENT_KHOPESH, availability, plugin, polish);
@@ -108,7 +109,7 @@ class ConfigMenuLocalizationTest {
         Inventory inventory = ItemConfigMenu.create(ItemIds.ANCHOR, availability, plugin, english);
 
         assertEquals("§6Snare Duration: §a1.5s (30 ticks)", inventory.getItem(24).getItemMeta().getDisplayName());
-        assertEquals(List.of("§7Left-Click: -0.5s", "§7Right-Click: +0.5s"),
+        assertEquals(List.of("§7Range: 0.5s - 30s", "§8Default: 5s", "§7Left-Click: -0.5s", "§7Right-Click: +0.5s"),
                 inventory.getItem(20).getItemMeta().getLore());
         assertEquals("§eBack", inventory.getItem(26).getItemMeta().getDisplayName());
     }

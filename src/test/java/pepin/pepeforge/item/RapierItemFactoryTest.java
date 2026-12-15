@@ -94,10 +94,10 @@ class RapierItemFactoryTest {
                 case ICE -> 8;
             };
             assertEquals(expectedDamage, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
-            assertEquals(2, 4 + modifierTotal(item, Attribute.ATTACK_SPEED));
+            assertEquals(1.8, 4 + modifierTotal(item, Attribute.ATTACK_SPEED), 1.0E-9);
             assertEquals(3.75, 3 + modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
             if (tier == RapierTier.ICE) {
-                assertEquals(32, ((Damageable) item.getItemMeta()).getMaxDamage());
+                assertEquals(96, ((Damageable) item.getItemMeta()).getMaxDamage());
             }
             animation.verify(() -> AttackAnimationCompat.apply(item, true));
         }
@@ -166,7 +166,7 @@ class RapierItemFactoryTest {
             config.set("mechanics.rapier.damage.iron", 4.0);
             ItemStack beforeReload = factory.create(RapierTier.IRON.itemId());
             assertEquals(5, 1 + modifierTotal(beforeReload, Attribute.ATTACK_DAMAGE));
-            assertEquals(2, 4 + modifierTotal(beforeReload, Attribute.ATTACK_SPEED));
+            assertEquals(1.8, 4 + modifierTotal(beforeReload, Attribute.ATTACK_SPEED), 1.0E-9);
             ItemRuntime reloaded = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
 
             assertTrue(reloaded.rapierUpdater().refresh(item));
@@ -250,7 +250,7 @@ class RapierItemFactoryTest {
             meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
                     new NamespacedKey("other", "bonus"), 2.0,
                     AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-            ((Damageable) meta).setDamage(16);
+            ((Damageable) meta).setDamage(48);
             item.setItemMeta(meta);
 
             assertTrue(updater.refresh(item));
@@ -265,7 +265,7 @@ class RapierItemFactoryTest {
             assertTrue(updater.refresh(item));
             assertEquals(10.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             updater.updateMode(item, RapierMode.THRUST);
-            assertEquals(32, ((Damageable) item.getItemMeta()).getMaxDamage());
+            assertEquals(96, ((Damageable) item.getItemMeta()).getMaxDamage());
             assertEquals(0, ((Damageable) item.getItemMeta()).getDamage());
         }
     }
@@ -275,15 +275,15 @@ class RapierItemFactoryTest {
         try (MockedStatic<AttackAnimationCompat> animation = animations()) {
             ItemStack item = factory.create(RapierTier.ICE.itemId());
             var meta = item.getItemMeta();
-            ((Damageable) meta).setDamage(16);
+            ((Damageable) meta).setDamage(48);
             item.setItemMeta(meta);
-            config.set("mechanics.ice_rapier.max_durability", 64);
-            assertEquals(32, ((Damageable) factory.create(RapierTier.ICE.itemId()).getItemMeta()).getMaxDamage());
+            config.set("mechanics.ice_rapier.max_durability", 192);
+            assertEquals(96, ((Damageable) factory.create(RapierTier.ICE.itemId()).getItemMeta()).getMaxDamage());
             ItemRuntime reloaded = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
 
             assertTrue(reloaded.rapierUpdater().refresh(item));
-            assertEquals(64, ((Damageable) item.getItemMeta()).getMaxDamage());
-            assertEquals(32, ((Damageable) item.getItemMeta()).getDamage());
+            assertEquals(192, ((Damageable) item.getItemMeta()).getMaxDamage());
+            assertEquals(96, ((Damageable) item.getItemMeta()).getDamage());
             assertEquals(6.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             assertFalse(reloaded.rapierUpdater().refresh(item));
         }

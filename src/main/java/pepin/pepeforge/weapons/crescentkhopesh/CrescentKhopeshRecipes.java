@@ -29,9 +29,9 @@ public final class CrescentKhopeshRecipes {
                 CrescentKhopeshRecipeKeys.CRESCENT_KHOPESH,
                 itemFactory.create(CrescentKhopeshDefinition.ITEM_ID));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
-        recipe.shape(" A ", "NAN", " S ");
+        recipe.shape(" A ", "PAP", " S ");
         recipe.setIngredient('A', Material.AMETHYST_SHARD);
-        recipe.setIngredient('N', Material.IRON_NUGGET);
+        recipe.setIngredient('P', Material.PHANTOM_MEMBRANE);
         recipe.setIngredient('S', Material.STICK);
         RecipeRegistrar.add(plugin, CrescentKhopeshRecipeKeys.CRESCENT_KHOPESH, recipe);
     }

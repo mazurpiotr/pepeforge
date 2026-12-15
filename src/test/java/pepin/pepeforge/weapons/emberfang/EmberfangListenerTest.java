@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.AfterAll;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.ArgumentCaptor;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactoryTestSupport;
 import pepin.pepeforge.item.ItemIds;
@@ -72,7 +73,7 @@ class EmberfangListenerTest {
 
             EmberfangSettings originalSettings = EmberfangSettings.fromConfig(config);
             ItemRuntime original = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
-            config.set(EmberfangSettings.FIRE_DAMAGE_CONFIG_PATH, 2.5);
+            config.set(ConfigSpec.Emberfang.FIRE_DAMAGE.path(), 2.5);
             assertModuleDamageAndLore(plugin, original, originalSettings, player, "4", 9.0);
 
             ItemRuntime rebuilt = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
@@ -114,7 +115,7 @@ class EmberfangListenerTest {
                         return mock(ScheduledTaskCompat.class);
                     });
             EmberfangListener listener = new EmberfangListener(plugin, identification, availability, updater,
-                    EmberfangSettings.fromConfig(new YamlConfiguration()));
+                    EmberfangSettings.fromConfig(new YamlConfiguration()), mock(PluginLang.class));
 
             listener.start();
             playerTasks.remove(0).run();

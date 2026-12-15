@@ -6,6 +6,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.item.text.ConfiguredItemTexts;
 import pepin.pepeforge.item.text.ItemTextData;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.TextValue;
@@ -31,7 +32,8 @@ public final class EmberfangItemUpdater {
                 PersistentDataCompat.get(
                         item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING))) return false;
         textRenderer.apply(item, EmberfangDefinition.TEXT, ItemTextData.values(Map.of(
-                "fire_damage", TextValue.literal(textRenderer.formatNumber(settings.fireDamage())).colored("dark_aqua"))));
+                "fire_damage", TextValue.literal(textRenderer.formatNumber(settings.fireDamage())).colored("dark_aqua"),
+                "handedness", ConfiguredItemTexts.handedness(settings.twoHanded()))));
         updateAttackDamage(item);
         return true;
     }

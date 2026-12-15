@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.world.WorldMock;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -78,7 +79,7 @@ class CrescentSpearListenerTest {
     void worldChangeForgetsActiveSkillWindowFromTheOtherWorldsClock() {
         WorldMock previous = (WorldMock) player.getWorld();
         previous.setGameTime(10_000L);
-        charges.setCharges(player, CrescentSpearDefinition.DEFAULT_CHARGES_REQUIRED);
+        charges.setCharges(player, (int) ConfigSpec.CrescentSpear.CHARGES_REQUIRED.defaultValue());
         listener.onSuccessfulDamage(hit(mock(Zombie.class)));
         assertEquals(0, charges.getCharges(player));
 

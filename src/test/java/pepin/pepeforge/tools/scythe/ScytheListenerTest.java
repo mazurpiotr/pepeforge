@@ -22,6 +22,7 @@ import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.mockbukkit.mockbukkit.plugin.PluginMock;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
@@ -51,7 +53,7 @@ import static org.mockito.Mockito.when;
 class ScytheListenerTest {
 
     private static ServerMock server;
-    private static Plugin probe;
+    private static PluginMock probe;
 
     private final Listener listener = new Listener() { };
     private final List<BlockDropItemEvent> dropEvents = new ArrayList<>();
@@ -95,7 +97,7 @@ class ScytheListenerTest {
         ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
         when(identification.getItemId(any())).thenReturn(ItemIds.IRON_SCYTHE);
         when(availability.isEnabled(ItemIds.IRON_SCYTHE)).thenReturn(true);
-        scythe = new ScytheListener(identification, availability);
+        scythe = new ScytheListener(probe, identification, availability);
         crop = new Crop();
     }
 
@@ -127,6 +129,22 @@ class ScytheListenerTest {
         // One of the two dropped seeds was planted.
         assertEquals(1, count(Material.WHEAT));
         assertEquals(1, count(Material.WHEAT_SEEDS));
+    }
+
+    @Test
+    void disabledReplantingKeepsEverySeedAndLeavesTheFieldEmpty() {
+        probe.getConfig().set(ConfigSpec.Scythe.REPLANT_ENABLED.path(), false);
+        player.getInventory().addItem(new ItemStack(Material.WHEAT_SEEDS, 3));
+        try {
+            harvest();
+        } finally {
+            probe.getConfig().set(ConfigSpec.Scythe.REPLANT_ENABLED.path(), null);
+        }
+
+        assertTrue(placeEvents.isEmpty());
+        assertEquals(Material.AIR, crop.type.get());
+        assertEquals(1, count(Material.WHEAT));
+        assertEquals(5, count(Material.WHEAT_SEEDS));
     }
 
     @Test

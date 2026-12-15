@@ -675,7 +675,7 @@ class ObsidianGlaiveListenerTest {
                     });
             place(primary, 2.5D);
             listener = new ObsidianGlaiveListener(plugin, identification, availability, lang,
-                    new ObsidianGlaiveSettings(7, stab, lift), combat, state);
+                    new ObsidianGlaiveSettings(7, stab, lift, true), combat, state);
             listener.start();
         }
 

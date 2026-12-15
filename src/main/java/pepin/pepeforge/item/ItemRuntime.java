@@ -2,6 +2,7 @@ package pepin.pepeforge.item;
 
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.item.text.ConfiguredItemTexts;
 import pepin.pepeforge.item.factory.BaseItemBuilder;
 import pepin.pepeforge.item.factory.DefaultItemRegistryFactory;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
@@ -29,7 +30,8 @@ public record ItemRuntime(
         RapierItemUpdater rapierUpdater,
         KatanaVisualUpdater katanaUpdater,
         SolarShieldVisualUpdater solarShieldUpdater,
-        EmberfangItemUpdater emberfangUpdater) {
+        EmberfangItemUpdater emberfangUpdater,
+        ConfiguredItemUpdater configuredUpdater) {
 
     public ItemRuntime {
         Objects.requireNonNull(registry);
@@ -40,6 +42,7 @@ public record ItemRuntime(
         Objects.requireNonNull(katanaUpdater);
         Objects.requireNonNull(solarShieldUpdater);
         Objects.requireNonNull(emberfangUpdater);
+        Objects.requireNonNull(configuredUpdater);
     }
 
     public static ItemRuntime create(JavaPlugin plugin, PluginLang lang, ItemTextRenderer textRenderer,
@@ -51,15 +54,19 @@ public record ItemRuntime(
         BaseItemBuilder builder = new BaseItemBuilder(new NamespacedKey(plugin, "item_id"), lang,
                 () -> plugin.getConfig().getBoolean("translations.use_client_side", true),
                 () -> plugin.getConfig().getString("translations.server_language", "en_us"));
-        RapierItemUpdater rapierUpdater = new RapierItemUpdater(plugin, lang, rapierSettings, iceRapierSettings);
+        RapierItemUpdater rapierUpdater = new RapierItemUpdater(plugin, lang, textRenderer, rapierSettings,
+                iceRapierSettings);
         KatanaVisualUpdater katanaUpdater = new KatanaVisualUpdater(plugin);
         SolarShieldVisualUpdater solarShieldUpdater = new SolarShieldVisualUpdater(plugin);
         EmberfangItemUpdater emberfangUpdater = new EmberfangItemUpdater(plugin, textRenderer, emberfangSettings);
         ItemRegistry registry = DefaultItemRegistryFactory.create(builder, textRenderer, glaiveItemState,
                 rapierUpdater, khopeshSettings, crimsonSwordManager, solarShieldUpdater, emberfangUpdater);
-        return new ItemRuntime(registry, new ItemFactory(registry),
+        ConfiguredItemUpdater configuredUpdater = new ConfiguredItemUpdater(new NamespacedKey(plugin, "item_id"),
+                ConfiguredItemTexts.create(plugin::getConfig, textRenderer, glaiveItemState.settings(),
+                        khopeshSettings, rapierUpdater, crimsonSwordManager, emberfangUpdater));
+        return new ItemRuntime(registry, new ItemFactory(registry, configuredUpdater::refresh),
                 new ItemIdentificationService(plugin, registry, lang),
                 new ItemAvailabilityService(plugin, registry), rapierUpdater, katanaUpdater,
-                solarShieldUpdater, emberfangUpdater);
+                solarShieldUpdater, emberfangUpdater, configuredUpdater);
     }
 }

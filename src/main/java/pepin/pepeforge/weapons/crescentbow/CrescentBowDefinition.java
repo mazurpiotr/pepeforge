@@ -19,7 +19,6 @@ public final class CrescentBowDefinition {
     public static final NamespacedKey MODEL_KEY = new NamespacedKey("pepeforge", "crescent_bow");
     public static final int CUSTOM_MODEL_DATA = CustomModelDataIds.CRESCENT_BOW;
     public static final Material BASE_MATERIAL = Material.BOW;
-    public static final double SIDE_ARROW_YAW_DEGREES = 6.0D;
     public static final Color SIDE_ARROW_COLOR = Color.fromRGB(153, 235, 255);
 
     private CrescentBowDefinition() {

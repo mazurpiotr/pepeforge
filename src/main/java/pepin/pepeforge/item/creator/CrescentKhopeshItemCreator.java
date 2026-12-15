@@ -46,12 +46,17 @@ public final class CrescentKhopeshItemCreator implements ItemCreator {
     @Override
     public ItemStack create() {
         ItemStack item = builder.create(spec);
+        applyText(renderer, settings, item);
+        return item;
+    }
+
+    /** Renders the lore that names the configured Moonstrike settings. */
+    public static void applyText(ItemTextRenderer renderer, CrescentKhopeshSettings settings, ItemStack item) {
         renderer.apply(item, CrescentKhopeshDefinition.TEXT, ItemTextData.values(Map.of(
                 "hits", TextValue.literal(String.valueOf(settings.hitsRequired())).colored("dark_aqua"),
                 "mode", TextValue.translated("dynamic_text.mode_"
                         + settings.mode().name().toLowerCase(Locale.ROOT), Map.of()).colored("dark_aqua"),
                 "shield_limit", TextValue.literal(renderer.formatNumber(settings.shieldLimit()))
                         .colored("dark_aqua"))));
-        return item;
     }
 }

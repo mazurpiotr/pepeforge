@@ -21,6 +21,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.util.ui.ActionBarHelper;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -72,7 +73,6 @@ public final class AnchorListener implements Listener {
     private final Set<ScheduledTaskCompat> activeTasks = ConcurrentHashMap.newKeySet();
 
     private static final String ABILITY_COOLDOWN_KEY = "anchor:hook";
-    private static final String CONFIG_PATH = "mechanics.anchor";
 
     public AnchorListener(JavaPlugin plugin, ItemIdentificationService identification,
             ItemAvailabilityService availability, CooldownManager cooldownManager,
@@ -86,8 +86,7 @@ public final class AnchorListener implements Listener {
     }
 
     private long getAbilityCooldownMillis() {
-        return Math.max(500L, Math.min(30_000L, plugin.getConfig().getLong(
-                CONFIG_PATH + ".ability_cooldown", AnchorDefinition.DEFAULT_ABILITY_COOLDOWN_MILLIS)));
+        return ConfigSpec.Anchor.ABILITY_COOLDOWN.readLong(plugin.getConfig());
     }
 
     private boolean isAnchor(ItemStack item) {
@@ -96,28 +95,23 @@ public final class AnchorListener implements Listener {
     }
 
     private int getSnareDurationTicks() {
-        return Math.max(1, Math.min(200, plugin.getConfig().getInt(
-                CONFIG_PATH + ".snare_duration", AnchorDefinition.DEFAULT_SNARE_DURATION_TICKS)));
+        return ConfigSpec.Anchor.SNARE_DURATION.readInt(plugin.getConfig());
     }
 
     private long getSnareCooldownMillis() {
-        return Math.max(1_000L, Math.min(60_000L, plugin.getConfig().getLong(
-                CONFIG_PATH + ".snare_cooldown", AnchorDefinition.DEFAULT_SNARE_COOLDOWN_MILLIS)));
+        return ConfigSpec.Anchor.SNARE_COOLDOWN.readLong(plugin.getConfig());
     }
 
     private double getAbilityRange() {
-        double configured = plugin.getConfig().getDouble(
-                CONFIG_PATH + ".ability_range", AnchorDefinition.DEFAULT_ABILITY_RANGE);
-        return Double.isFinite(configured) ? Math.max(5.0D, Math.min(50.0D, configured))
-                : AnchorDefinition.DEFAULT_ABILITY_RANGE;
+        return ConfigSpec.Anchor.ABILITY_RANGE.read(plugin.getConfig());
     }
 
     private boolean isSnareEnabled() {
-        return plugin.getConfig().getBoolean(CONFIG_PATH + ".snare_enabled", AnchorDefinition.DEFAULT_SNARE_ENABLED);
+        return ConfigSpec.Anchor.SNARE_ENABLED.read(plugin.getConfig());
     }
 
     private boolean isHookEnabled() {
-        return plugin.getConfig().getBoolean(CONFIG_PATH + ".hook_enabled", AnchorDefinition.DEFAULT_HOOK_ENABLED);
+        return ConfigSpec.Anchor.HOOK_ENABLED.read(plugin.getConfig());
     }
 
     public void cleanup() {

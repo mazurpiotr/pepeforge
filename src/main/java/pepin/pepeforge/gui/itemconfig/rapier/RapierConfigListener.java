@@ -1,9 +1,10 @@
 package pepin.pepeforge.gui.itemconfig.rapier;
 
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.config.setting.ConfigSpec.Rapier;
 import pepin.pepeforge.gui.itemconfig.rapier.RapierConfig.Setting;
-import pepin.pepeforge.weapons.rapier.RapierSettings;
 
 public final class RapierConfigListener {
 
@@ -17,27 +18,23 @@ public final class RapierConfigListener {
         if (!event.isLeftClick() && !event.isRightClick()) {
             return false;
         }
+        FileConfiguration config = plugin.getConfig();
         if (event.getSlot() == 18) {
             for (Setting setting : Setting.values()) {
-                setting.save(plugin.getConfig(), setting.defaultValue);
+                setting.setting.reset(config);
             }
-            plugin.getConfig().set(RapierConfig.BONUS_ENABLED_PATH, RapierSettings.DEFAULT_FRONTAL_BONUS_ENABLED);
+            Rapier.FRONTAL_BONUS_ENABLED.reset(config);
             plugin.saveConfig();
             return true;
         }
         if (event.getSlot() == 13) {
-            boolean current = plugin.getConfig().getBoolean(RapierConfig.BONUS_ENABLED_PATH,
-                    RapierSettings.DEFAULT_FRONTAL_BONUS_ENABLED);
-            plugin.getConfig().set(RapierConfig.BONUS_ENABLED_PATH, !current);
+            Rapier.FRONTAL_BONUS_ENABLED.toggle(config);
             plugin.saveConfig();
             return true;
         }
         for (Setting setting : Setting.values()) {
             if (event.getSlot() == setting.slot) {
-                double change = event.isLeftClick() ? -setting.step : setting.step;
-                double next = Math.max(setting.min, Math.min(setting.max,
-                        setting.current(plugin.getConfig()) + change));
-                setting.save(plugin.getConfig(), Math.round(next * 100.0D) / 100.0D);
+                setting.setting.adjust(config, event.isLeftClick());
                 plugin.saveConfig();
                 return true;
             }

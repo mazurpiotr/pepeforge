@@ -35,7 +35,8 @@ public final class EmberfangModule implements ItemModule {
         recipes = new EmberfangRecipes(plugin, itemFactory, availability);
         recipes.registerAll();
 
-        listener = new EmberfangListener(plugin, identification, availability, itemUpdater, settings);
+        listener = new EmberfangListener(plugin, identification, availability, itemUpdater, settings,
+                plugin.getPluginLang());
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         listener.start();
 

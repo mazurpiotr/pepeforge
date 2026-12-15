@@ -9,6 +9,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.text.ItemTextData;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.TextValue;
@@ -19,15 +20,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.DoubleSupplier;
 
 public final class CrimsonSwordManager {
 
     private final ItemTextRenderer renderer;
     private final NamespacedKey xpKey;
     private final NamespacedKey levelKey;
+    private final DoubleSupplier xpMultiplier;
 
     public CrimsonSwordManager(JavaPlugin plugin, ItemTextRenderer renderer) {
         this.renderer = renderer;
+        this.xpMultiplier = () -> ConfigSpec.CrimsonSword.XP_MULTIPLIER.read(plugin.getConfig());
         this.xpKey = new NamespacedKey(plugin, CrimsonSwordDefinition.XP_KEY);
         this.levelKey = new NamespacedKey(plugin, CrimsonSwordDefinition.LEVEL_KEY);
     }
@@ -114,7 +118,7 @@ public final class CrimsonSwordManager {
     public double requiredXpForLevel(int level) {
         int clampedLevel = Math.max(CrimsonSwordDefinition.MIN_LEVEL,
                 Math.min(level, CrimsonSwordDefinition.MAX_LEVEL));
-        return Math.floor(CrimsonSwordDefinition.BASE_XP
+        return Math.floor(CrimsonSwordDefinition.BASE_XP * xpMultiplier.getAsDouble()
                 * Math.pow(CrimsonSwordDefinition.XP_CURVE_MULTIPLIER, clampedLevel - 1));
     }
 

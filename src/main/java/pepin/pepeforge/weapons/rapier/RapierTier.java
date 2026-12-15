@@ -15,7 +15,7 @@ public enum RapierTier {
             ItemNameColor.DIAMOND, ItemRarity.RARE, CustomModelDataIds.DIAMOND_RAPIER),
     NETHERITE(ItemIds.NETHERITE_RAPIER, Material.NETHERITE_SWORD, Material.NETHERITE_INGOT,
             ItemNameColor.NETHERITE, ItemRarity.EPIC, CustomModelDataIds.NETHERITE_RAPIER),
-    ICE(ItemIds.ICE_RAPIER, Material.IRON_SWORD, Material.BLUE_ICE,
+    ICE(ItemIds.ICE_RAPIER, Material.IRON_SWORD, Material.ICE,
             ItemNameColor.DIAMOND, ItemRarity.RARE, CustomModelDataIds.ICE_RAPIER);
 
     private final @NonNull String itemId;

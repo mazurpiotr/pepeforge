@@ -91,6 +91,11 @@ messages:
       click_toggle: "&7Kliknij, aby przełączyć"
       click_switch: "&7Kliknij, aby zmienić"
       reload_to_apply: "&7Przeładuj plugin, aby zastosować zmiany"
+      default: "&8Domyślnie: {value}"
+      two_handed:
+        name: "Reguła dwuręczna"
+        description: "&7Wł.: umiejętności wymagają pustej drugiej ręki"
+        balance: "&7Wył.: w drugiej ręce można trzymać tarczę lub totem"
       units:
         seconds: "{value} s"
         ticks: "{value} tick."
@@ -104,6 +109,8 @@ messages:
         degrees: "{value}°"
         percent: "{value} %"
         attacks_per_second: "{value} ataku/s"
+        multiplier: "x{value}"
+        milliseconds: "{value} ms"
     anchor:
       reset:
         title: "&cPrzywróć ustawienia Kotwicy"
@@ -150,6 +157,9 @@ messages:
       settings:
         fire_damage:
           name: "Dodatkowe obrażenia od ognia"
+        ignite_chance:
+          name: "Szansa podpalenia"
+          description: "&7Szansa na podpalenie celu przy trafieniu"
     wind_blade:
       reset:
         title: "&cPrzywróć ustawienia Ostrza Wiatru"
@@ -240,29 +250,77 @@ messages:
       reset:
         title: "&cPrzywróć ustawienia Glewii Obsydianowej"
         lore: "&7Przywraca domyślne obrażenia i ataki."
-      damage:
-        title: "&6Obrażenia: &a{damage} HP"
-        range: "&7Zakres: {min}-{max} HP"
-        decrease: "&7LPM: -0,5 HP"
-        increase: "&7PPM: +0,5 HP"
-      stab:
-        title: "&6Atak Pchnięciem: {state}"
-        enabled: "&aWŁĄCZONY"
-        disabled: "&cWYŁĄCZONY"
-        description: "&7Używa Pchnięcia przy trzecim zaakceptowanym trafieniu."
-      stab_lift:
-        title: "&6Uniesienie po Pchnięciu: {state}"
-        enabled: "&aWŁĄCZONE"
-        disabled: "&cWYŁĄCZONE"
-        description: "&7Unosi cele po zaakceptowanym Pchnięciu."
-      toggle: "&eKliknij, aby przełączyć."
+      settings:
+        damage:
+          name: "Obrażenia"
+        stab:
+          name: "Atak Pchnięciem"
+          description: "&7Używa Pchnięcia przy trzecim zaakceptowanym trafieniu."
+        stab_lift:
+          name: "Uniesienie po Pchnięciu"
+          description: "&7Unosi cele po zaakceptowanym Pchnięciu."
+    crimson_sword:
+      reset:
+        title: "&cPrzywróć ustawienia Szkarłatnego Miecza"
+        lore: "&7Przywraca mnożnik doświadczenia"
+      settings:
+        xp_multiplier:
+          name: "Mnożnik doświadczenia"
+          description: "&7Skaluje doświadczenie wymagane na każdy poziom"
+    katana:
+      reset:
+        title: "&cPrzywróć ustawienia Katany"
+        lore: "&7Przywraca ustawienia parowania i reguły dwuręcznej"
+      settings:
+        parry_cooldown:
+          name: "Odnowienie Parowania"
+          description: "&7Czas do kolejnego parowania"
+    solar_shield:
+      reset:
+        title: "&cPrzywróć ustawienia Tarczy Słonecznej"
+        lore: "&7Przywraca ładowanie i kontratak"
+      settings:
+        charge_seconds:
+          name: "Czas ładowania"
+          description: "&7Sekundy w pełnym słońcu na jeden ładunek"
+        retaliation_fire_seconds:
+          name: "Ogień kontrataku"
+          description: "&7Sekundy płonięcia atakującego po naładowanym bloku"
+    throwing_knife:
+      reset:
+        title: "&cPrzywróć ustawienia Noża do rzucania"
+        lore: "&7Przywraca obrażenia i odnowienie"
+      settings:
+        damage:
+          name: "Obrażenia"
+          description: "&7Obrażenia jednego trafienia nożem"
+        cooldown:
+          name: "Odnowienie rzutu"
+          description: "&7Czas między rzutami"
+    crescent_bow:
+      reset:
+        title: "&cPrzywróć ustawienia Łuku Półksiężyca"
+        lore: "&7Przywraca rozrzut salwy"
+      settings:
+        side_arrow_spread:
+          name: "Rozrzut bocznych strzał"
+          description: "&7Kąt między środkową a każdą boczną strzałą"
+    scythe:
+      reset:
+        title: "&cPrzywróć ustawienia Kosy"
+        lore: "&7Przywraca wspólne ustawienia trzech wersji"
+      settings:
+        replant:
+          name: "Automatyczne sadzenie"
+          description: "&7Sadzi zebrane uprawy z dropu lub ekwipunku"
+
 items:
   ice_rapier:
     fallback_name: "Lodowy rapier"
     lore:
       - "&6---------------"
       - "&eAtak: &bPchnięcie / Cięcie"
-      - "&3Obrażenia maleją wraz ze zużyciem ostrza."
+      - "&3Obrażenia spadają z {max_damage} do {min_damage} HP wraz ze zużyciem ostrza."
       - "&3Pchnięcia i cięcia wywołują naturalne zamarzanie."
       - "&3Skradanie + prawy przycisk zmienia tryb."
       - "Rzadki"
@@ -324,7 +382,7 @@ items:
     lore:
       - "&6---------------"
       - "&eUmiejętność: &dKsiężycowa Seria"
-      - "&3Trafienia ładują wzmocnione uderzenie. Naładowany atak zadaje 3 szybkie cięcia."
+      - "&3Trafienia ładują wzmocnione uderzenie. Naładowany atak zadaje serię cięć: {slashes}."
       - "&3Za dnia zadaje 1 mniej obrażeń, ale pod światłem księżyca zadaje 2 więcej."
       - "Epicka"
       - "&6---------------"
@@ -357,9 +415,12 @@ items:
       - "&eUmiejętność: &bParowanie"
       - "&3Prawy przycisk otwiera krótkie okno parowania."
       - "&3Blokuje ataki i odbija pociski."
-      - "&7Dwuręczna"
+      - "{handedness}"
       - "Rzadka"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Dwuręczna"
+      one_handed: "&7Jednoręczna"
   iron_wind_blade:
     fallback_name: "Żelazne Ostrze Wiatru"
     lore:
@@ -395,9 +456,12 @@ items:
       - "&eUmiejętność: &6Cięcie Momentum"
       - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
       - "&3Momentum poszerza łuk ataku."
-      - "&7Dwuręczna"
+      - "{handedness}"
       - "Pospolita"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Dwuręczna"
+      one_handed: "&7Jednoręczna"
   diamond_greatsword:
     fallback_name: "Diamentowy Wielki Miecz"
     lore:
@@ -405,9 +469,12 @@ items:
       - "&eUmiejętność: &6Cięcie Momentum"
       - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
       - "&3Momentum poszerza łuk ataku."
-      - "&7Dwuręczna"
+      - "{handedness}"
       - "Rzadka"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Dwuręczna"
+      one_handed: "&7Jednoręczna"
   netherite_greatsword:
     fallback_name: "Netherytowy Wielki Miecz"
     lore:
@@ -415,36 +482,48 @@ items:
       - "&eUmiejętność: &6Cięcie Momentum"
       - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
       - "&3Momentum poszerza łuk ataku."
-      - "&7Dwuręczna"
+      - "{handedness}"
       - "Epicka"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Dwuręczna"
+      one_handed: "&7Jednoręczna"
   iron_scythe:
     fallback_name: "Żelazna Kosa"
     lore:
       - "&6---------------"
       - "&eUmiejętność: &aŻniwa"
       - "&3Zbiera dojrzałe plony w obszarze 3x3."
-      - "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
+      - "{replant}"
       - "Pospolita"
       - "&6---------------"
+    dynamic_text:
+      replant_on: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
+      replant_off: "&8Nie sadzi ponownie zebranych upraw."
   diamond_scythe:
     fallback_name: "Diamentowa Kosa"
     lore:
       - "&6---------------"
       - "&eUmiejętność: &aŻniwa"
       - "&3Zbiera dojrzałe plony w obszarze 5x5."
-      - "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
+      - "{replant}"
       - "Rzadka"
       - "&6---------------"
+    dynamic_text:
+      replant_on: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
+      replant_off: "&8Nie sadzi ponownie zebranych upraw."
   netherite_scythe:
     fallback_name: "Netherytowa Kosa"
     lore:
       - "&6---------------"
       - "&eUmiejętność: &aŻniwa"
       - "&3Zbiera dojrzałe plony w obszarze 7x7."
-      - "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
+      - "{replant}"
       - "Epicka"
       - "&6---------------"
+    dynamic_text:
+      replant_on: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
+      replant_off: "&8Nie sadzi ponownie zebranych upraw."
   crimson_sword:
     fallback_name: "Karmazynowy Miecz"
     lore:
@@ -481,13 +560,24 @@ items:
     fallback_name: "Kotwica"
     lore:
       - "&6---------------"
-      - "&eZwykły Atak: &9Unieruchomienie"
-      - "&3Ciosy na krótko spowalniają i unieruchamiają cele."
-      - "&eUmiejętność: &9Zarzucenie Kotwicy"
-      - "&3PPM rzuca kotwicę. Trafienie w blok"
-      - "&3przyciąga cię do niego; trafienie w byt przyciąga was do siebie."
+      - "{snare_title}"
+      - "{snare_text}"
+      - "{hook_title}"
+      - "{hook_text_1}"
+      - "{hook_text_2}"
       - "Rzadka"
       - "&6---------------"
+    dynamic_text:
+      snare_title_on: "&eZwykły Atak: &9Unieruchomienie"
+      snare_title_off: "&8Zwykły Atak: Unieruchomienie (wył.)"
+      snare_text_on: "&3Ciosy na krótko spowalniają i unieruchamiają cele."
+      snare_text_off: "&8Ciosy nie unieruchamiają celów."
+      hook_title_on: "&eUmiejętność: &9Zarzucenie Kotwicy"
+      hook_title_off: "&8Umiejętność: Zarzucenie Kotwicy (wył.)"
+      hook_text_1_on: "&3PPM rzuca kotwicę. Trafienie w blok"
+      hook_text_1_off: "&8PPM nie rzuca kotwicy."
+      hook_text_2_on: "&3przyciąga cię do niego; trafienie w byt przyciąga was do siebie."
+      hook_text_2_off: "&8Ta umiejętność jest wyłączona."
   throwing_knife:
     fallback_name: "Nóż do Rzucania"
     lore:
@@ -515,16 +605,29 @@ items:
       - "&3Zamienia część obrażeń wręcz na {fire_damage} obrażeń od ognia przy trafieniu; ochrona celu może zmniejszyć tę premię."
       - "&3Trafienia mogą na krótko podpalić cel."
       - "&cParzy właściciela, chyba że nosi element zbroi z zaklęciem Ochrona przed ogniem."
+      - "{handedness}"
       - "Epicki"
+    dynamic_text:
+      two_handed: "&7Dwuręczny"
+      one_handed: "&7Jednoręczny"
   obsidian_glaive:
     fallback_name: "Obsydianowa Glewia"
     lore:
       - "&6---------------"
-      - "&eKombo: &bCięcie > Cięcie > Pchnięcie"
+      - "{combo}"
       - "&3Cięcia sięgają 4 bloków i trafiają pobliskie cele."
       - "&3Z bliska (do 1,5 bloku): 30% obrażeń i mocniejsze odepchnięcie."
-      - "&3Pchnięcie przeszywa cele w linii do 4,5 bloku."
-      - "&3Cele trafione pchnięciem zostają lekko podrzucone."
-      - "&7Dwuręczna"
+      - "{thrust}"
+      - "{lift}"
+      - "{handedness}"
       - "Rzadki"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Dwuręczna"
+      one_handed: "&7Jednoręczna"
+      combo_thrust: "&eKombo: &bCięcie > Cięcie > Pchnięcie"
+      combo_cut: "&eKombo: &bCięcie > Cięcie > Cięcie"
+      thrust_on: "&3Pchnięcie przeszywa cele w linii do 4,5 bloku."
+      thrust_off: "&8Pchnięcie jest wyłączone."
+      lift_on: "&3Cele trafione pchnięciem zostają lekko podrzucone."
+      lift_off: "&8Pchnięcie nie podrzuca celów."

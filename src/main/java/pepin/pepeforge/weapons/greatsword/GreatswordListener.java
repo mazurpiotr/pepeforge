@@ -43,6 +43,7 @@ import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentHandler;
 import pepin.pepeforge.util.ui.ActionBarHelper;
@@ -162,7 +163,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         if (tier == null) {
             invalidEquipment.remove(playerId);
             clearPlayerState(player);
-        } else if (!CombatUtils.hasEmptyOffHand(player)) {
+        } else if (!meetsTwoHandedRule(player)) {
             clearPlayerState(player);
             if (notify && invalidEquipment.add(playerId)) {
                 ActionBarHelper.showActionBar(player, lang.text("messages.two_handed.offhand_required"));
@@ -182,7 +183,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         refreshEquipment(player, true);
         return running
                 && getEnabledTier(player.getInventory().getItemInMainHand()) != null
-                && CombatUtils.hasEmptyOffHand(player);
+                && meetsTwoHandedRule(player);
     }
 
     private void ensureStatusTask(Player player, GreatswordTier tier) {
@@ -353,9 +354,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     public void onProjectileDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player player)
                 || !(event.getDamager() instanceof Projectile)
-                || !plugin.getConfig().getBoolean(
-                        "mechanics.greatsword.projectile_knockback_immunity",
-                        GreatswordDefinition.DEFAULT_PROJECTILE_KNOCKBACK_IMMUNITY)
+                || !ConfigSpec.Greatsword.PROJECTILE_KNOCKBACK_IMMUNITY.read(plugin.getConfig())
                 || currentStage(player.getUniqueId()) < 1
                 || getEnabledTier(player.getInventory().getItemInMainHand()) == null
                 || !canUse(player)) {
@@ -775,17 +774,11 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     }
 
     private void applyMicroDash(Player player, int currentStage) {
-        if (currentStage < MICRO_DASH_MIN_STAGE || !plugin.getConfig().getBoolean(
-                "mechanics.greatsword.micro_dash_enabled",
-                GreatswordDefinition.DEFAULT_MICRO_DASH_ENABLED)) {
+        if (currentStage < MICRO_DASH_MIN_STAGE || !ConfigSpec.Greatsword.MICRO_DASH_ENABLED.read(plugin.getConfig())) {
             return;
         }
 
-        double strength = plugin.getConfig().getDouble(
-                "mechanics.greatsword.micro_dash_strength",
-                GreatswordDefinition.DEFAULT_MICRO_DASH_STRENGTH);
-        strength = Math.max(GreatswordDefinition.MIN_MICRO_DASH_STRENGTH,
-                Math.min(GreatswordDefinition.MAX_MICRO_DASH_STRENGTH, strength));
+        double strength = ConfigSpec.Greatsword.MICRO_DASH_STRENGTH.read(plugin.getConfig());
         if (strength <= 0.0D) {
             return;
         }
@@ -1018,8 +1011,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
     private void playMomentumCue(Player player, ComboState state, long currentTick) {
         if (currentTick - state.lastSuccessTick() != state.cueDelayTicks()
-                || !plugin.getConfig().getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH,
-                        GreatswordDefinition.DEFAULT_MOMENTUM_CUE_ENABLED)) {
+                || !ConfigSpec.Greatsword.MOMENTUM_CUE_ENABLED.read(plugin.getConfig())) {
             return;
         }
 
@@ -1185,5 +1177,10 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private GreatswordTier getEnabledTier(ItemStack item) {
         String itemId = identification.getItemId(item);
         return availability.isEnabled(itemId) ? GreatswordTier.fromItemId(itemId) : null;
+    }
+
+    /** The off hand must be empty only while the configurable two-handed rule is on. */
+    private boolean meetsTwoHandedRule(Player player) {
+        return !ConfigSpec.Greatsword.TWO_HANDED.read(plugin.getConfig()) || CombatUtils.hasEmptyOffHand(player);
     }
 }

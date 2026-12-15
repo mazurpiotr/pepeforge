@@ -20,8 +20,6 @@ public final class CrescentSpearDefinition {
     public static final NamespacedKey MODEL_KEY = new NamespacedKey("pepeforge", "crescent_spear");
     public static final int CUSTOM_MODEL_DATA = CustomModelDataIds.CRESCENT_SPEAR;
 
-    public static final int DEFAULT_CHARGES_REQUIRED = 5;
-    public static final int DEFAULT_ACTIVE_HIT_COUNT = 2;
     public static final String CHARGES_KEY_STRING = "crescent_spear_charges";
 
     public static final int CHARGE_DECAY_PER_INTERVAL = 1;

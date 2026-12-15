@@ -1,16 +1,13 @@
 package pepin.pepeforge.gui.itemconfig.emberfang;
 
 import java.util.List;
-import java.util.Locale;
 
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import pepin.pepeforge.weapons.emberfang.EmberfangSettings;
 import pepin.pepeforge.PepeForgePlugin;
-import pepin.pepeforge.gui.ConfigIconography;
+import pepin.pepeforge.config.setting.ConfigSpec.Emberfang;
 import pepin.pepeforge.gui.ConfigText;
+import pepin.pepeforge.gui.itemconfig.SettingButtons;
 
 public final class EmberfangConfig {
 
@@ -23,34 +20,16 @@ public final class EmberfangConfig {
     }
 
     public void build(Inventory inventory) {
-        ItemStack resetButton = new ItemStack(ConfigIconography.RESET);
-        ItemMeta resetMeta = resetButton.getItemMeta();
-        if (resetMeta != null) {
-            resetMeta.setDisplayName(text.config("emberfang.reset.title"));
-            resetMeta.setLore(List.of(text.config("emberfang.reset.lore")));
-            resetButton.setItemMeta(resetMeta);
-        }
-        inventory.setItem(18, resetButton);
-
-        ItemStack damageButton = new ItemStack(Material.MAGMA_CREAM);
-        ItemMeta damageMeta = damageButton.getItemMeta();
-        if (damageMeta != null) {
-            double fireDamage = plugin.getConfig().getDouble(
-                    EmberfangSettings.FIRE_DAMAGE_CONFIG_PATH,
-                    EmberfangSettings.DEFAULT_FIRE_DAMAGE);
-            damageMeta.setDisplayName(text.setting(text.config("emberfang.settings.fire_damage.name"),
-                    damage(fireDamage)));
-            damageMeta.setLore(List.of(
-                    text.range(damage(EmberfangSettings.MIN_FIRE_DAMAGE),
-                            damage(EmberfangSettings.GUI_MAX_FIRE_DAMAGE)),
-                    text.decrease(damage(EmberfangSettings.FIRE_DAMAGE_STEP)),
-                    text.increase(damage(EmberfangSettings.FIRE_DAMAGE_STEP))));
-            damageButton.setItemMeta(damageMeta);
-        }
-        inventory.setItem(19, damageButton);
-    }
-
-    private String damage(double damage) {
-        return text.unit("hp", String.format(Locale.ROOT, "%.1f", damage));
+        SettingButtons buttons = new SettingButtons(text, plugin.getConfig());
+        inventory.setItem(18, buttons.reset(text.config("emberfang.reset.title"),
+                List.of(text.config("emberfang.reset.lore"))));
+        inventory.setItem(19, buttons.number(Material.MAGMA_CREAM,
+                text.config("emberfang.settings.fire_damage.name"), Emberfang.FIRE_DAMAGE,
+                value -> text.unit("hp", ConfigText.number(value))));
+        inventory.setItem(20, buttons.number(Material.FLINT_AND_STEEL,
+                text.config("emberfang.settings.ignite_chance.name"), Emberfang.IGNITE_CHANCE,
+                value -> text.unit("percent", ConfigText.number(value)),
+                List.of(text.config("emberfang.settings.ignite_chance.description"))));
+        inventory.setItem(21, buttons.twoHanded(Emberfang.TWO_HANDED));
     }
 }

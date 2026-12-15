@@ -28,6 +28,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.entity.Item;
 import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -167,7 +168,7 @@ public final class SolarShieldListener implements Listener {
 
         int charges = getCharges(shield);
         SolarCharge next = new SolarCharge(charges, progressByPlayer.getOrDefault(playerId, 0.0D))
-                .advance(intensity, UPDATE_PERIOD_TICKS);
+                .advance(intensity, UPDATE_PERIOD_TICKS, chargeTicks());
         if (next.isEmpty()) {
             progressByPlayer.remove(playerId);
         } else {
@@ -271,7 +272,8 @@ public final class SolarShieldListener implements Listener {
         // The accepted incoming hit does not authorize effects against the attacker, so the
         // retaliation is gated by the ignition event that protection plugins already observe.
         EntityCombustByEntityEvent combustEvent = new EntityCombustByEntityEvent(
-                player, attacker, SolarShieldDefinition.RETALIATION_FIRE_SECONDS);
+                player, attacker,
+                (float) ConfigSpec.SolarShield.RETALIATION_FIRE_SECONDS.read(plugin.getConfig()));
         plugin.getServer().getPluginManager().callEvent(combustEvent);
         if (combustEvent.isCancelled() || !running || !canRetaliate(player, attacker)) {
             return;
@@ -447,7 +449,7 @@ public final class SolarShieldListener implements Listener {
                     ItemStack shield = itemEntity.getItemStack();
                     int charges = getCharges(shield);
                     SolarCharge next = new SolarCharge(charges, progress).advance(
-                            SolarPower.getSolarIntensity(itemEntity.getLocation()), UPDATE_PERIOD_TICKS);
+                            SolarPower.getSolarIntensity(itemEntity.getLocation()), UPDATE_PERIOD_TICKS, chargeTicks());
                     progress = next.progress();
                     if (next.charges() != charges) {
                         visualUpdater.updateVisuals(shield, next.charges());
@@ -550,5 +552,9 @@ public final class SolarShieldListener implements Listener {
             resetShield(item);
             event.setItem(item);
         }
+    }
+
+    private int chargeTicks() {
+        return ConfigSpec.SolarShield.CHARGE_SECONDS.readInt(plugin.getConfig()) * 20;
     }
 }

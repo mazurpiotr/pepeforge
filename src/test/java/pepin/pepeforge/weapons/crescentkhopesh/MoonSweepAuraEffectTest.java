@@ -2,6 +2,7 @@ package pepin.pepeforge.weapons.crescentkhopesh;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Consumer;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -245,6 +246,20 @@ class MoonSweepAuraEffectTest {
             verify(display, never()).remove();
         }
         assertTrue(lifecycleEffect.isExpired());
+    }
+
+    @Test
+    void sweepRollAlwaysTiltsBetweenTwentyAndFortyFiveDegreesInBothDirections() {
+        Random random = new Random(42);
+        boolean positive = false;
+        boolean negative = false;
+        for (int sample = 0; sample < 1000; sample++) {
+            double roll = MoonSweepAuraEffect.randomRollDegrees(random);
+            assertTrue(Math.abs(roll) >= 20.0 && Math.abs(roll) <= 45.0, "roll " + roll);
+            positive |= roll > 0;
+            negative |= roll < 0;
+        }
+        assertTrue(positive && negative);
     }
 
     private void advanceTick() {

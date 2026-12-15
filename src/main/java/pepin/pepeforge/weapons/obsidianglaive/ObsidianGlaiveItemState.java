@@ -37,6 +37,10 @@ public final class ObsidianGlaiveItemState {
         this.glaiveSuspendedKey = new NamespacedKey(plugin, "obsidian_glaive_suspended");
     }
 
+    public ObsidianGlaiveSettings settings() {
+        return settings;
+    }
+
     public String getIdentity(ItemStack item) {
         return item != null && item.hasItemMeta() ? PersistentDataCompat.get(
                 item.getItemMeta().getPersistentDataContainer(), glaiveIdentityKey, PersistentDataType.STRING) : null;

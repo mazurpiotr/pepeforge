@@ -113,7 +113,7 @@ class ConfigMenuPersistenceTest {
             assertEquals(14.0D, fixture.plugin.getConfig().getDouble("mechanics.anchor.ability_range"));
             fixture.reopenWithFreshListener();
             fixture.enterAnchorMenu();
-            assertTrue(fixture.inventory.getItem(21).getItemMeta().getDisplayName().contains("14.0 blocks"));
+            assertTrue(fixture.inventory.getItem(21).getItemMeta().getDisplayName().contains("14 blocks"));
         }
     }
 

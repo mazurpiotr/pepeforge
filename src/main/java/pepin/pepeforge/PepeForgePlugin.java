@@ -22,6 +22,7 @@ import pepin.pepeforge.item.ItemRuntime;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.recipe.RecipeDiscoveryRefresher;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
 import pepin.pepeforge.util.aura.AuraManager;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -30,6 +31,7 @@ import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.resourcepack.ResourcePackService;
 import pepin.pepeforge.weapons.crescent.CrescentAuraEffect;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordManager;
+import pepin.pepeforge.recipe.AnvilCombineListener;
 import pepin.pepeforge.recipe.SmithingUpgradeListener;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.AdvancedPie;
@@ -235,6 +237,8 @@ public final class PepeForgePlugin extends JavaPlugin {
                 itemRuntime.rapierUpdater(), itemRuntime.solarShieldUpdater(),
                 migrationEnabled, prepared.obsidianGlaiveItemState());
         pluginManager.registerEvents(new pepin.pepeforge.item.ItemMigrationListener(itemMigrator), this);
+        pluginManager.registerEvents(new pepin.pepeforge.item.ConfiguredItemListener(
+                itemRuntime.configuredUpdater()), this);
 
         cooldownManager = new CooldownManager(this);
         bossBarManager = new pepin.pepeforge.util.ui.BossBarManager(this);
@@ -264,6 +268,9 @@ public final class PepeForgePlugin extends JavaPlugin {
         recipeDiscoveryRefresher.refreshAllOnlinePlayers();
 
         // Smithing upgrade listener restores custom model data for smithing recipes
+        pluginManager.registerEvents(new AnvilCombineListener(itemRuntime.identification()), this);
+        pluginManager.registerEvents(new pepin.pepeforge.util.combat.TwoHandedSwingListener(
+                itemRuntime.identification(), itemRuntime.availability(), this::getConfig), this);
         pluginManager.registerEvents(new SmithingUpgradeListener(itemRuntime.factory(),
                 itemRuntime.identification(), itemRuntime.availability(), itemRuntime.rapierUpdater()), this);
 
@@ -611,6 +618,7 @@ public final class PepeForgePlugin extends JavaPlugin {
         configStaged = true;
         migrateAnchorMechanicConfig();
         loadedConfig.options().copyDefaults(true);
+        ConfigSpec.validate(loadedConfig).forEach(getLogger()::warning);
     }
 
     /** Writes the staged configuration once its runtime has started and records it as the last good one. */

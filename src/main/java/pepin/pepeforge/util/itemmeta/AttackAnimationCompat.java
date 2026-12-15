@@ -13,7 +13,11 @@ public final class AttackAnimationCompat {
     }
 
     public static boolean apply(ItemStack item, boolean stab) {
-        return ADAPTER.apply(item, stab);
+        return ADAPTER.apply(item, stab, 0);
+    }
+
+    public static boolean applyWhack(ItemStack item, int durationTicks) {
+        return ADAPTER.apply(item, false, durationTicks);
     }
 
     private static AttackAnimationAdapter createAdapter() {

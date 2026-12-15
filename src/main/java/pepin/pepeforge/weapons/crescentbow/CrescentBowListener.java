@@ -1,5 +1,6 @@
 package pepin.pepeforge.weapons.crescentbow;
 
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.Color;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
@@ -12,6 +13,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
@@ -19,10 +21,13 @@ import pepin.pepeforge.util.itemmeta.ItemDurabilityCompat;
 
 public final class CrescentBowListener implements Listener {
 
+    private final JavaPlugin plugin;
     private final ItemIdentificationService identification;
     private final ItemAvailabilityService availability;
 
-    public CrescentBowListener(ItemIdentificationService identification, ItemAvailabilityService availability) {
+    public CrescentBowListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability) {
+        this.plugin = plugin;
         this.identification = identification;
         this.availability = availability;
     }
@@ -45,8 +50,9 @@ public final class CrescentBowListener implements Listener {
         }
 
         baseArrow.setDamage(Math.max(0.0D, baseArrow.getDamage() + CrescentMoonPower.getDamageModifier(player)));
-        spawnSideArrow(player, baseArrow, CrescentBowDefinition.SIDE_ARROW_YAW_DEGREES);
-        spawnSideArrow(player, baseArrow, -CrescentBowDefinition.SIDE_ARROW_YAW_DEGREES);
+        double spread = ConfigSpec.CrescentBow.SIDE_ARROW_SPREAD.read(plugin.getConfig());
+        spawnSideArrow(player, baseArrow, spread);
+        spawnSideArrow(player, baseArrow, -spread);
         ItemDurabilityCompat.damage(player, event.getHand(), 1);
     }
 

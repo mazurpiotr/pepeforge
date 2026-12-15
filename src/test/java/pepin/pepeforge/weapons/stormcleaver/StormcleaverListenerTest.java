@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.world.WorldMock;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -141,7 +142,7 @@ class StormcleaverListenerTest {
 
             timers.get(0).run();
             assertEquals(1, charges.getCharges(player));
-            younger.setGameTime(100L + StormcleaverDefinition.DEFAULT_CHARGE_DECAY_INTERVAL);
+            younger.setGameTime(100L + (long) ConfigSpec.Stormcleaver.CHARGE_DECAY_INTERVAL.defaultValue());
             timers.get(0).run();
             assertEquals(0, charges.getCharges(player));
         } finally {

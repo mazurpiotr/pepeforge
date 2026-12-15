@@ -54,12 +54,14 @@ class CombatProtectionTest {
     private final Player defender = mock(Player.class);
     private final ItemStack sword = mock(ItemStack.class);
     private final JavaPlugin plugin = mock(JavaPlugin.class);
+    private final org.bukkit.configuration.file.YamlConfiguration pluginConfig = new org.bukkit.configuration.file.YamlConfiguration();
     private CrimsonSwordListener crimson;
 
     @BeforeEach
     void setUp() {
         when(plugin.getName()).thenReturn("PepeForge");
         when(plugin.namespace()).thenReturn("pepeforge");
+        when(plugin.getConfig()).thenReturn(pluginConfig);
         when(attacker.getUniqueId()).thenReturn(UUID.randomUUID());
         when(defender.getUniqueId()).thenReturn(UUID.randomUUID());
         PlayerInventory inventory = mock(PlayerInventory.class);

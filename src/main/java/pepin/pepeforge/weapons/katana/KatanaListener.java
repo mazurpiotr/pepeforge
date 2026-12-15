@@ -41,6 +41,7 @@ import org.bukkit.util.Vector;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.combat.TwoHandedEquipmentHandler;
@@ -134,7 +135,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             return;
         }
         if (session == null || !isParryActive(player, System.currentTimeMillis())) {
-            boolean invalid = !CombatUtils.hasEmptyOffHand(player);
+            boolean invalid = !meetsTwoHandedRule(player);
             if (invalid) {
                 if (invalidEquipment.add(playerId) && notify) {
                     showOffhandWarning(player);
@@ -171,7 +172,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
             }
             return;
         }
-        if (!CombatUtils.hasEmptyOffHand(player)) {
+        if (!meetsTwoHandedRule(player)) {
             if (attemptedParry) {
                 invalidEquipment.add(player.getUniqueId());
                 showOffhandWarning(player);
@@ -301,7 +302,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
     private void activateParry(Player player, ItemStack katana, long now) {
         long durationMillis = KatanaDefinition.PARRY_DURATION_TICKS * 50L;
-        long cooldownMillis = KatanaDefinition.COOLDOWN_TICKS * 50L;
+        long cooldownMillis = parryCooldownMillis();
         long activeUntil = now + durationMillis;
         long maxUntil = now + KatanaDefinition.PARRY_MAX_DURATION_TICKS * 50L;
 
@@ -694,7 +695,7 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
 
     private void showCooldownActionBar(Player player, long remainingMillis) {
         double seconds = remainingMillis / 1000.0D;
-        long cooldownMillis = KatanaDefinition.COOLDOWN_TICKS * 50L;
+        long cooldownMillis = Math.max(1L, parryCooldownMillis());
         double progress = Math.max(0.0D, Math.min(1.0D, 1.0D - ((double) remainingMillis / cooldownMillis)));
         String bar = ActionBarHelper.buildProgressBar(progress);
         String message = lang.text("messages.katana.cooldown")
@@ -703,4 +704,13 @@ public final class KatanaListener implements Listener, TwoHandedEquipmentHandler
         ActionBarHelper.showActionBar(player, message);
     }
 
+
+    private long parryCooldownMillis() {
+        return ConfigSpec.Katana.PARRY_COOLDOWN.readLong(plugin.getConfig()) * 50L;
+    }
+
+    /** The off hand must be empty only while the configurable two-handed rule is on. */
+    private boolean meetsTwoHandedRule(Player player) {
+        return !ConfigSpec.Katana.TWO_HANDED.read(plugin.getConfig()) || CombatUtils.hasEmptyOffHand(player);
+    }
 }

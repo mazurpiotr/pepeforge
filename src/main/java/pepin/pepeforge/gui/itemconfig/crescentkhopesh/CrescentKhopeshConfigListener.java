@@ -1,9 +1,11 @@
 package pepin.pepeforge.gui.itemconfig.crescentkhopesh;
 
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.config.setting.ConfigSpec.CrescentKhopesh;
 import pepin.pepeforge.gui.itemconfig.crescentkhopesh.CrescentKhopeshConfig.Setting;
+import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.weapons.crescentkhopesh.MoonstrikeMode;
 
 public final class CrescentKhopeshConfigListener {
@@ -18,28 +20,25 @@ public final class CrescentKhopeshConfigListener {
         if (!event.isLeftClick() && !event.isRightClick()) {
             return false;
         }
+        FileConfiguration config = plugin.getConfig();
         if (event.getSlot() == 18) {
             for (Setting setting : Setting.values()) {
-                setting.save(plugin.getConfig(), setting.defaultValue);
+                setting.setting.reset(config);
             }
-            plugin.getConfig().set(CrescentKhopeshSettings.MODE_CONFIG_PATH, CrescentKhopeshSettings.DEFAULT_MODE.name());
+            CrescentKhopesh.MOONSTRIKE_MODE.reset(config);
             plugin.saveConfig();
             return true;
         }
-        MoonstrikeMode mode = CrescentKhopeshSettings.fromConfig(plugin.getConfig()).mode();
+        MoonstrikeMode mode = CrescentKhopeshSettings.fromConfig(config).mode();
         if (event.getSlot() == 24) {
-            plugin.getConfig().set(CrescentKhopeshSettings.MODE_CONFIG_PATH,
+            config.set(CrescentKhopesh.MOONSTRIKE_MODE.path(),
                     (mode == MoonstrikeMode.SWEEP ? MoonstrikeMode.WAVE : MoonstrikeMode.SWEEP).name());
             plugin.saveConfig();
             return true;
         }
         for (Setting setting : Setting.values()) {
             if (event.getSlot() == setting.slot && setting.isAvailable(mode)) {
-                double change = event.isLeftClick() ? -setting.step : setting.step;
-                double next = Math.max(setting.min, Math.min(setting.max,
-                        setting.current(plugin.getConfig()) + change));
-                next = Math.round(next * 100.0D) / 100.0D;
-                setting.save(plugin.getConfig(), next);
+                setting.setting.adjust(config, event.isLeftClick());
                 plugin.saveConfig();
                 return true;
             }

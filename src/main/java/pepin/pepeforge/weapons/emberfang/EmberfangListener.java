@@ -24,6 +24,9 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
+import pepin.pepeforge.util.combat.CombatUtils;
+import pepin.pepeforge.util.ui.ActionBarHelper;
+import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -43,18 +46,21 @@ public final class EmberfangListener implements Listener {
     private final ItemAvailabilityService availability;
     private final EmberfangItemUpdater itemUpdater;
     private final EmberfangSettings settings;
+    private final PluginLang lang;
     private final Set<UUID> selfBurningPlayers = ConcurrentHashMap.newKeySet();
     private ScheduledTaskCompat selfBurnTask;
     // Per-player tasks queued before stop() still run; this instance is never restarted after a reload.
     private volatile boolean running;
 
     public EmberfangListener(JavaPlugin plugin, ItemIdentificationService identification,
-            ItemAvailabilityService availability, EmberfangItemUpdater itemUpdater, EmberfangSettings settings) {
+            ItemAvailabilityService availability, EmberfangItemUpdater itemUpdater, EmberfangSettings settings,
+            PluginLang lang) {
         this.plugin = plugin;
         this.identification = identification;
         this.availability = availability;
         this.itemUpdater = itemUpdater;
         this.settings = settings;
+        this.lang = lang;
     }
 
     public void start() {
@@ -92,6 +98,10 @@ public final class EmberfangListener implements Listener {
                 || !isEmberfang(player.getInventory().getItemInMainHand())) {
             return;
         }
+        if (!meetsTwoHandedRule(player)) {
+            ActionBarHelper.showActionBar(player, lang.text("messages.two_handed.offhand_required"));
+            return;
+        }
 
         double fireDamage = getMitigatedFireDamage(target);
         if (fireDamage <= 0.0D) {
@@ -109,7 +119,8 @@ public final class EmberfangListener implements Listener {
                 || !(event.getEntity() instanceof LivingEntity target)
                 || target == player
                 || DamageFlow.isSecondaryDamage(event)
-                || !isEmberfang(player.getInventory().getItemInMainHand())) {
+                || !isEmberfang(player.getInventory().getItemInMainHand())
+                || !meetsTwoHandedRule(player)) {
             return;
         }
 
@@ -132,7 +143,7 @@ public final class EmberfangListener implements Listener {
                 0.0D);
         target.getWorld().playSound(target.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.45F, 1.35F);
 
-        if (ThreadLocalRandom.current().nextDouble() < EmberfangDefinition.IGNITE_CHANCE) {
+        if (ThreadLocalRandom.current().nextDouble() < settings.igniteChance()) {
             CombatEffects.ignite(player, target, EmberfangDefinition.IGNITE_DURATION_TICKS);
         }
     }
@@ -288,5 +299,10 @@ public final class EmberfangListener implements Listener {
                 EmberfangDefinition.MAX_FIRE_PROTECTION_REDUCTION,
                 fireProtectionLevels * EmberfangDefinition.FIRE_PROTECTION_REDUCTION_PER_LEVEL);
         return settings.fireDamage() * (1.0D - reduction);
+    }
+
+    /** With the optional two-handed rule on, Ember Strike and ignition need an empty off hand. */
+    private boolean meetsTwoHandedRule(Player player) {
+        return !settings.twoHanded() || CombatUtils.hasEmptyOffHand(player);
     }
 }

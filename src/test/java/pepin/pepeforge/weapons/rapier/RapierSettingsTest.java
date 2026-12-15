@@ -13,7 +13,7 @@ class RapierSettingsTest {
         assertEquals(5.0D, settings.attackDamage(RapierTier.IRON));
         assertEquals(6.0D, settings.attackDamage(RapierTier.DIAMOND));
         assertEquals(7.0D, settings.attackDamage(RapierTier.NETHERITE));
-        assertEquals(2.0D, settings.attackSpeed());
+        assertEquals(1.8D, settings.attackSpeed());
         assertFalse(settings.frontalBonusEnabled());
         assertEquals(20.0D, settings.frontalBonusPercent());
         assertEquals(120.0D, settings.frontalConeDegrees());

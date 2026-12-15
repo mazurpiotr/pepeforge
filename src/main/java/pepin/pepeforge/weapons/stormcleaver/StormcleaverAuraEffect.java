@@ -5,6 +5,7 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.aura.AuraEffect;
@@ -34,9 +35,7 @@ public final class StormcleaverAuraEffect implements AuraEffect {
     public void tick(Player player) {
         ItemStack held = player.getInventory().getItemInMainHand();
         ItemStack offHand = player.getInventory().getItemInOffHand();
-        int configuredCharges = plugin.getConfig().getInt(
-            "mechanics.stormcleaver.charges_required", StormcleaverDefinition.DEFAULT_CHARGES_REQUIRED);
-        int requiredCharges = Math.max(1, Math.min(10, configuredCharges));
+        int requiredCharges = ConfigSpec.Stormcleaver.CHARGES_REQUIRED.readInt(plugin.getConfig());
         int charges = PersistentDataCompat.getInt(player, chargesKey);
 
         if (!availability.isEnabled(StormcleaverDefinition.ITEM_ID)

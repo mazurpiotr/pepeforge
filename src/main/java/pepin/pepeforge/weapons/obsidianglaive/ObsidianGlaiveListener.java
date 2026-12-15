@@ -142,7 +142,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             }
             return;
         }
-        if (!CombatUtils.hasEmptyOffHand(player)) {
+        if (!meetsTwoHandedRule(player)) {
             if (current != null) {
                 reset(player);
             }
@@ -178,7 +178,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
                 || !isObsidianGlaive(player.getInventory().getItemInMainHand())) {
             return;
         }
-        if (!CombatUtils.hasEmptyOffHand(player)) {
+        if (!meetsTwoHandedRule(player)) {
             refreshEquipment(player, true);
             return;
         }
@@ -236,7 +236,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         }
         Attempt attempt = attempts.remove(event);
         if (attempt != null && running && SchedulerCompat.isOwnedByCurrentRegion(attempt.state.player)
-                && !CombatUtils.hasEmptyOffHand(attempt.state.player)) {
+                && !meetsTwoHandedRule(attempt.state.player)) {
             refreshEquipment(attempt.state.player, false);
         }
         if (attempt == null || event.isCancelled() || !isCurrent(attempt)) {
@@ -443,7 +443,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
                 || !SchedulerCompat.isOwnedByCurrentRegion(state.player)
                 || !state.player.isOnline() || state.player.isDead() || state.player.getWorld() != state.world
                 || state.player.getInventory().getHeldItemSlot() != state.slot
-                || !CombatUtils.hasEmptyOffHand(state.player)) {
+                || !meetsTwoHandedRule(state.player)) {
             return false;
         }
         ItemStack held = state.player.getInventory().getItemInMainHand();
@@ -703,7 +703,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             synchronized (taskLock) {
                 if (running && generation == expectedGeneration && equipment.get(state.playerId) == state
                         && state.expiry == this && state.player.isOnline()) {
-                    if (CombatUtils.hasEmptyOffHand(state.player)) {
+                    if (meetsTwoHandedRule(state.player)) {
                         resetCombo(state);
                     } else {
                         refreshEquipment(state.player, false);
@@ -794,5 +794,10 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
     private boolean isObsidianGlaive(ItemStack item) {
         return availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)
                 && identification.matches(item, ItemIds.OBSIDIAN_GLAIVE);
+    }
+
+    /** The off hand must be empty only while the configurable two-handed rule is on. */
+    private boolean meetsTwoHandedRule(Player player) {
+        return !settings.twoHanded() || CombatUtils.hasEmptyOffHand(player);
     }
 }

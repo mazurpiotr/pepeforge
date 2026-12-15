@@ -30,7 +30,7 @@ public class ScytheModule implements ItemModule {
         this.recipes = new ScytheRecipes(plugin, itemFactory, availability);
         this.recipes.registerAll();
 
-        plugin.getServer().getPluginManager().registerEvents(new ScytheListener(identification, availability), plugin);
+        plugin.getServer().getPluginManager().registerEvents(new ScytheListener(plugin, identification, availability), plugin);
 
         this.recipeDiscovery = new ScytheRecipeDiscovery(availability);
     }

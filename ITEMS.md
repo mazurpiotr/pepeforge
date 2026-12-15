@@ -2,7 +2,7 @@
 
 Detailed item and recipe reference for the current Pepe's Forge item set.
 
-Unless stated otherwise, listed values are the default values. Server administrators can override values marked as configurable in `config.yml` or `/pepeforge config`.
+Unless stated otherwise, listed values are the default values. Server administrators can override values marked as configurable in `config.yml` or `/pepeforge config`; item lore shows the configured values.
 
 ## Table of Contents
 
@@ -22,6 +22,7 @@ Unless stated otherwise, listed values are the default values. Server administra
 - [Stormcleaver](#-stormcleaver)
 - [Emberfang](#-emberfang)
 - [Obsidian Glaive](#obsidian-glaive)
+- [Repair and Combining](#repair-and-combining)
 - [Give Names](#give-names)
 
 ## 🪚 Chisel
@@ -55,7 +56,7 @@ Farming tool for harvesting ripe crops and replanting them automatically.
 - Beetroots
 - Nether Wart
 
-Replant order: Uses harvested seeds first, then inventory fallback.
+Replant order: Uses harvested seeds first, then inventory fallback. Replanting is on by default and can be turned off; harvesting is unaffected.
 
 **Crafting** (Shaped Recipe):
 
@@ -104,7 +105,8 @@ Two-handed Momentum weapons for extended reach, widening area cuts, and space co
 | Projectile Resistance | Enabled by default from the first Momentum stage; whether projectile knockback is ignored is configurable |
 | Micro Dash | Enabled by default. From Momentum stage 2, every successful charged swing adds a short forward dash, whether or not it hits; the enabled state and default strength of 0.15 are configurable |
 | Break Penalty | An uncharged swing, a late swing or a timeout ends Momentum and briefly applies Mining Fatigue |
-| Restriction | Requires an empty off-hand for custom mechanics |
+| Two-Handed | By default requires an empty off-hand for custom mechanics, and the off-hand arm swings along with each attack. The rule can be turned off. |
+| Heavy Swing | The swing animation is slower than a sword's |
 
 **Crafting** (Shaped Recipe):
 
@@ -131,10 +133,10 @@ The Rapier tier damage values in the table are defaults and are configurable.
 | Thrust | Default mode. Hits a single target with 3.75-block reach. |
 | Cut | Sweeping cuts with normal sword reach. |
 | Off-hand | Allows an off-hand shield; ordinary right-click uses it. |
-| Attack Speed | Default: 2 attacks per second. Configurable. |
+| Attack Speed | Default: 1.8 attacks per second. Configurable. |
 | Frontal Bonus | Disabled by default. When enabled, Thrust gains the default 20% damage bonus at 90% or greater attack charge within the target's front 120-degree cone. Whether it is enabled, the bonus and the cone are configurable. |
 
-**Ice Rapier** has **32 durability points** by default and applies freezing with both Thrust and Cut. Its default damage range is 8 → 4 HP and its default freeze-meter value is 200; damage endpoints, maximum durability and freeze meter are configurable.
+**Ice Rapier** has **96 durability points** by default and applies freezing with both Thrust and Cut. Its default damage range is 8 → 4 HP and its default freeze-meter value is 200; damage endpoints, maximum durability and freeze meter are configurable.
 
 **Crafting** (Shaped Recipe):
 
@@ -144,11 +146,13 @@ The Rapier tier damage values in the table are defaults and are configurable.
 | Stick | Iron Ingot | Iron Ingot |
 | Empty | Empty | Empty |
 
+The Diamond Rapier uses Diamonds and the Ice Rapier uses Ice in place of the Iron Ingots.
+
 Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
 
 ### 🎑 Shared Crescent Rules
 
-The following rule applies only to Crescent Bow, Crescent Spear and Crescent Khopesh: each deals 1 less damage during the day and 2 bonus damage at night under open sky.
+The following rules apply only to Crescent Bow, Crescent Spear and Crescent Khopesh: each deals 1 less damage during the day and 2 bonus damage at night under open sky, when a faint pale glow circles the hand that holds it.
 
 ## 🏹 Crescent Bow
 
@@ -156,7 +160,7 @@ Moon-themed ranged weapon that fires a three-arrow volley.
 
 | Feature | Details |
 |---------|---------|
-| Arrows | Fires a 3-arrow crescent spread (center + 2 sides) |
+| Arrows | Fires a 3-arrow crescent spread (center + 2 sides). The side arrows fly 6 degrees off center by default; the spread is configurable. |
 | Ammo | Consumes 1 arrow per volley |
 | Visual | Subtly shimmers under moonlight |
 
@@ -200,7 +204,7 @@ Moon-themed melee weapon with a lunar slash and temporary shield.
 | | | |
 |---|---|---|
 | Empty | Amethyst Shard | Empty |
-| Iron Nugget | Amethyst Shard | Iron Nugget |
+| Phantom Membrane | Amethyst Shard | Phantom Membrane |
 | Empty | Stick | Empty |
 
 ## 🗡️ Katana
@@ -214,10 +218,10 @@ Two-handed parry weapon with increased attack reach.
 
 | Feature | Details |
 |---------|---------|
-| Parry | Right-click to block melee attacks and projectiles from the front. |
+| Parry | Right-click to block melee attacks and projectiles from the front. A parry can be used again after 2 seconds by default; the cooldown is configurable. |
 | Reflection | Arrows, snowballs, eggs, llama spit, fireballs and wind charges are reflected back in your look direction. Reflected ender pearls still teleport their thrower. Tridents, potions, shulker bullets, wither skulls and other projectiles are only blocked, so tridents stay with their owner. |
 | Counterattack | Successful melee parries deal 1 damage and knock the attacker back. |
-| Restriction | Requires an empty off-hand. |
+| Two-Handed | By default requires an empty off-hand, and the off-hand arm swings along with each attack. The rule can be turned off. |
 
 **Crafting** (Shaped Recipe):
 
@@ -230,9 +234,9 @@ A legendary sun-blessed shield that charges passively in strong sky light.
 
 | Feature | Details |
 |---------|---------|
-| Capacity | Holds up to 3 charges. In strong sunlight, each charge takes up to 15 seconds to gain; darkness discharges each charge over 20 seconds. |
+| Capacity | Holds up to 3 charges. In strong sunlight, each charge takes up to 15 seconds to gain (configurable); darkness discharges each charge over 20 seconds. |
 | Passive Charging | Charges in strong daylight in either hand or dropped on the ground. |
-| Retaliation | When the shield stops a melee hit, 1 of its charges sets the attacker on fire for 4 seconds and triggers a 2-second blinding flashbang; mobs also lose their target and are slowed. Hits that get past the shield and area or aura damage do not trigger it. Where protection forbids igniting the attacker, nothing happens and no charge is spent. With a shield in each hand, the main-hand one blocks. |
+| Retaliation | When the shield stops a melee hit, 1 of its charges sets the attacker on fire for 4 seconds (configurable) and triggers a 2-second blinding flashbang; mobs also lose their target and are slowed. Hits that get past the shield and area or aura damage do not trigger it. Where protection forbids igniting the attacker, nothing happens and no charge is spent. With a shield in each hand, the main-hand one blocks. |
 | Discharge | Loses charges in darkness and shade, in either hand or on the ground, and slowly while kept elsewhere in the inventory. |
 | Rarity | Legendary |
 
@@ -251,7 +255,7 @@ A legendary weapon that grows stronger through combat, feeding on the blood of i
 | Feature | Details |
 |---------|---------|
 | Acquisition | Boss Drop / Quest Reward |
-| Experience Source | Damage dealt to mobs and players. Armor stands grant no experience or lifesteal, and the Crimson Aura ignores them. |
+| Experience Source | Damage dealt to mobs and players. Armor stands grant no experience or lifesteal, and the Crimson Aura ignores them. The experience rate is configurable. |
 | Passive Scaling | +1% Damage per weapon level (up to +30% at level 30) |
 
 **Progression**:
@@ -292,7 +296,7 @@ A consumable ranged weapon that's perfect for finishing off fleeing enemies or o
 
 | Feature | Details |
 |---------|---------|
-| Throwing | Right-click to throw one knife from the stack. The cooldown is 0.4 seconds. |
+| Throwing | Right-click to throw one knife from the stack. The cooldown is 0.4 seconds; damage and cooldown are configurable. |
 
 **Crafting** (Shaped Recipe):
 
@@ -329,7 +333,8 @@ A blade of hardened magma that burns both its targets and careless wielders.
 | Feature | Details |
 |---------|---------|
 | Ember Strike | Strikes deal the default additional 4 fire damage; the fire damage is configurable and target defenses can reduce the bonus. |
-| Ignition | Strikes have a 5% chance to set the target ablaze for 2 seconds. |
+| Ignition | Strikes have a 5% chance to set the target ablaze for 2 seconds; the chance is configurable. |
+| Two-Handed | Off by default. When turned on, Ember Strike and Ignition require an empty off-hand, and the off-hand arm swings along with each attack. |
 | Self-Burn | Burns its wielder unless they wear at least one armor piece enchanted with **Fire Protection**. |
 
 **Crafting** (Shaped Recipe):
@@ -349,15 +354,33 @@ A two-handed obsidian polearm combining sweeping strikes with a piercing thrust.
 | Combo | Cut → Cut → Thrust. Resets after 8 seconds without a successful hit or when unequipped. |
 | Cut | Sweeps nearby targets within a 4-block range. Targets closer than the 1.5-block close range take 30% damage with extra knockback. Cut knockback respects knockback resistance. |
 | Thrust | Pierces enemies in a line up to 4.5 blocks, with no minimum range. Targets hit by Thrust are briefly lifted off the ground. Thrust and the lift can be disabled independently in the configuration. |
-| Restriction | Requires an empty off-hand for custom mechanics and extended reach. Occupying the off-hand resets the combo. |
+| Two-Handed | By default requires an empty off-hand for custom mechanics and extended reach, and the off-hand arm swings along with each attack. Occupying the off-hand resets the combo. The rule can be turned off. |
 
 **Crafting** (Shaped Recipe):
 
 |   |   |   |
 |---|---|---|
-| Empty | Empty | Obsidian |
-| Empty | Stick | Empty |
+| Empty | Obsidian | Obsidian |
+| Empty | Iron Ingot | Obsidian |
 | Stick | Empty | Empty |
+
+The mirrored layout also works.
+
+## Repair and Combining
+
+An anvil or grindstone combines a Pepe's Forge item only with another copy of the same item. Renaming and enchanted books work as usual. Items repair with their base material unless listed below.
+
+| Item | Repair Material |
+|------|-----------------|
+| Ice Rapier | Ice |
+| Crescent Bow, Crescent Spear, Crescent Khopesh | Amethyst Shard |
+| Obsidian Glaive | Obsidian |
+| Emberfang | Magma Block |
+| Stormcleaver | Iron Ingot |
+| Solar Shield | Gold Ingot |
+| Crimson Sword | None |
+
+The custom repair materials need Paper or a fork of it. On Spigot, items repair with the material of their vanilla base item.
 
 ## Give Names
 

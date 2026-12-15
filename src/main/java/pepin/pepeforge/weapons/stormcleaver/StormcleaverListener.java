@@ -21,6 +21,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -39,9 +40,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class StormcleaverListener implements Listener {
 
-    private static final String CHARGES_CONFIG_PATH = "mechanics.stormcleaver.charges_required";
-    private static final String JUMP_MULTIPLIER_CONFIG_PATH = "mechanics.stormcleaver.jump_velocity_multiplier";
-    private static final String CHARGE_DECAY_INTERVAL_CONFIG_PATH = "mechanics.stormcleaver.charge_decay_interval";
     private static final int STATUS_INTERVAL_TICKS = 5;
     private static final int MAX_LEAP_TICKS = 80;
     private static final int LEAP_ARMING_TICKS = 2;
@@ -363,18 +361,15 @@ public final class StormcleaverListener implements Listener {
     }
 
     private int getRequiredCharges() {
-        return Math.max(1, Math.min(10, plugin.getConfig().getInt(CHARGES_CONFIG_PATH,
-                StormcleaverDefinition.DEFAULT_CHARGES_REQUIRED)));
+        return ConfigSpec.Stormcleaver.CHARGES_REQUIRED.readInt(plugin.getConfig());
     }
 
     private double getJumpVelocityMultiplier() {
-        return Math.max(0.1D, Math.min(5.0D, plugin.getConfig().getDouble(JUMP_MULTIPLIER_CONFIG_PATH,
-                StormcleaverDefinition.DEFAULT_JUMP_VELOCITY_MULTIPLIER)));
+        return ConfigSpec.Stormcleaver.JUMP_VELOCITY_MULTIPLIER.read(plugin.getConfig());
     }
 
     private int getChargeDecayInterval() {
-        return Math.max(1, Math.min(1200, plugin.getConfig().getInt(CHARGE_DECAY_INTERVAL_CONFIG_PATH,
-                StormcleaverDefinition.DEFAULT_CHARGE_DECAY_INTERVAL)));
+        return ConfigSpec.Stormcleaver.CHARGE_DECAY_INTERVAL.readInt(plugin.getConfig());
     }
 
     private void denyInteraction(PlayerInteractEvent event) {

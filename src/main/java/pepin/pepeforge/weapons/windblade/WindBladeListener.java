@@ -20,6 +20,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
@@ -37,9 +38,6 @@ public final class WindBladeListener implements Listener {
 
     private static final int HOLDING_SPEED_DURATION_TICKS = 200;
     private static final String DASH_COOLDOWN_KEY = "wind_blade:dash";
-    private static final String DASH_COOLDOWN_CONFIG_PATH = "mechanics.wind_blade.dash_cooldown";
-    private static final String DASH_STRENGTH_CONFIG_PATH = "mechanics.wind_blade.dash_strength";
-    private static final String DASH_WHILE_GLIDING_CONFIG_PATH = "mechanics.wind_blade.dash_while_gliding";
     private static final double DASH_LIFT = 0.3D;
     private static final PotionEffect HOLDING_SPEED_EFFECT = new PotionEffect(
             PotionEffectType.SPEED,
@@ -227,21 +225,15 @@ public final class WindBladeListener implements Listener {
     }
 
     private long getDashCooldownMillis() {
-        return Math.max(500L, Math.min(30_000L,
-            plugin.getConfig().getLong(DASH_COOLDOWN_CONFIG_PATH,
-                WindBladeTier.DEFAULT_DASH_COOLDOWN_MILLIS)));
+        return ConfigSpec.WindBlade.DASH_COOLDOWN.readLong(plugin.getConfig());
     }
 
     private double getDashStrength() {
-        double configured = plugin.getConfig().getDouble(DASH_STRENGTH_CONFIG_PATH,
-            WindBladeTier.DEFAULT_DASH_STRENGTH);
-        return Double.isFinite(configured) ? Math.max(0.1D, Math.min(5.0D, configured))
-            : WindBladeTier.DEFAULT_DASH_STRENGTH;
+        return ConfigSpec.WindBlade.DASH_STRENGTH.read(plugin.getConfig());
     }
 
     private boolean isDashWhileGlidingEnabled() {
-        return plugin.getConfig().getBoolean(DASH_WHILE_GLIDING_CONFIG_PATH,
-            WindBladeTier.DEFAULT_DASH_WHILE_GLIDING);
+        return ConfigSpec.WindBlade.DASH_WHILE_GLIDING.read(plugin.getConfig());
     }
 
     private WindBladeTier getEnabledTier(ItemStack item) {

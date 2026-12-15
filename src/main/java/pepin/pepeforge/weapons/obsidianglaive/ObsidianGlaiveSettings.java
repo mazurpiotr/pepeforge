@@ -1,20 +1,19 @@
 package pepin.pepeforge.weapons.obsidianglaive;
 
 import org.bukkit.configuration.file.FileConfiguration;
+import pepin.pepeforge.config.setting.ConfigSpec;
 
-public record ObsidianGlaiveSettings(double damage, boolean stabEnabled, boolean stabLiftEnabled) {
-    public static final double DEFAULT_DAMAGE = 7.0D;
-    public static final double MIN_DAMAGE = 1.0D;
-    public static final double MAX_DAMAGE = 40.0D;
-    public static final boolean DEFAULT_STAB_ENABLED = true;
-    public static final boolean DEFAULT_STAB_LIFT_ENABLED = true;
-    private static final String PREFIX = "mechanics.obsidian_glaive.";
+public record ObsidianGlaiveSettings(double damage, boolean stabEnabled, boolean stabLiftEnabled,
+        boolean twoHanded) {
+
+    public static final ObsidianGlaiveSettings DEFAULTS = new ObsidianGlaiveSettings(
+            ConfigSpec.ObsidianGlaive.DAMAGE.defaultValue(), ConfigSpec.ObsidianGlaive.STAB_ENABLED.defaultValue(),
+            ConfigSpec.ObsidianGlaive.STAB_LIFT_ENABLED.defaultValue(), ConfigSpec.ObsidianGlaive.TWO_HANDED.defaultValue());
 
     public static ObsidianGlaiveSettings fromConfig(FileConfiguration config) {
-        double value = config.getDouble(PREFIX + "damage", DEFAULT_DAMAGE);
-        double damage = Double.isFinite(value) ? Math.max(MIN_DAMAGE, Math.min(MAX_DAMAGE, value)) : DEFAULT_DAMAGE;
-        return new ObsidianGlaiveSettings(damage,
-                config.getBoolean(PREFIX + "stab_enabled", DEFAULT_STAB_ENABLED),
-                config.getBoolean(PREFIX + "stab_lift_enabled", DEFAULT_STAB_LIFT_ENABLED));
+        return new ObsidianGlaiveSettings(ConfigSpec.ObsidianGlaive.DAMAGE.read(config),
+                ConfigSpec.ObsidianGlaive.STAB_ENABLED.read(config),
+                ConfigSpec.ObsidianGlaive.STAB_LIFT_ENABLED.read(config),
+                ConfigSpec.ObsidianGlaive.TWO_HANDED.read(config));
     }
 }

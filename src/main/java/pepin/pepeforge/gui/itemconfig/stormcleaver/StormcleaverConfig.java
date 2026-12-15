@@ -1,16 +1,13 @@
 package pepin.pepeforge.gui.itemconfig.stormcleaver;
 
-import org.bukkit.Material;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
+import java.util.List;
 
+import org.bukkit.inventory.Inventory;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.config.setting.ConfigSpec.Stormcleaver;
 import pepin.pepeforge.gui.ConfigIconography;
 import pepin.pepeforge.gui.ConfigText;
-import pepin.pepeforge.weapons.stormcleaver.StormcleaverDefinition;
-
-import java.util.List;
+import pepin.pepeforge.gui.itemconfig.SettingButtons;
 
 public class StormcleaverConfig {
 
@@ -23,42 +20,19 @@ public class StormcleaverConfig {
     }
 
     public void build(Inventory inventory) {
-        inventory.setItem(18, button(ConfigIconography.RESET, text.config("stormcleaver.reset.title"),
+        SettingButtons buttons = new SettingButtons(text, plugin.getConfig());
+        inventory.setItem(18, buttons.reset(text.config("stormcleaver.reset.title"),
                 List.of(text.config("stormcleaver.reset.lore"))));
-
-        int charges = plugin.getConfig().getInt("mechanics.stormcleaver.charges_required",
-                StormcleaverDefinition.DEFAULT_CHARGES_REQUIRED);
-        inventory.setItem(19, button(ConfigIconography.CHARGES,
-                text.setting(name("charges_required"), String.valueOf(charges)),
-                List.of(text.decrease("1"), text.increase("1"))));
-
-        double multiplier = plugin.getConfig().getDouble("mechanics.stormcleaver.jump_velocity_multiplier",
-                StormcleaverDefinition.DEFAULT_JUMP_VELOCITY_MULTIPLIER);
-        inventory.setItem(20, button(ConfigIconography.STRENGTH,
-                text.setting(name("jump_multiplier"), String.valueOf(multiplier)),
-                List.of(text.decrease("0.1"), text.increase("0.1"))));
-
-        int decay = plugin.getConfig().getInt("mechanics.stormcleaver.charge_decay_interval",
-                StormcleaverDefinition.DEFAULT_CHARGE_DECAY_INTERVAL);
-        String decayStep = text.secondsAndTicks("0.5", "10");
-        inventory.setItem(21, button(ConfigIconography.DECAY,
-                text.setting(name("charge_decay"),
-                        text.secondsAndTicks(String.valueOf(decay / 20.0D), String.valueOf(decay))),
-                List.of(text.decrease(decayStep), text.increase(decayStep))));
+        inventory.setItem(19, buttons.number(ConfigIconography.CHARGES, name("charges_required"),
+                Stormcleaver.CHARGES_REQUIRED, ConfigText::number));
+        inventory.setItem(20, buttons.number(ConfigIconography.STRENGTH, name("jump_multiplier"),
+                Stormcleaver.JUMP_VELOCITY_MULTIPLIER, ConfigText::number));
+        inventory.setItem(21, buttons.number(ConfigIconography.DECAY, name("charge_decay"),
+                Stormcleaver.CHARGE_DECAY_INTERVAL,
+                ticks -> text.secondsAndTicks(ConfigText.number(ticks / 20.0D), ConfigText.number(ticks))));
     }
 
     private String name(String setting) {
         return text.config("stormcleaver.settings." + setting + ".name");
-    }
-
-    private static ItemStack button(Material material, String title, List<String> lore) {
-        ItemStack button = new ItemStack(material);
-        ItemMeta meta = button.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(title);
-            meta.setLore(lore);
-            button.setItemMeta(meta);
-        }
-        return button;
     }
 }

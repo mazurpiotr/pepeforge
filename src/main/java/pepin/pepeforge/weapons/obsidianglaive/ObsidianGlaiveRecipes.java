@@ -29,8 +29,9 @@ public final class ObsidianGlaiveRecipes {
         }
         ShapedRecipe recipe = new ShapedRecipe(KEY, factory.create(ObsidianGlaiveDefinition.ITEM_ID));
         recipe.setCategory(CraftingBookCategory.EQUIPMENT);
-        recipe.shape("  O", " S ", "S  ");
+        recipe.shape(" OO", " IO", "S  ");
         recipe.setIngredient('O', Material.OBSIDIAN);
+        recipe.setIngredient('I', Material.IRON_INGOT);
         recipe.setIngredient('S', Material.STICK);
         RecipeRegistrar.add(plugin, KEY, recipe);
     }

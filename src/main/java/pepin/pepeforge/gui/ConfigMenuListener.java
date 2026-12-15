@@ -10,6 +10,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.gui.itemconfig.SimpleOptionsConfig;
 import pepin.pepeforge.gui.itemconfig.anchor.AnchorConfigListener;
 import pepin.pepeforge.gui.itemconfig.rapier.RapierConfigListener;
 import pepin.pepeforge.gui.itemconfig.rapier.IceRapierConfigListener;
@@ -385,6 +386,8 @@ public final class ConfigMenuListener implements Listener {
             if (crescentKhopeshConfigListener.handleClick(event)) {
                 refresh = true;
             }
+        } else if (SimpleOptionsConfig.has(itemId)) {
+            refresh = SimpleOptionsConfig.handleClick(itemId, plugin, event);
         }
 
         if (event.getSlot() == 26) {

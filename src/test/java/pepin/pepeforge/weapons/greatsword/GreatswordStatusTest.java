@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -358,7 +359,7 @@ class GreatswordStatusTest {
     @Test
     void disabledCueStaysSilentButMomentumContinues() {
         try (Fixture fixture = new Fixture()) {
-            fixture.config.set(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH, false);
+            fixture.config.set(ConfigSpec.Greatsword.MOMENTUM_CUE_ENABLED.path(), false);
             fixture.swingAt(0);
             for (long tick = 1; tick <= 12; tick++) {
                 fixture.tick(tick);

@@ -18,6 +18,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
@@ -39,7 +40,6 @@ import java.util.UUID;
 public final class CrescentSpearListener implements Listener {
 
     private static final double ACTIVE_FRONT_ARC_DOT = 0.5D;
-    private static final String CONFIG_PATH = "mechanics.crescent_spear";
 
     private final JavaPlugin plugin;
     private final ItemIdentificationService identification;
@@ -61,13 +61,11 @@ public final class CrescentSpearListener implements Listener {
     }
 
     private int getChargesRequired() {
-        return Math.max(1, Math.min(100, plugin.getConfig().getInt(
-                CONFIG_PATH + ".charges_required", CrescentSpearDefinition.DEFAULT_CHARGES_REQUIRED)));
+        return ConfigSpec.CrescentSpear.CHARGES_REQUIRED.readInt(plugin.getConfig());
     }
 
     private int getActiveHitCount() {
-        return Math.max(1, Math.min(20, plugin.getConfig().getInt(
-                CONFIG_PATH + ".active_hit_count", CrescentSpearDefinition.DEFAULT_ACTIVE_HIT_COUNT)));
+        return ConfigSpec.CrescentSpear.ACTIVE_HIT_COUNT.readInt(plugin.getConfig());
     }
 
     private ScheduledTaskCompat statusTask;

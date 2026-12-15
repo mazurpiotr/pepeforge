@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.itemconfig.obsidianglaive.ObsidianGlaiveConfigListener;
 import pepin.pepeforge.item.ItemIds;
@@ -44,8 +45,8 @@ class ObsidianGlaiveConfigTest {
         PluginLang lang = mock(PluginLang.class);
         when(plugin.getPluginLang()).thenReturn(lang);
         when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
-        when(lang.text("messages.config.obsidian_glaive.damage.title"))
-                .thenReturn("Damage {damage} HP");
+        when(lang.text("messages.config.common.setting")).thenReturn("{name}: {value}");
+        when(lang.text("messages.config.common.units.hp")).thenReturn("{value} HP");
         when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
         when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
 
@@ -54,9 +55,10 @@ class ObsidianGlaiveConfigTest {
         assertNotNull(inventory.getItem(11));
         assertNotNull(inventory.getItem(15));
         assertNotNull(inventory.getItem(18));
-        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("7.0 HP"));
+        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("7 HP"));
         assertNotNull(inventory.getItem(20));
         assertNotNull(inventory.getItem(21));
+        assertNotNull(inventory.getItem(22));
         assertNotNull(inventory.getItem(26));
     }
 
@@ -67,12 +69,12 @@ class ObsidianGlaiveConfigTest {
 
         assertTrue(listener.handleClick(click(19, true, false)));
         assertEquals(6.5D, plugin.getConfig().getDouble(PATH + "damage"));
-        plugin.getConfig().set(PATH + "damage", ObsidianGlaiveSettings.MAX_DAMAGE);
+        plugin.getConfig().set(PATH + "damage", ConfigSpec.ObsidianGlaive.DAMAGE.max());
         assertFalse(listener.handleClick(click(19, false, true)));
-        assertEquals(ObsidianGlaiveSettings.MAX_DAMAGE, plugin.getConfig().getDouble(PATH + "damage"));
-        plugin.getConfig().set(PATH + "damage", ObsidianGlaiveSettings.MIN_DAMAGE);
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.max(), plugin.getConfig().getDouble(PATH + "damage"));
+        plugin.getConfig().set(PATH + "damage", ConfigSpec.ObsidianGlaive.DAMAGE.min());
         assertFalse(listener.handleClick(click(19, true, false)));
-        assertEquals(ObsidianGlaiveSettings.MIN_DAMAGE, plugin.getConfig().getDouble(PATH + "damage"));
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.min(), plugin.getConfig().getDouble(PATH + "damage"));
         verify(plugin, times(1)).saveConfig();
     }
 
@@ -90,7 +92,7 @@ class ObsidianGlaiveConfigTest {
         assertFalse(config.getBoolean(PATH + "stab_lift_enabled"));
         listener.handleClick(click(18, true, false));
 
-        assertEquals(ObsidianGlaiveSettings.DEFAULT_DAMAGE, config.getDouble(PATH + "damage"));
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.defaultValue(), config.getDouble(PATH + "damage"));
         assertTrue(config.getBoolean(PATH + "stab_enabled"));
         assertTrue(config.getBoolean(PATH + "stab_lift_enabled"));
         assertFalse(config.getBoolean("items.obsidian_glaive.enabled"));
@@ -104,18 +106,18 @@ class ObsidianGlaiveConfigTest {
     void settingsLoadDefaultsAndClampInvalidDamage() {
         FileConfiguration config = new YamlConfiguration();
         ObsidianGlaiveSettings defaults = ObsidianGlaiveSettings.fromConfig(config);
-        assertEquals(ObsidianGlaiveSettings.DEFAULT_DAMAGE, defaults.damage());
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.defaultValue(), defaults.damage());
         assertTrue(defaults.stabEnabled());
         assertTrue(defaults.stabLiftEnabled());
 
         config.set(PATH + "damage", Double.POSITIVE_INFINITY);
         ObsidianGlaiveSettings nonFinite = ObsidianGlaiveSettings.fromConfig(config);
-        assertEquals(ObsidianGlaiveSettings.DEFAULT_DAMAGE, nonFinite.damage());
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.defaultValue(), nonFinite.damage());
         config.set(PATH + "damage", 100.0D);
-        assertEquals(ObsidianGlaiveSettings.MAX_DAMAGE,
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.max(),
                 ObsidianGlaiveSettings.fromConfig(config).damage());
         config.set(PATH + "damage", 0.0D);
-        assertEquals(ObsidianGlaiveSettings.MIN_DAMAGE,
+        assertEquals(ConfigSpec.ObsidianGlaive.DAMAGE.min(),
                 ObsidianGlaiveSettings.fromConfig(config).damage());
     }
 

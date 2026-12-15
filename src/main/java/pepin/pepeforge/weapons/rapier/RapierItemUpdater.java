@@ -7,14 +7,18 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
-import pepin.pepeforge.item.ItemRarity;
+import pepin.pepeforge.item.text.TextValue;
+import pepin.pepeforge.item.text.RenderedItemText;
+import pepin.pepeforge.item.text.ItemTextRenderer;
+import pepin.pepeforge.item.text.ItemTextDefinition;
+import pepin.pepeforge.item.text.ItemTextData;
 import pepin.pepeforge.lang.PluginLang;
-import pepin.pepeforge.util.ColorUtil;
 import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
 import pepin.pepeforge.util.itemmeta.DataComponentCompat;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +30,7 @@ public final class RapierItemUpdater {
 
     private final JavaPlugin plugin;
     private final PluginLang lang;
+    private final ItemTextRenderer textRenderer;
     private final RapierSettings settings;
     private final IceRapierSettings iceSettings;
     private final NamespacedKey itemIdKey;
@@ -35,9 +40,11 @@ public final class RapierItemUpdater {
     private final String revision = UUID.randomUUID().toString();
     private final AtomicBoolean animationWarningLogged = new AtomicBoolean();
 
-    public RapierItemUpdater(JavaPlugin plugin, PluginLang lang, RapierSettings settings, IceRapierSettings iceSettings) {
+    public RapierItemUpdater(JavaPlugin plugin, PluginLang lang, ItemTextRenderer textRenderer,
+                             RapierSettings settings, IceRapierSettings iceSettings) {
         this.plugin = Objects.requireNonNull(plugin);
         this.lang = Objects.requireNonNull(lang);
+        this.textRenderer = Objects.requireNonNull(textRenderer);
         this.settings = Objects.requireNonNull(settings);
         this.iceSettings = Objects.requireNonNull(iceSettings);
         this.itemIdKey = new NamespacedKey(plugin, "item_id");
@@ -98,24 +105,8 @@ public final class RapierItemUpdater {
         replaceAttribute(meta, tier, Attribute.ATTACK_SPEED, "attack_speed", settings.attackSpeed() - 4.0D);
         replaceAttribute(meta, tier, Attribute.ENTITY_INTERACTION_RANGE, "attack_range", mode.attackRangeBonus());
 
-        String serverLanguage = plugin.getConfig().getString("translations.server_language", "en_us");
-        List<String> lore = new ArrayList<>(
-                trimLore(lang.getItemLoreForLang(tier.langPath(), serverLanguage), tier.loreLineCount()));
-        int rarityIndex = findRarityLineIndex(lore);
-        if (rarityIndex >= 0) lore.set(rarityIndex, tier.rarity().formatLegacy(lore.get(rarityIndex)));
-        List<String> colors = buildLoreColors(lore, tier.rarity());
-        lore.add(lang.getTextForLang("items." + tier.langPath() + ".mode_lore." + mode.modeKey(), serverLanguage));
-        colors.add(null);
-        ItemMetaCompat.setLore(meta, lore);
         item.setItemMeta(meta);
-        if (plugin.getConfig().getBoolean("translations.use_client_side", true)
-                && pepin.pepeforge.util.env.ServerEnv.hasDataComponentApi()) {
-            List<String> keys = new ArrayList<>();
-            for (int i = 1; i <= tier.loreLineCount(); i++) keys.add(tier.translationKeyBase() + ".lore." + i);
-            keys.add(tier.translationKeyBase() + ".mode." + mode.modeKey());
-            DataComponentCompat.applyTranslatableItemTextData(item, tier.translationKeyBase() + ".name",
-                    tier.nameColor().colorName(), keys, colors);
-        }
+        applyText(item, tier, mode);
         if (!AttackAnimationCompat.apply(item, mode == RapierMode.THRUST) && animationWarningLogged.compareAndSet(false, true)) {
             plugin.getLogger().warning("This server has no supported attack animation API. Rapiers retain their combat modes but use the default client animation.");
         }
@@ -127,20 +118,26 @@ public final class RapierItemUpdater {
         ItemMetaCompat.addMainHandAttribute(meta, attribute, tier.itemId() + "_" + suffix, amount);
     }
 
-    private List<String> trimLore(List<String> lore, int maxLines) {
-        return lore.size() <= maxLines ? lore : new ArrayList<>(lore.subList(0, maxLines));
-    }
-
-    private int findRarityLineIndex(List<String> lore) {
-        if (lore.isEmpty()) return -1;
-        int last = lore.size() - 1;
-        return ColorUtil.stripLeadingColorCodes(lore.get(last)).matches("-+") ? last - 1 : last;
-    }
-
-    private List<String> buildLoreColors(List<String> lore, ItemRarity rarity) {
-        int rarityIndex = findRarityLineIndex(lore);
-        List<String> colors = new ArrayList<>(lore.size());
-        for (int i = 0; i < lore.size(); i++) colors.add(i == rarityIndex ? rarity.colorName() : null);
-        return colors;
+    /** Renders the configured lore, with the Ice Rapier damage range, followed by the current mode line. */
+    private void applyText(ItemStack item, RapierTier tier, RapierMode mode) {
+        ItemTextDefinition definition = new ItemTextDefinition(tier.langPath(), tier.translationKeyBase(),
+                tier.rarity(), tier.nameColor());
+        ItemTextData data = ItemTextData.values(tier == RapierTier.ICE ? Map.of(
+                "max_damage", TextValue.literal(textRenderer.formatNumber(iceSettings.maxDamage())).colored("dark_aqua"),
+                "min_damage", TextValue.literal(textRenderer.formatNumber(iceSettings.minDamage())).colored("dark_aqua"))
+                : Map.of());
+        RenderedItemText rendered = textRenderer.render(definition, data);
+        List<RenderedItemText.Part> lore = new ArrayList<>(rendered.lore());
+        String serverLanguage = plugin.getConfig().getString("translations.server_language", "en_us");
+        lore.add(new RenderedItemText.Part(
+                lang.getTextForLang("items." + tier.langPath() + ".mode_lore." + mode.modeKey(), serverLanguage),
+                tier.translationKeyBase() + ".mode." + mode.modeKey(), List.of(), null));
+        RenderedItemText text = new RenderedItemText(List.of(), lore);
+        if (!plugin.getConfig().getBoolean("translations.use_client_side", true)
+                || !DataComponentCompat.applyItemText(item, text)) {
+            ItemMeta meta = item.getItemMeta();
+            ItemMetaCompat.setLore(meta, lore.stream().map(RenderedItemText.Part::fallback).toList());
+            item.setItemMeta(meta);
+        }
     }
 }

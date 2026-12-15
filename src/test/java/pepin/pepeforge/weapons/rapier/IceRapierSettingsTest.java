@@ -10,7 +10,7 @@ class IceRapierSettingsTest {
     @Test
     void damageFallsLinearlyWithActualWearAndNeverExceedsEndpoints() {
         IceRapierSettings settings = IceRapierSettings.fromConfig(new YamlConfiguration());
-        assertEquals(32, settings.maxDurability());
+        assertEquals(96, settings.maxDurability());
         assertEquals(200, settings.freezeTicks());
         assertEquals(8.0, settings.attackDamage(0, 32));
         assertEquals(6.0, settings.attackDamage(16, 32));
@@ -31,7 +31,7 @@ class IceRapierSettingsTest {
         IceRapierSettings settings = IceRapierSettings.fromConfig(config);
         assertEquals(4.0, settings.minDamage());
         assertEquals(4.0, settings.maxDamage());
-        assertEquals(32, settings.maxDurability());
+        assertEquals(96, settings.maxDurability());
         assertEquals(600, settings.freezeTicks());
     }
 

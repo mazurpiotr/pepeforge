@@ -47,6 +47,11 @@ public final class ConfigText {
         return common("range", "min", min, "max", max);
     }
 
+    /** A lore line such as "Default: 5.0s". */
+    public String defaultValue(String value) {
+        return common("default", "value", value);
+    }
+
     public String decrease(String step) {
         return common("decrease", "step", step);
     }
@@ -62,6 +67,12 @@ public final class ConfigText {
 
     public String secondsAndTicks(String seconds, String ticks) {
         return common("units.seconds_ticks", "seconds", seconds, "ticks", ticks);
+    }
+
+    /** Formats a number without trailing zeros, such as "4", "0.15" or "2.5". */
+    public static String number(double value) {
+        String formatted = String.format(java.util.Locale.ROOT, "%.2f", value);
+        return formatted.contains(".") ? formatted.replaceAll("0+$", "").replaceAll("\\.$", "") : formatted;
     }
 
     private String format(String path, String... pairs) {

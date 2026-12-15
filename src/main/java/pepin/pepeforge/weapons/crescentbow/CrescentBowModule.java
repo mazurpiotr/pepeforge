@@ -30,7 +30,7 @@ public class CrescentBowModule implements ItemModule {
         this.recipes = new CrescentBowRecipes(plugin, itemFactory, availability);
         this.recipes.registerAll();
 
-        plugin.getServer().getPluginManager().registerEvents(new CrescentBowListener(identification, availability), plugin);
+        plugin.getServer().getPluginManager().registerEvents(new CrescentBowListener(plugin, identification, availability), plugin);
 
         this.recipeDiscovery = new CrescentBowRecipeDiscovery(availability);
     }

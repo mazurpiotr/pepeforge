@@ -20,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
@@ -69,7 +70,7 @@ class CrescentKhopeshConfigTest {
         identification = mock(ItemIdentificationService.class);
         player = mock(Player.class);
         config = new YamlConfiguration();
-        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, MoonstrikeMode.WAVE.name());
+        config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), MoonstrikeMode.WAVE.name());
         when(plugin.getConfig()).thenReturn(config);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
@@ -111,9 +112,9 @@ class CrescentKhopeshConfigTest {
     void shieldLimitShowsHeartsWhileSavingHp() {
         listener.onClick(click(20, false, true));
         assertEquals(5.0D, config.getDouble(PATH + "shield_absorption"));
-        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("2.50 hearts"));
+        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("2.5 hearts"));
         assertTrue(inventory.getItem(20).getItemMeta().getLore().stream()
-                .anyMatch(line -> line.contains("Right-Click: +0.50 hearts")));
+                .anyMatch(line -> line.contains("Right-Click: +0.5 hearts")));
     }
 
     @Test
@@ -125,8 +126,8 @@ class CrescentKhopeshConfigTest {
         assertNotNull(inventory.getItem(15));
         assertNotNull(inventory.getItem(26));
         assertTrue(inventory.getItem(23).getItemMeta().getDisplayName().contains("0.65 blocks/tick"));
-        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("2.00 hearts"));
-        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("2.80 blocks"));
+        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("2 hearts"));
+        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("2.8 blocks"));
         assertTrue(inventory.getItem(24).getItemMeta().getDisplayName().contains("WAVE"));
         assertNull(inventory.getItem(25));
     }
@@ -189,20 +190,20 @@ class CrescentKhopeshConfigTest {
 
     @Test
     void missingOrInvalidModeUsesSweepAndShowsSweepDimensionsWithoutSpeed() {
-        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, null);
+        config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), null);
         assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
         ItemConfigMenu.refresh(inventory, availability, plugin, lang);
-        assertTrue(inventory.getItem(21).getItemMeta().getDisplayName().contains("2.00 blocks"));
-        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("3.00 blocks"));
+        assertTrue(inventory.getItem(21).getItemMeta().getDisplayName().contains("2 blocks"));
+        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("3 blocks"));
         assertNull(inventory.getItem(23));
         assertTrue(inventory.getItem(24).getItemMeta().getDisplayName().contains("SWEEP"));
 
         listener.onClick(click(23, false, true));
         assertFalse(config.contains(PATH + "wave_speed"));
         verify(plugin, never()).saveConfig();
-        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, "unknown");
+        config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), "unknown");
         assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
-        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, " wave ");
+        config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), " wave ");
         assertEquals(MoonstrikeMode.WAVE, CrescentKhopeshSettings.fromConfig(config).mode());
     }
 
@@ -212,7 +213,7 @@ class CrescentKhopeshConfigTest {
         config.set(PATH + "sweep_width", 4.0D);
         listener.onClick(click(24, true, false));
         assertEquals(MoonstrikeMode.SWEEP, CrescentKhopeshSettings.fromConfig(config).mode());
-        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("4.00 blocks"));
+        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("4 blocks"));
         assertNull(inventory.getItem(23));
 
         listener.onClick(click(24, false, true));
@@ -226,7 +227,7 @@ class CrescentKhopeshConfigTest {
     @ParameterizedTest
     @MethodSource("sweepSettings")
     void sweepDimensionControlsReachTheirOwnPathsAndRespectBounds(int slot, String key, double defaultValue) {
-        config.set(CrescentKhopeshSettings.MODE_CONFIG_PATH, MoonstrikeMode.SWEEP.name());
+        config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), MoonstrikeMode.SWEEP.name());
         listener.onClick(click(slot, false, true));
         assertEquals(defaultValue + 0.1D, config.getDouble(PATH + key), 1.0E-8);
         assertFalse(config.contains(PATH + (slot == 21 ? "wave_range" : "wave_width")));

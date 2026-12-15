@@ -91,6 +91,11 @@ messages:
       click_toggle: "&7Click to toggle"
       click_switch: "&7Click to switch"
       reload_to_apply: "&7Reload the plugin to apply changes"
+      default: "&8Default: {value}"
+      two_handed:
+        name: "Two-Handed Rule"
+        description: "&7On: abilities need an empty off hand"
+        balance: "&7Off: a shield or totem can be held alongside it"
       units:
         seconds: "{value}s"
         ticks: "{value} ticks"
@@ -104,6 +109,8 @@ messages:
         degrees: "{value} degrees"
         percent: "{value} %"
         attacks_per_second: "{value} attacks/s"
+        multiplier: "x{value}"
+        milliseconds: "{value} ms"
     anchor:
       reset:
         title: "&cReset Anchor Defaults"
@@ -150,6 +157,9 @@ messages:
       settings:
         fire_damage:
           name: "Bonus Fire Damage"
+        ignite_chance:
+          name: "Ignite Chance"
+          description: "&7Chance to set the target on fire on hit"
     wind_blade:
       reset:
         title: "&cReset Wind Blade Defaults"
@@ -240,29 +250,77 @@ messages:
       reset:
         title: "&cReset Obsidian Glaive Defaults"
         lore: "&7Reset damage and attack options."
-      damage:
-        title: "&6Damage: &a{damage} HP"
-        range: "&7Range: {min}-{max} HP"
-        decrease: "&7Left-Click: -0.5 HP"
-        increase: "&7Right-Click: +0.5 HP"
-      stab:
-        title: "&6Thrust Attack: {state}"
-        enabled: "&aENABLED"
-        disabled: "&cDISABLED"
-        description: "&7Use the Thrust attack on the third accepted hit."
-      stab_lift:
-        title: "&6Thrust Lift: {state}"
-        enabled: "&aENABLED"
-        disabled: "&cDISABLED"
-        description: "&7Lift targets on accepted Thrust hits."
-      toggle: "&eClick to toggle."
+      settings:
+        damage:
+          name: "Damage"
+        stab:
+          name: "Thrust Attack"
+          description: "&7Use the Thrust attack on the third accepted hit."
+        stab_lift:
+          name: "Thrust Lift"
+          description: "&7Lift targets on accepted Thrust hits."
+    crimson_sword:
+      reset:
+        title: "&cReset Crimson Sword Defaults"
+        lore: "&7Reset the experience multiplier"
+      settings:
+        xp_multiplier:
+          name: "Experience Multiplier"
+          description: "&7Scales the experience each level requires"
+    katana:
+      reset:
+        title: "&cReset Katana Defaults"
+        lore: "&7Reset parry and two-handed settings"
+      settings:
+        parry_cooldown:
+          name: "Parry Cooldown"
+          description: "&7Time before the next parry"
+    solar_shield:
+      reset:
+        title: "&cReset Solar Shield Defaults"
+        lore: "&7Reset charging and retaliation settings"
+      settings:
+        charge_seconds:
+          name: "Charge Time"
+          description: "&7Seconds in full sunlight to gain one charge"
+        retaliation_fire_seconds:
+          name: "Retaliation Fire"
+          description: "&7Seconds an attacker burns after a charged block"
+    throwing_knife:
+      reset:
+        title: "&cReset Throwing Knife Defaults"
+        lore: "&7Reset damage and cooldown"
+      settings:
+        damage:
+          name: "Damage"
+          description: "&7Damage of one knife hit"
+        cooldown:
+          name: "Throw Cooldown"
+          description: "&7Time between throws"
+    crescent_bow:
+      reset:
+        title: "&cReset Crescent Bow Defaults"
+        lore: "&7Reset the volley spread"
+      settings:
+        side_arrow_spread:
+          name: "Side Arrow Spread"
+          description: "&7Angle between the middle arrow and each side arrow"
+    scythe:
+      reset:
+        title: "&cReset Scythe Defaults"
+        lore: "&7Reset shared settings for all three tiers"
+      settings:
+        replant:
+          name: "Automatic Replanting"
+          description: "&7Replant harvested crops from drops or inventory"
+
 items:
   ice_rapier:
     fallback_name: "Ice Rapier"
     lore:
       - "&6---------------"
       - "&eAttack: &bThrust / Cut"
-      - "&3Damage decreases as the blade wears."
+      - "&3Damage falls from {max_damage} to {min_damage} HP as the blade wears."
       - "&3Thrust and Cut hits apply native freezing."
       - "&3Sneak + right-click switches mode."
       - "Rare"
@@ -324,7 +382,7 @@ items:
     lore:
       - "&6---------------"
       - "&eAbility: &dMoonlit Flurry"
-      - "&3Hits charge an empowered strike. A charged attack unleashes 3 rapid slashes."
+      - "&3Hits charge an empowered strike. A charged attack unleashes {slashes} rapid slashes."
       - "&3Deals 1 less damage by day, but 2 bonus damage under moonlight."
       - "Epic"
       - "&6---------------"
@@ -357,9 +415,12 @@ items:
       - "&eAbility: &bParry"
       - "&3Right-click to enter a brief parry stance."
       - "&3Blocks melee and reflects projectiles."
-      - "&7Two-Handed"
+      - "{handedness}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   iron_wind_blade:
     fallback_name: "Iron Wind Blade"
     lore:
@@ -395,9 +456,12 @@ items:
       - "&eAbility: &6Momentum Cleave"
       - "&3Charged swings release area cuts."
       - "&3Momentum widens the attack arc."
-      - "&7Two-Handed"
+      - "{handedness}"
       - "Common"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   diamond_greatsword:
     fallback_name: "Diamond Greatsword"
     lore:
@@ -405,9 +469,12 @@ items:
       - "&eAbility: &6Momentum Cleave"
       - "&3Charged swings release area cuts."
       - "&3Momentum widens the attack arc."
-      - "&7Two-Handed"
+      - "{handedness}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   netherite_greatsword:
     fallback_name: "Netherite Greatsword"
     lore:
@@ -415,36 +482,48 @@ items:
       - "&eAbility: &6Momentum Cleave"
       - "&3Charged swings release area cuts."
       - "&3Momentum widens the attack arc."
-      - "&7Two-Handed"
+      - "{handedness}"
       - "Epic"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   iron_scythe:
     fallback_name: "Iron Scythe"
     lore:
       - "&6---------------"
       - "&eAbility: &aHarvest"
       - "&3Harvests ripe crops in a 3x3 area."
-      - "&3Automatically replants using drops or inventory."
+      - "{replant}"
       - "Common"
       - "&6---------------"
+    dynamic_text:
+      replant_on: "&3Automatically replants using drops or inventory."
+      replant_off: "&8Does not replant harvested crops."
   diamond_scythe:
     fallback_name: "Diamond Scythe"
     lore:
       - "&6---------------"
       - "&eAbility: &aHarvest"
       - "&3Harvests ripe crops in a 5x5 area."
-      - "&3Automatically replants using drops or inventory."
+      - "{replant}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      replant_on: "&3Automatically replants using drops or inventory."
+      replant_off: "&8Does not replant harvested crops."
   netherite_scythe:
     fallback_name: "Netherite Scythe"
     lore:
       - "&6---------------"
       - "&eAbility: &aHarvest"
       - "&3Harvests ripe crops in a 7x7 area."
-      - "&3Automatically replants using drops or inventory."
+      - "{replant}"
       - "Epic"
       - "&6---------------"
+    dynamic_text:
+      replant_on: "&3Automatically replants using drops or inventory."
+      replant_off: "&8Does not replant harvested crops."
   crimson_sword:
     fallback_name: "Crimson Sword"
     lore:
@@ -481,13 +560,24 @@ items:
     fallback_name: "Anchor"
     lore:
       - "&6---------------"
-      - "&eBasic Attack: &9Snare"
-      - "&3Hits slow and immobilize targets for a short time."
-      - "&eAbility: &9Anchor Throw"
-      - "&3Right-click throws the anchor. A block hit"
-      - "&3pulls you to it; an entity hit brings you together."
+      - "{snare_title}"
+      - "{snare_text}"
+      - "{hook_title}"
+      - "{hook_text_1}"
+      - "{hook_text_2}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      snare_title_on: "&eBasic Attack: &9Snare"
+      snare_title_off: "&8Basic Attack: Snare (off)"
+      snare_text_on: "&3Hits slow and immobilize targets for a short time."
+      snare_text_off: "&8Hits do not snare targets."
+      hook_title_on: "&eAbility: &9Anchor Throw"
+      hook_title_off: "&8Ability: Anchor Throw (off)"
+      hook_text_1_on: "&3Right-click throws the anchor. A block hit"
+      hook_text_1_off: "&8Right-click does not throw the anchor."
+      hook_text_2_on: "&3pulls you to it; an entity hit brings you together."
+      hook_text_2_off: "&8This ability is turned off."
   throwing_knife:
     fallback_name: "Throwing Knife"
     lore:
@@ -515,16 +605,29 @@ items:
       - "&3Trades some melee damage for {fire_damage} fire damage on hit; defenses can reduce the bonus."
       - "&3Strikes can briefly set targets ablaze."
       - "&cBurns its wielder unless they wear armor enchanted with Fire Protection."
+      - "{handedness}"
       - "Epic"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   obsidian_glaive:
     fallback_name: "Obsidian Glaive"
     lore:
       - "&6---------------"
-      - "&eCombo: &bCut > Cut > Thrust"
+      - "{combo}"
       - "&3Cuts reach 4 blocks and sweep nearby targets."
       - "&3Within 1.5 blocks: 30% damage and extra knockback."
-      - "&3Thrust pierces targets in a line up to 4.5 blocks."
-      - "&3Targets hit by Thrust are briefly lifted."
-      - "&7Two-Handed"
+      - "{thrust}"
+      - "{lift}"
+      - "{handedness}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
+      combo_thrust: "&eCombo: &bCut > Cut > Thrust"
+      combo_cut: "&eCombo: &bCut > Cut > Cut"
+      thrust_on: "&3Thrust pierces targets in a line up to 4.5 blocks."
+      thrust_off: "&8Thrust is turned off."
+      lift_on: "&3Targets hit by Thrust are briefly lifted."
+      lift_off: "&8Thrust does not lift targets."

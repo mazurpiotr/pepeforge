@@ -20,24 +20,14 @@ public final class IceRapierConfigListener {
         FileConfiguration config = plugin.getConfig();
         if (event.getSlot() == 18) {
             for (Setting setting : Setting.values()) {
-                setting.save(config, setting.defaultValue);
+                setting.setting.reset(config);
             }
             plugin.saveConfig();
             return true;
         }
         for (Setting setting : Setting.values()) {
             if (event.getSlot() == setting.slot) {
-                double minimum = setting == Setting.MAX_DAMAGE ? Setting.MIN_DAMAGE.current(config) : setting.min;
-                double maximum = setting == Setting.MIN_DAMAGE ? Setting.MAX_DAMAGE.current(config) : setting.max;
-                double next = Math.max(minimum, Math.min(maximum,
-                        setting.current(config) + (event.isLeftClick() ? -1 : 1)));
-                if (setting == Setting.MIN_DAMAGE || setting == Setting.MAX_DAMAGE) {
-                    double currentMin = Setting.MIN_DAMAGE.current(config);
-                    double currentMax = Setting.MAX_DAMAGE.current(config);
-                    Setting.MIN_DAMAGE.save(config, currentMin);
-                    Setting.MAX_DAMAGE.save(config, currentMax);
-                }
-                setting.save(config, next);
+                setting.adjust(config, event.isLeftClick());
                 plugin.saveConfig();
                 return true;
             }

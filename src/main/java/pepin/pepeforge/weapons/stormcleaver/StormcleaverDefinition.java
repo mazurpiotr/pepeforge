@@ -22,9 +22,6 @@ public final class StormcleaverDefinition {
     public static final double ATTACK_DAMAGE = 9.0D;
     public static final double ATTACK_SPEED = -3.0D;
     public static final String CHARGES_KEY_STRING = "stormcleaver_charges";
-    public static final int DEFAULT_CHARGES_REQUIRED = 5;
-    public static final double DEFAULT_JUMP_VELOCITY_MULTIPLIER = 1.5D;
-    public static final int DEFAULT_CHARGE_DECAY_INTERVAL = 40;
     public static final double CHARGE_JUMP_VELOCITY = 0.42D;
     public static final double LEAP_HORIZONTAL_SPEED = 0.45D;
     public static final double SHOCKWAVE_RADIUS = 8.0D;

@@ -39,7 +39,7 @@ public class GreatswordModule implements ItemModule {
         this.recipes.registerAll();
 
         this.listener = new GreatswordListener(plugin, identification, availability, lang,
-                GreatswordSettings.fromConfig(plugin.getConfig(), plugin.getLogger()));
+                GreatswordSettings.fromConfig(plugin.getConfig()));
         this.listener.start();
         equipmentObserver.register(this.listener);
         plugin.getServer().getPluginManager().registerEvents(this.listener, plugin);

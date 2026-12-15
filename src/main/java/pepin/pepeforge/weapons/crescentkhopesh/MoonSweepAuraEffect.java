@@ -3,6 +3,8 @@ package pepin.pepeforge.weapons.crescentkhopesh;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -23,6 +25,8 @@ final class MoonSweepAuraEffect implements TimedAuraEffect {
     private static final double SPAWN_HEIGHT = 1.3D;
     private static final int FRAME_TICKS = 2;
     private static final int FRAME_COUNT = 5;
+    static final double MIN_ROLL_DEGREES = 20.0D;
+    static final double MAX_ROLL_DEGREES = 45.0D;
 
     private final JavaPlugin plugin;
     private final List<Animation> animations = new ArrayList<>();
@@ -56,7 +60,8 @@ final class MoonSweepAuraEffect implements TimedAuraEffect {
         Location center = origin.clone().add(forwardX * range / 2, 0, forwardZ * range / 2);
         center.setYaw(0);
         center.setPitch(0);
-        Quaternionf rotation = new Quaternionf().rotateY((float) -yaw).rotateX((float) (Math.PI / 2));
+        float roll = (float) Math.toRadians(randomRollDegrees(ThreadLocalRandom.current()));
+        Quaternionf rotation = new Quaternionf().rotateY((float) -yaw).rotateZ(roll).rotateX((float) (Math.PI / 2));
         Transformation transform = new Transformation(new Vector3f(), rotation,
                 new Vector3f((float) width, (float) range, 1), new Quaternionf());
         long startedTick = world.getGameTime();
@@ -79,6 +84,11 @@ final class MoonSweepAuraEffect implements TimedAuraEffect {
         }
         animations.add(new Animation(world, display, startedTick));
         return true;
+    }
+
+    static double randomRollDegrees(Random random) {
+        double magnitude = MIN_ROLL_DEGREES + (random.nextDouble() * (MAX_ROLL_DEGREES - MIN_ROLL_DEGREES));
+        return random.nextBoolean() ? magnitude : -magnitude;
     }
 
     @Override
