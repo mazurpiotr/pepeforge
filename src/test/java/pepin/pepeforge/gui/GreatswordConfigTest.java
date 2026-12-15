@@ -70,11 +70,27 @@ class GreatswordConfigTest {
     void resetRestoresMomentumDefaults() {
         config.set(GreatswordDefinition.MOMENTUM_MODE_PATH, "CONTINUOUS");
         config.set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH, 45);
+        config.set(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH, false);
 
         assertTrue(listener.handleClick(click(18, true)));
 
+        assertTrue(config.getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH));
+
         assertEquals("WINDOW", config.getString(GreatswordDefinition.MOMENTUM_MODE_PATH));
         assertEquals(20, config.getInt(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH));
+    }
+
+    @Test
+    void cueToggleSwitchesTheSound() {
+        assertTrue(listener.handleClick(click(24, true)));
+        assertFalse(config.getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH));
+        assertTrue(listener.handleClick(click(24, false)));
+        assertTrue(config.getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH));
+        verify(plugin, times(2)).saveConfig();
+
+        Inventory inventory = mock(Inventory.class);
+        new GreatswordConfig(plugin, new ConfigText(TestLanguages.answerText(mock(PluginLang.class), "en_us"))).build(inventory);
+        verify(inventory).setItem(eq(24), any(ItemStack.class));
     }
 
     @Test

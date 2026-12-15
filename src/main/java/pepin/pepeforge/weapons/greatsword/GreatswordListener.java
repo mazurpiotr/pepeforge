@@ -1,6 +1,7 @@
 package pepin.pepeforge.weapons.greatsword;
 
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -17,6 +18,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageAbortEvent;
+import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -72,6 +76,17 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private static final int MICRO_DASH_MIN_STAGE = 2;
     private static final int PENDING_SWING_DAMAGE_GRACE_TICKS = 1;
     private static final int NON_COMBAT_INTERACTION_GRACE_TICKS = 1;
+    /**
+     * After a left click that hits neither an entity nor a block, the vanilla client in Survival and Adventure
+     * ignores further clicks for 10 ticks (its miss time) and sends no swing. Momentum built by such a swing
+     * waits at least this long, so the cue and the window match the next swing the client can send.
+     */
+    static final long CLIENT_MISS_DELAY_TICKS = 10L;
+    /**
+     * While a block is being dug, the client repeats the swing every tick the button stays held. A few ticks of
+     * network jitter are tolerated; a swing this soon after the previous one could not be charged anyway.
+     */
+    private static final int DIG_CONTINUATION_TICKS = 3;
     private static final double FIXED_REACH_BONUS = 0.45D;
     private static final double AREA_ATTACK_RANGE = 3.45D;
     private static final double AREA_BASE_ARC_DEGREES = 70.0D;
@@ -84,8 +99,13 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private static final int COMBO_BREAK_FATIGUE_AMPLIFIER = 0;
     private static final double DEFLECT_DAMAGE_REDUCTION_PER_STAGE = 0.05D;
     private static final double DEFLECT_FRONT_DOT_THRESHOLD = 0.10D;
-    private static final float MOMENTUM_CUE_VOLUME = 0.55f;
-    private static final float MOMENTUM_CUE_PITCH = 1.7f;
+    /**
+     * The cue tells the player to swing, so it plays this long after the next swing is charged; a reaction to
+     * it then lands inside the inner window instead of the cue sounding like an echo of the last click.
+     */
+    private static final long MOMENTUM_CUE_LEAD_TICKS = 4L;
+    private static final float MOMENTUM_CUE_VOLUME = 0.25f;
+    private static final float MOMENTUM_CUE_PITCH = 1.2f;
 
     private static final Map<UUID, Object> equipmentOwners = new ConcurrentHashMap<>();
 
@@ -102,6 +122,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     private final Map<UUID, Long> resolvedHitTicks = new ConcurrentHashMap<>();
     private final Map<UUID, Long> nonCombatInteractionTicks = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastSwingTicks = new ConcurrentHashMap<>();
+    private final Map<UUID, DigState> digStates = new ConcurrentHashMap<>();
     private final Map<UUID, Long> momentumCueTicks = new ConcurrentHashMap<>();
     private final Set<UUID> momentumBarShown = ConcurrentHashMap.newKeySet();
     private final Set<UUID> cleavingPlayers = ConcurrentHashMap.newKeySet();
@@ -265,6 +286,10 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
 
         UUID playerId = player.getUniqueId();
         long currentTick = currentTick(player);
+        SwingSource source = classifyDigSwing(playerId, currentTick);
+        if (source == SwingSource.DIG_CONTINUATION) {
+            return;
+        }
         cleanupResolvedHitTick(playerId, currentTick);
         cleanupNonCombatInteractionTick(playerId, currentTick);
         if (wasHitResolvedRecently(playerId, currentTick)
@@ -272,8 +297,9 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
             return;
         }
 
+        boolean clientMissDelay = source == SwingSource.CLICK && player.getGameMode() != GameMode.CREATIVE;
         TimingResult timingResult = timingForSwing(player, currentTick, captureSwingCharge(player, currentTick));
-        pendingSwings.put(playerId, new PendingSwing(currentTick, timingResult));
+        pendingSwings.put(playerId, new PendingSwing(currentTick, timingResult, clientMissDelay));
 
         if (!timingResult.canContinueCombo()) {
             breakCombo(player);
@@ -319,7 +345,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         List<LivingEntity> areaTargets = findAreaTargets(player, primaryTarget, currentStage);
         applyAreaAttack(player, areaTargets, event.getDamage() * AREA_DAMAGE_MULTIPLIER, currentStage, false);
 
-        advanceCombo(player, currentStage, currentTick);
+        advanceCombo(player, currentStage, currentTick, false);
         ensureStatusTask(player, tier);
     }
 
@@ -363,6 +389,26 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         playDeflectEffects(player, stage);
     }
 
+    /** Cancelled too: a protection plugin may deny the dig, but the client keeps swinging while the button is held. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBlockDamage(BlockDamageEvent event) {
+        Player player = event.getPlayer();
+        if (getEnabledTier(player.getInventory().getItemInMainHand()) == null) {
+            return;
+        }
+        digStates.put(player.getUniqueId(), new DigState(currentTick(player), DigState.NO_SWING));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBlockDamageAbort(BlockDamageAbortEvent event) {
+        digStates.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBlockBreak(BlockBreakEvent event) {
+        digStates.remove(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) {
@@ -403,6 +449,28 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         clearPlayerState(event.getPlayer());
     }
 
+    /**
+     * A click on a block starts digging and swings once; holding the button repeats the swing every tick. Only
+     * the first swing is an attack. A swing after a longer gap is a new click, even if no abort arrived.
+     */
+    private SwingSource classifyDigSwing(UUID playerId, long currentTick) {
+        DigState dig = digStates.get(playerId);
+        if (dig == null) {
+            return SwingSource.CLICK;
+        }
+        if (dig.lastSwingTick() != DigState.NO_SWING) {
+            if (currentTick - dig.lastSwingTick() <= DIG_CONTINUATION_TICKS) {
+                digStates.put(playerId, new DigState(dig.startTick(), currentTick));
+                return SwingSource.DIG_CONTINUATION;
+            }
+        } else if (currentTick - dig.startTick() <= DIG_CONTINUATION_TICKS) {
+            digStates.put(playerId, new DigState(dig.startTick(), currentTick));
+            return SwingSource.BLOCK_CLICK;
+        }
+        digStates.remove(playerId);
+        return SwingSource.CLICK;
+    }
+
     private PendingSwing consumePendingSwing(Player player, long currentTick) {
         UUID playerId = player.getUniqueId();
         PendingSwing swing = pendingSwings.remove(playerId);
@@ -411,11 +479,11 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
             // tracked swing recovery still describes the charge of this hit.
             float charge = trackedSwingCharge(player, currentTick);
             lastSwingTicks.put(playerId, currentTick);
-            return new PendingSwing(currentTick, timingForSwing(player, currentTick, charge));
+            return new PendingSwing(currentTick, timingForSwing(player, currentTick, charge), false);
         }
 
         if (currentTick - swing.tick() > PENDING_SWING_DAMAGE_GRACE_TICKS) {
-            return new PendingSwing(currentTick, TimingResult.LATE);
+            return new PendingSwing(currentTick, TimingResult.LATE, false);
         }
         return swing;
     }
@@ -439,7 +507,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
                     tier.attackDamage() * AREA_DAMAGE_MULTIPLIER,
                     currentStage,
                     true);
-            advanceCombo(player, currentStage, swing.tick());
+            advanceCombo(player, currentStage, swing.tick(), swing.clientMissDelay());
             return;
         }
 
@@ -558,10 +626,12 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         return state == null ? 0 : state.stage();
     }
 
-    private void advanceCombo(Player player, int currentStage, long currentTick) {
+    private void advanceCombo(Player player, int currentStage, long currentTick, boolean clientMissDelay) {
         int nextStage = Math.min(COMBO_STAGE_MAX, currentStage + 1);
-        comboStates.put(player.getUniqueId(),
-                new ComboState(nextStage, currentTick, readyDelayTicks(attackPeriodTicks(player))));
+        long chargeDelay = readyDelayTicks(attackPeriodTicks(player));
+        long readyDelay = clientMissDelay ? Math.max(chargeDelay, CLIENT_MISS_DELAY_TICKS) : chargeDelay;
+        long cueDelay = Math.max(readyDelay, chargeDelay + MOMENTUM_CUE_LEAD_TICKS);
+        comboStates.put(player.getUniqueId(), new ComboState(nextStage, currentTick, readyDelay, cueDelay));
     }
 
     private List<LivingEntity> findAreaTargets(
@@ -917,6 +987,7 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         resolvedHitTicks.remove(playerId);
         nonCombatInteractionTicks.remove(playerId);
         lastSwingTicks.remove(playerId);
+        digStates.remove(playerId);
         momentumCueTicks.remove(playerId);
         momentumBarShown.remove(playerId);
     }
@@ -946,7 +1017,9 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
     }
 
     private void playMomentumCue(Player player, ComboState state, long currentTick) {
-        if (currentTick - state.lastSuccessTick() != state.readyDelayTicks()) {
+        if (currentTick - state.lastSuccessTick() != state.cueDelayTicks()
+                || !plugin.getConfig().getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH,
+                        GreatswordDefinition.DEFAULT_MOMENTUM_CUE_ENABLED)) {
             return;
         }
 
@@ -1070,10 +1143,21 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
         }
     }
 
-    private record ComboState(int stage, long lastSuccessTick, long readyDelayTicks) {
+    private record ComboState(int stage, long lastSuccessTick, long readyDelayTicks, long cueDelayTicks) {
     }
 
-    private record PendingSwing(long tick, TimingResult timingResult) {
+    /** {@code clientMissDelay}: the swing hit nothing, so the client cannot swing again for its miss time. */
+    private record PendingSwing(long tick, TimingResult timingResult, boolean clientMissDelay) {
+    }
+
+    private record DigState(long startTick, long lastSwingTick) {
+        private static final long NO_SWING = Long.MIN_VALUE;
+    }
+
+    private enum SwingSource {
+        CLICK,
+        BLOCK_CLICK,
+        DIG_CONTINUATION
     }
 
     private enum TimingResult {

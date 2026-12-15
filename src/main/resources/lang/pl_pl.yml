@@ -140,6 +140,9 @@ messages:
           continuous: "&7CONTINUOUS: każdy naładowany zamach podtrzymuje Momentum"
         momentum_idle:
           name: "Limit bezczynności Momentum"
+        momentum_cue:
+          name: "Dźwięk sygnału Momentum"
+          description: "&7Cichy dźwięk podpowiadający moment kolejnego zamachu"
     emberfang:
       reset:
         title: "&cPrzywróć ustawienia Ognistego Kła"

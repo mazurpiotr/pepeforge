@@ -28,7 +28,12 @@ public final class GreatswordConfigListener {
                         GreatswordDefinition.DEFAULT_MOMENTUM_MODE.name());
                 plugin.getConfig().set(GreatswordDefinition.MOMENTUM_IDLE_TICKS_PATH,
                         GreatswordDefinition.DEFAULT_MOMENTUM_IDLE_TICKS);
+                plugin.getConfig().set(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH,
+                        GreatswordDefinition.DEFAULT_MOMENTUM_CUE_ENABLED);
             }
+            case 24 -> plugin.getConfig().set(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH,
+                    !plugin.getConfig().getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH,
+                            GreatswordDefinition.DEFAULT_MOMENTUM_CUE_ENABLED));
             case 22 -> plugin.getConfig().set(GreatswordDefinition.MOMENTUM_MODE_PATH,
                     GreatswordConfig.configuredMode(plugin.getConfig()).next().name());
             case 23 -> {

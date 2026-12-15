@@ -95,9 +95,9 @@ Two-handed Momentum weapons for extended reach, widening area cuts, and space co
 
 | Feature | Details |
 |---------|---------|
-| Momentum | Charged swings build up to 5 Momentum stages. A swing counts as charged once the attack cooldown is almost full; a cue sound plays when the next swing is ready |
-| Momentum Mode | By default (`WINDOW`), the next charged swing must follow shortly after the cue. The optional `CONTINUOUS` mode keeps Momentum for any charged swing made before the idle limit (1 second by default) |
-| Sweeping Cut | Charged swings, including swings into the air, trigger a forward area attack with a wider arc at higher Momentum stages |
+| Momentum | Charged swings build up to 5 Momentum stages. A swing counts as charged once the attack cooldown is almost full. A quiet cue sound tells you when to swing next, about half a second after each swing; it can be turned off in `/pepeforge config` |
+| Momentum Mode | By default (`WINDOW`), the next charged swing must follow shortly after the cue; the window opens a little before it. The optional `CONTINUOUS` mode keeps Momentum for any charged swing made before the idle limit (1 second by default) |
+| Sweeping Cut | Charged swings, including swings into the air and clicks on blocks, trigger a forward area attack with a wider arc at higher Momentum stages |
 | Cleave | Direct hits also damage nearby targets |
 | Line of Sight | Area attacks do not pass through solid blocks and respect normal damage immunity after a hit |
 | Defense | Active Momentum reduces incoming frontal damage |

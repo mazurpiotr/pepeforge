@@ -9,6 +9,8 @@ public final class GreatswordDefinition {
     public static final double MAX_MICRO_DASH_STRENGTH = 1.0D;
     public static final double MICRO_DASH_STRENGTH_STEP = 0.05D;
     public static final long PROJECTILE_KNOCKBACK_WINDOW_TICKS = 1L;
+    public static final String MOMENTUM_CUE_ENABLED_PATH = "mechanics.greatsword.momentum_cue_enabled";
+    public static final boolean DEFAULT_MOMENTUM_CUE_ENABLED = true;
     public static final String MOMENTUM_MODE_PATH = "mechanics.greatsword.momentum_mode";
     public static final String MOMENTUM_IDLE_TICKS_PATH = "mechanics.greatsword.momentum_idle_ticks";
     public static final GreatswordMomentumMode DEFAULT_MOMENTUM_MODE = GreatswordMomentumMode.WINDOW;

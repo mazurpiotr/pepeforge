@@ -140,6 +140,9 @@ messages:
           continuous: "&7CONTINUOUS: any charged swing keeps Momentum"
         momentum_idle:
           name: "Momentum Idle Limit"
+        momentum_cue:
+          name: "Momentum Cue Sound"
+          description: "&7A quiet sound telling you when to swing next"
     emberfang:
       reset:
         title: "&cReset Emberfang Defaults"

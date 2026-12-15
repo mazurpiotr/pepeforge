@@ -84,6 +84,8 @@ mechanics:
     micro_dash_strength: 0.15
     # WINDOW: charged swings must land in a short window after the cue. CONTINUOUS: any charged swing keeps Momentum.
     momentum_mode: WINDOW
+    # Quiet sound that tells the player when to swing next to keep Momentum.
+    momentum_cue_enabled: true
     # CONTINUOUS only: ticks without a charged swing before Momentum breaks (10-60).
     momentum_idle_ticks: 20
   emberfang:

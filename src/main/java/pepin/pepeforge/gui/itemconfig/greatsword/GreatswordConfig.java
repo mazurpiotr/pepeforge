@@ -57,6 +57,13 @@ public final class GreatswordConfig {
                         text.config("greatsword.settings.momentum_mode.continuous"),
                         text.common("click_switch"))));
 
+        boolean cue = plugin.getConfig().getBoolean(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH,
+                GreatswordDefinition.DEFAULT_MOMENTUM_CUE_ENABLED);
+        inventory.setItem(24, button(ConfigIconography.TOGGLE,
+                text.toggle(name("momentum_cue"), cue),
+                List.of(text.config("greatsword.settings.momentum_cue.description"),
+                        text.common("click_toggle"))));
+
         inventory.setItem(23, null);
         if (mode == GreatswordMomentumMode.CONTINUOUS) {
             int idleTicks = GreatswordSettings.clampIdleTicks(plugin.getConfig().getInt(

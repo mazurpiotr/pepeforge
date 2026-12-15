@@ -1,5 +1,6 @@
 package pepin.pepeforge.weapons.greatsword;
 
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -12,7 +13,10 @@ import org.bukkit.World;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockDamageAbortEvent;
+import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -98,6 +102,8 @@ class GreatswordStatusTest {
     @Test
     void swingResolvesAfterGraceAndRhythmExpiresAtItsOriginalTick() {
         try (Fixture fixture = new Fixture()) {
+            // Creative has no client miss time, so the native recovery sets the rhythm.
+            when(fixture.player.getGameMode()).thenReturn(GameMode.CREATIVE);
             fixture.swing();
             assertEquals(1, fixture.tasks.size());
             Task task = fixture.tasks.getFirst();
@@ -109,11 +115,14 @@ class GreatswordStatusTest {
             verify(fixture.world, never()).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
             fixture.tick(2);
             verify(fixture.world).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
-            fixture.tick(3);
+            // Attack speed 4 charges the next swing after 4 ticks; the cue follows 4 ticks later, so a reaction
+            // to it lands inside the window.
+            for (long tick = 3; tick < 8; tick++) {
+                fixture.tick(tick);
+            }
             verify(fixture.player, never()).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
-            // Attack speed 4 charges the next swing after 4 ticks; the cue marks that moment.
-            fixture.tick(4);
-            fixture.tick(4);
+            fixture.tick(8);
+            fixture.tick(8);
             verify(fixture.player).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
             fixture.tick(15);
             assertFalse(task.cancelled);
@@ -324,12 +333,86 @@ class GreatswordStatusTest {
     }
 
     @Test
+    void survivalAirSwingMovesTheCueToTheClientMissTime() {
+        try (Fixture fixture = new Fixture()) {
+            when(fixture.player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+            fixture.swingAt(0);
+            for (long tick = 1; tick < GreatswordListener.CLIENT_MISS_DELAY_TICKS; tick++) {
+                fixture.tick(tick);
+            }
+            verify(fixture.player, never()).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING),
+                    anyFloat(), anyFloat());
+            fixture.tick(GreatswordListener.CLIENT_MISS_DELAY_TICKS);
+            verify(fixture.player).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(),
+                    anyFloat());
+
+            // The first swing the client can send after its miss time still continues the rhythm.
+            fixture.swingAt(18);
+            fixture.tick(20);
+            verify(fixture.world, times(2)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                    anyFloat(), anyFloat());
+            verify(fixture.player, never()).addPotionEffect(any(PotionEffect.class));
+        }
+    }
+
+    @Test
+    void disabledCueStaysSilentButMomentumContinues() {
+        try (Fixture fixture = new Fixture()) {
+            fixture.config.set(GreatswordDefinition.MOMENTUM_CUE_ENABLED_PATH, false);
+            fixture.swingAt(0);
+            for (long tick = 1; tick <= 12; tick++) {
+                fixture.tick(tick);
+            }
+            fixture.swingAt(13);
+            fixture.tick(15);
+
+            verify(fixture.player, never()).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING),
+                    anyFloat(), anyFloat());
+            verify(fixture.world, times(2)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                    anyFloat(), anyFloat());
+        }
+    }
+
+    @Test
+    void blockClickCountsOnceAndHeldButtonSwingsAreIgnored() {
+        try (Fixture fixture = new Fixture()) {
+            when(fixture.player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+            Block block = mock(Block.class);
+            fixture.time.set(0);
+            fixture.listener.onBlockDamage(new BlockDamageEvent(fixture.player, block, fixture.weapon, false));
+            fixture.swingAt(0);
+            // A held button repeats the swing every tick while the block is dug.
+            fixture.swingAt(1);
+            fixture.tick(1);
+            fixture.swingAt(2);
+            fixture.tick(2);
+            // Network jitter can delay a held-button swing by a few ticks.
+            fixture.swingAt(5);
+            fixture.tick(5);
+            fixture.listener.onBlockDamageAbort(new BlockDamageAbortEvent(fixture.player, block, fixture.weapon));
+            fixture.tick(6);
+            fixture.tick(7);
+
+            fixture.time.set(8);
+            fixture.listener.onBlockDamage(new BlockDamageEvent(fixture.player, block, fixture.weapon, false));
+            fixture.swingAt(8);
+            fixture.swingAt(9);
+            fixture.tick(10);
+
+            verify(fixture.world, times(2)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                    anyFloat(), anyFloat());
+            verify(fixture.player, never()).addPotionEffect(any(PotionEffect.class));
+        }
+    }
+
+    @Test
     void windowModeExpiresAfterTheWindowButContinuousModeWaitsForTheIdleLimit() {
         try (Fixture window = new Fixture()) {
             window.swingAt(0);
             window.tick(2);
-            window.swingAt(17);
-            window.tick(19);
+            // A Survival air swing keeps the window open past the client miss time: 10 + 11 ticks.
+            window.swingAt(22);
+            window.tick(24);
             verify(window.world, times(1)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
                     anyFloat(), anyFloat());
             verify(window.player).addPotionEffect(any(PotionEffect.class));
