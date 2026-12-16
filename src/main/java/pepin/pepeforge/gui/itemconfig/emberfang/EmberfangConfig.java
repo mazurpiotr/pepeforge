@@ -25,10 +25,10 @@ public final class EmberfangConfig {
                 List.of(text.config("emberfang.reset.lore"))));
         inventory.setItem(19, buttons.number(Material.MAGMA_CREAM,
                 text.config("emberfang.settings.fire_damage.name"), Emberfang.FIRE_DAMAGE,
-                value -> text.unit("hp", ConfigText.number(value))));
+                value -> text.unit("hp", value)));
         inventory.setItem(20, buttons.number(Material.FLINT_AND_STEEL,
                 text.config("emberfang.settings.ignite_chance.name"), Emberfang.IGNITE_CHANCE,
-                value -> text.unit("percent", ConfigText.number(value)),
+                value -> text.unit("percent", value),
                 List.of(text.config("emberfang.settings.ignite_chance.description"))));
         inventory.setItem(21, buttons.twoHanded(Emberfang.TWO_HANDED));
     }

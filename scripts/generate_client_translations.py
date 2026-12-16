@@ -66,7 +66,12 @@ def client_text(value: Any, *, drop_legacy_colors: bool = False) -> str:
     else:
         value = LEGACY_COLOR.sub(lambda match: "§" + match.group(1).lower(), value)
     value = value.replace("%", "%%")
-    return PLACEHOLDER.sub("%s", value)
+    names = placeholder_names(value)
+    if len(names) <= 1:
+        return PLACEHOLDER.sub("%s", value)
+    # Arguments are passed in sorted unique-name order so each language may reorder its placeholders.
+    positions = {name: index for index, name in enumerate(sorted(set(names)), start=1)}
+    return PLACEHOLDER.sub(lambda match: f"%{positions[match.group(1)]}$s", value)
 
 
 def add_translation(result: dict[str, str], key: str, value: Any, *, drop_legacy_colors: bool = False) -> None:
@@ -82,12 +87,6 @@ def generate_language(items: dict[str, Any]) -> dict[str, str]:
             raise ValueError(f"Invalid item entry: {item_id!r}")
         base = f"item.pepeforge.{item_id}"
         add_translation(result, f"{base}.name", item.get("fallback_name"))
-        mode_lore = item.get("mode_lore")
-        if mode_lore is not None:
-            if not isinstance(mode_lore, dict) or set(mode_lore) != {"thrust", "cut"}:
-                raise ValueError(f"items.{item_id}.mode_lore must contain exactly thrust and cut")
-            for mode in ("thrust", "cut"):
-                add_translation(result, f"{base}.mode.{mode}", mode_lore[mode])
         lore = item.get("lore")
         if not isinstance(lore, list):
             raise ValueError(f"items.{item_id}.lore must be a list")
@@ -177,8 +176,6 @@ def main() -> int:
         for item_id, item in load_language(path).items():
             base = f"item.pepeforge.{item_id}"
             source_values[locale][f"{base}.name"] = item["fallback_name"]
-            for mode, line in item.get("mode_lore", {}).items():
-                source_values[locale][f"{base}.mode.{mode}"] = line
             if item_id == "crimson_sword":
                 for index, semantic_key in CRIMSON_LORE_KEYS.items():
                     source_values[locale][f"{base}.lore.{semantic_key}"] = item["lore"][index]
@@ -190,9 +187,9 @@ def main() -> int:
                     source_values[locale][f"{base}.{suffix}.{name}"] = value
 
     for key in sorted(reference_keys):
-        reference = placeholder_names(source_values[reference_locale][key])
+        reference = sorted(placeholder_names(source_values[reference_locale][key]))
         for locale in generated:
-            actual = placeholder_names(source_values[locale][key])
+            actual = sorted(placeholder_names(source_values[locale][key]))
             if actual != reference:
                 raise ValueError(f"Placeholder mismatch for {key} in {locale}: expected {reference}, got {actual}")
 

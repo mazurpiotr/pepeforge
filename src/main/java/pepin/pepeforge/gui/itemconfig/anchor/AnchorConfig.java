@@ -30,19 +30,18 @@ public class AnchorConfig {
         inventory.setItem(20, buttons.number(ConfigIconography.COOLDOWN, name("hook_cooldown"),
                 Anchor.ABILITY_COOLDOWN, this::seconds));
         inventory.setItem(21, buttons.number(ConfigIconography.RANGE, name("range"), Anchor.ABILITY_RANGE,
-                value -> text.unit("blocks", ConfigText.number(value))));
+                value -> text.unit("blocks", value)));
         inventory.setItem(22, SettingButtons.button(new ItemStack(Material.GRAY_STAINED_GLASS_PANE), " ", List.of()));
         inventory.setItem(23, buttons.toggle(Material.COBWEB, name("snare"), Anchor.SNARE_ENABLED,
                 List.of(text.config("anchor.settings.snare.description"))));
         inventory.setItem(24, buttons.number(ConfigIconography.DURATION, name("snare_duration"),
-                Anchor.SNARE_DURATION, ticks -> text.secondsAndTicks(
-                        ConfigText.number(ticks / 20.0D), ConfigText.number(ticks))));
+                Anchor.SNARE_DURATION, ticks -> text.secondsAndTicks(ticks)));
         inventory.setItem(25, buttons.number(ConfigIconography.COOLDOWN, name("snare_cooldown"),
                 Anchor.SNARE_COOLDOWN, this::seconds));
     }
 
     private String seconds(double millis) {
-        return text.unit("seconds", ConfigText.number(millis / 1000.0D));
+        return text.unit("seconds", millis / 1000.0D);
     }
 
     private String name(String setting) {

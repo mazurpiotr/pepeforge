@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.bukkit.inventory.ItemStack;
@@ -109,20 +110,29 @@ public final class ItemTextRenderer {
     private Part template(ItemTextDefinition definition, String path, String source, String key,
                           Map<String, TextValue> values, @Nullable String color, String language) {
         Matcher matcher = PLACEHOLDER.matcher(source);
-        StringBuilder fallback = new StringBuilder();
-        List<Part> arguments = new ArrayList<>();
+        // Client arguments follow sorted unique placeholder names, matching the generated positional %N$s
+        // format, so translations may reorder placeholders freely.
+        Map<String, Part> resolved = new TreeMap<>();
         while (matcher.find()) {
-            TextValue value = values.get(matcher.group(1));
+            String name = matcher.group(1);
+            if (resolved.containsKey(name)) {
+                continue;
+            }
+            TextValue value = values.get(name);
             if (value == null) {
-                throw new IllegalArgumentException("Missing placeholder '" + matcher.group(1)
+                throw new IllegalArgumentException("Missing placeholder '" + name
                         + "' in items." + definition.langPath() + "." + path);
             }
-            Part argument = resolve(definition, value, language);
-            arguments.add(argument);
-            matcher.appendReplacement(fallback, Matcher.quoteReplacement(argument.fallback()));
+            resolved.put(name, resolve(definition, value, language));
+        }
+        matcher.reset();
+        StringBuilder fallback = new StringBuilder();
+        while (matcher.find()) {
+            matcher.appendReplacement(fallback,
+                    Matcher.quoteReplacement(resolved.get(matcher.group(1)).fallback()));
         }
         matcher.appendTail(fallback);
-        return new Part(ColorUtil.translate(fallback.toString()), key, arguments, color);
+        return new Part(ColorUtil.translate(fallback.toString()), key, List.copyOf(resolved.values()), color);
     }
 
     private String serverLanguage() {

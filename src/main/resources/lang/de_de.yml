@@ -1,0 +1,673 @@
+messages:
+  prefix: "&6[PepeForge] "
+  command:
+    players_only: "&cDiesen Befehl können nur Spieler verwenden."
+    no_permission: "&cDu hast keine Berechtigung für diesen Befehl."
+    usage: "&eVerwendung: /pepeforge give <crescent_bow|crescent_spear|crescent_khopesh|obsidian_glaive|iron_rapier|diamond_rapier|netherite_rapier|ice_rapier|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|solar_shield|anchor|throwing_knife|stormcleaver|emberfang> <Spieler> oder /pepeforge items"
+    unknown_subcommand: "&cUnbekannter Unterbefehl."
+    unknown_item: "&cUnbekannter Gegenstand: {item}"
+    item_disabled: "&cDieser Gegenstand ist derzeit deaktiviert: {item}"
+    player_not_found: "&cSpieler nicht gefunden: {player}"
+    give_success_sender: "&a{item} an {player} übergeben."
+    give_success_target: "&aDu hast {item}&a erhalten."
+    give_inventory_full: "&c{item} konnte nicht an {player} übergeben werden: Das Inventar ist voll."
+    crimson_sword_only: "&cNur das Karmesinschwert wird unterstützt."
+    setlevel_success: "&aStufe des Karmesinschwerts auf {level} gesetzt."
+    invalid_level: "&cUngültige Stufe."
+    migration:
+      usage: "&cVerwendung: /pepeforge migration <on|pause|disable>"
+      enabled: "&aDie schrittweise Gegenstandsmigration ist vollständig aktiviert."
+      paused: "&eDie schrittweise Gegenstandsmigration ist bis zum Neustart pausiert."
+      disabled: "&cDie schrittweise Gegenstandsmigration ist vollständig deaktiviert."
+      invalid: "&cUngültiger Zustand. Verwende on, pause oder disable."
+  menu:
+    title: "&8Pepe-Gegenstände"
+    item_received: "&aGegenstand wurde zu deinem Inventar hinzugefügt."
+  two_handed:
+    offhand_required: "&cDiese Waffe erfordert eine freie Zweithand."
+  rapier:
+    mode_changed: "&eRapier-Modus: &f{mode}"
+    modes:
+      thrust: "Stich"
+      cut: "Hieb"
+  katana:
+    cooldown: "&cKatana lädt auf... {bar} &7{seconds} s"
+  wind_blade:
+    cooldown: "&cAnsturm lädt auf... {bar} &7{seconds} s"
+  solar_shield:
+    charge: "&e☀ Sonnenladung {bar} &6[{charges}/3]"
+    ready: "&6☀ Sonnenladung bereit! {bar} &6[3/3]"
+    discharging: "&8☽ Entladung {bar} &6[{charges}/3]"
+  temporary_shield:
+    bar: "&b{name} &7· &f{current} / {limit} HP &7· &f{seconds} s"
+    sources:
+      moonshield: "Mondschild"
+  crescent_spear:
+    charge: "&dMondladung {bar}"
+    ready: "&dMondladung bereit! &fNächster Schlag verstärkt {bar}"
+  greatsword:
+    momentum: "&6Schwung {bar} &f{stage}/{max_stage}"
+  anchor:
+    cooldown: "&cAnkerhaken lädt auf... {bar} &7{seconds} s"
+  stormcleaver:
+    charge: "&bStatische Ladung {bar} &7[{charges}/{required}]"
+    ready: "&bStatische Ladung bereit! &fRechtsklick zum Entfesseln {bar}"
+  config:
+    metrics:
+      title: "&6bStats-Metriken"
+      description: "&7Anonyme Nutzungsstatistik für PepeForge."
+      enabled: "&aAktiviert"
+      disabled: "&cDeaktiviert"
+      disable: "&eKlicke zum Deaktivieren."
+      enable: "&eKlicke zum Aktivieren."
+      immediate: "&7Wirkt sofort."
+    reloaded: "&aPepeForge wurde erfolgreich neu geladen."
+    reload_in_progress: "&ePepeForge wird bereits neu geladen. Bitte versuche es gleich noch einmal."
+    reload_failed: "&cNeuladen abgebrochen: config.yml enthält ungültiges YAML. Die vorherige Konfiguration bleibt aktiv; Details stehen in der Serverkonsole."
+    config_invalid: "&cDas Konfigurationsmenü ist nicht verfügbar, weil config.yml ungültiges YAML enthält. Korrigiere die Datei und führe &6/pepeforge reload&c aus."
+    reload_validation_failed: "&cNeuladen abgebrochen: Die neue Konfiguration oder eine Sprachdatei konnte nicht geladen werden. Es wurde nichts geändert; Details stehen in der Serverkonsole."
+    reload_rolled_back: "&cNeuladen fehlgeschlagen, als die neue Konfiguration gestartet wurde. Die vorherige Konfiguration wurde wiederhergestellt; Details stehen in der Serverkonsole."
+    reload_runtime_failed: "&cNeuladen fehlgeschlagen und die vorherige Konfiguration konnte nicht wiederhergestellt werden. PepeForge ist inaktiv; behebe das in der Konsole angezeigte Problem und führe &6/pepeforge reload&c aus."
+    config_rejected: "&cDas Konfigurationsmenü ist nicht verfügbar, weil das letzte Neuladen fehlgeschlagen ist. Behebe das in der Konsole angezeigte Problem und führe &6/pepeforge reload&c aus."
+    runtime_inactive: "&cPepeForge ist nach einem fehlgeschlagenen Neuladen inaktiv. Behebe das in der Konsole angezeigte Problem und führe &6/pepeforge reload&c aus."
+    reload_reminder: "&eKonfiguration gespeichert. Nutze die Schaltfläche &6Plugin neu laden &eoder &6/pepeforge reload&e, um die Änderungen anzuwenden."
+    common:
+      menu_title: "&8Konfiguration"
+      item_menu_title: "&8Konfig: {item}"
+      reload_plugin: "&ePlugin neu laden"
+      item_disabled: "&cDEAKTIVIERT"
+      item_enabled: "&fGegenstand: {state}"
+      recipe_enabled: "&fHerstellungsrezept: {state}"
+      back: "&eZurück"
+      next: "&eWeiter"
+      state:
+        enabled: "&aAKTIVIERT"
+        disabled: "&cDEAKTIVIERT"
+      setting: "&6{name}: &a{value}"
+      toggle: "&6{name}: {state}"
+      range: "&7Bereich: {min} - {max}"
+      decrease: "&7Linksklick: -{step}"
+      increase: "&7Rechtsklick: +{step}"
+      click_toggle: "&7Klicke zum Umschalten"
+      click_switch: "&7Klicke zum Wechseln"
+      reload_to_apply: "&7Lade das Plugin neu, um die Änderungen anzuwenden"
+      default: "&8Standard: {value}"
+      two_handed:
+        name: "Zweihandregel"
+        description: "&7An: Fähigkeiten erfordern eine freie Zweithand"
+        balance: "&7Aus: Schild oder Totem können zusätzlich gehalten werden"
+      units:
+        seconds: "{value} s"
+        ticks:
+          one: "{value} Tick"
+          other: "{value} Ticks"
+        seconds_ticks:
+          one: "{seconds} s ({ticks} Tick)"
+          other: "{seconds} s ({ticks} Ticks)"
+        blocks:
+          one: "{value} Block"
+          other: "{value} Blöcke"
+        blocks_per_tick:
+          one: "{value} Block/Tick"
+          other: "{value} Blöcke/Tick"
+        hp: "{value} HP"
+        hearts:
+          one: "{value} Herz"
+          other: "{value} Herzen"
+        points:
+          one: "{value} Punkt"
+          other: "{value} Punkte"
+        hits: "{value} Treffer"
+        degrees: "{value} Grad"
+        percent: "{value} %"
+        attacks_per_second:
+          one: "{value} Angriff/s"
+          other: "{value} Angriffe/s"
+        multiplier: "x{value}"
+        milliseconds: "{value} ms"
+    anchor:
+      reset:
+        title: "&cAnker-Standardwerte zurücksetzen"
+        lore: "&7Setzt alle Einstellungen auf die Standardwerte zurück"
+      settings:
+        hook:
+          name: "Hakenfähigkeit"
+          description: "&7Klicke, um die aktive Fähigkeit umzuschalten"
+        hook_cooldown:
+          name: "Haken-Abklingzeit"
+        range:
+          name: "Reichweite"
+        snare:
+          name: "Passive Fessel"
+          description: "&7Klicke, um die Fessel beim normalen Treffer umzuschalten"
+        snare_duration:
+          name: "Fesseldauer"
+        snare_cooldown:
+          name: "Fessel-Abklingzeit"
+    greatsword:
+      reset:
+        title: "&cZweihänder-Standardwerte zurücksetzen"
+        lore: "&7Setzt die gemeinsamen Schwung-Effekte zurück"
+      settings:
+        projectile_immunity:
+          name: "Projektil-Rückstoßimmunität"
+        micro_dash:
+          name: "Mikro-Ansturm beim Schlag"
+        micro_dash_strength:
+          name: "Stärke des Mikro-Ansturms"
+        momentum_mode:
+          name: "Schwungmodus"
+          window: "&7WINDOW: Schlage innerhalb des Zeitfensters nach dem Signal zu"
+          continuous: "&7CONTINUOUS: Jeder geladene Schlag hält den Schwung"
+        momentum_idle:
+          name: "Schwung-Leerlaufgrenze"
+        momentum_cue:
+          name: "Schwung-Signalton"
+          description: "&7Ein leiser Ton, der anzeigt, wann du erneut zuschlagen solltest"
+    emberfang:
+      reset:
+        title: "&cGlutzahn-Standardwerte zurücksetzen"
+        lore: "&7Setzt den zusätzlichen Feuerschaden zurück"
+      settings:
+        fire_damage:
+          name: "Zusätzlicher Feuerschaden"
+        ignite_chance:
+          name: "Entzündungschance"
+          description: "&7Chance, das Ziel bei einem Treffer in Brand zu setzen"
+    wind_blade:
+      reset:
+        title: "&cWindklingen-Standardwerte zurücksetzen"
+        lore: "&7Setzt die gemeinsamen Ansturm-Einstellungen zurück"
+      settings:
+        dash_cooldown:
+          name: "Ansturm-Abklingzeit"
+        dash_strength:
+          name: "Ansturmstärke"
+        dash_while_gliding:
+          name: "Ansturm im Gleitflug"
+          description: "&7Klicke, um den Ansturm mit Elytren umzuschalten"
+    stormcleaver:
+      reset:
+        title: "&cSturmspalter-Standardwerte zurücksetzen"
+        lore: "&7Setzt die gemeinsamen Sturzflug-Einstellungen zurück"
+      settings:
+        charges_required:
+          name: "Benötigte Ladungen"
+        jump_multiplier:
+          name: "Sprungmultiplikator"
+        charge_decay:
+          name: "Ladungsverfall"
+    rapier:
+      reset:
+        title: "&cRapier-Standardwerte zurücksetzen"
+        lore: "&7Setzt die gemeinsamen Einstellungen aller drei Stufen zurück"
+      family_description: "&7Konfiguration der Rapier-Familie"
+      settings:
+        frontal_bonus:
+          name: "Frontalbonus"
+          description: "&7Klicke, um den optionalen Frontalschaden-Bonus umzuschalten"
+        iron_damage:
+          name: "Schaden (Eisen)"
+        diamond_damage:
+          name: "Schaden (Diamant)"
+        netherite_damage:
+          name: "Schaden (Netherit)"
+        attack_speed:
+          name: "Angriffstempo"
+        frontal_bonus_percent:
+          name: "Frontalschaden-Bonus"
+        frontal_cone:
+          name: "Frontalkegel"
+    ice_rapier:
+      reset:
+        title: "&cEisrapier-Standardwerte zurücksetzen"
+        lore: "&7Setzt nur die Einstellungen des Eisrapiers zurück"
+      settings:
+        min_damage:
+          name: "Mindestschaden"
+          description: "&7Schaden kurz vor dem Ende der Klingenhaltbarkeit"
+        max_damage:
+          name: "Höchstschaden"
+          description: "&7Schaden bei vollständig reparierter Klinge"
+        max_durability:
+          name: "Maximale Haltbarkeit"
+          description: "&7Benutzerdefinierte maximale Haltbarkeit der Klinge"
+        freeze_ticks:
+          name: "Frostanzeige"
+          description: "&7Gilt für beide Modi; klingt von selbst ab, ist keine Dauer"
+    crescent_khopesh:
+      reset:
+        title: "&cHalbmond-Khopesh-Standardwerte zurücksetzen"
+        lore: "&7Setzt die Mondschlag-Einstellungen zurück"
+      settings:
+        hits_required:
+          name: "Benötigte Treffer"
+        shield_absorption:
+          name: "Schildgrenze"
+          grant: "&7Jedes Ziel gewährt 0,5 Schild-HP (0,25 Herzen)"
+          expiry: "&7Läuft 4 Sekunden nach der letzten Gewährung ab"
+        wave_range:
+          name: "Wellenreichweite"
+        wave_width:
+          name: "Wellenbreite"
+        wave_speed:
+          name: "Wellengeschwindigkeit"
+        sweep_range:
+          name: "Reichweite des Rundschlags nach vorn"
+        sweep_width:
+          name: "Breite des Rundschlags"
+        mode:
+          name: "Mondschlag-Modus"
+          switch: "&7Klicke, um zwischen SWEEP und WAVE zu wechseln"
+          dimensions: "&7Jede Variante behält ihre eigenen Maße"
+    obsidian_glaive:
+      reset:
+        title: "&cObsidian-Glefe-Standardwerte zurücksetzen"
+        lore: "&7Setzt Schaden und Angriffsoptionen zurück."
+      settings:
+        damage:
+          name: "Schaden"
+        stab:
+          name: "Stichangriff"
+          description: "&7Setzt den Stichangriff beim dritten gültigen Treffer ein."
+        stab_lift:
+          name: "Stich-Anhebung"
+          description: "&7Hebt Ziele bei gültigen Stichtreffern an."
+    crimson_sword:
+      reset:
+        title: "&cKarmesinschwert-Standardwerte zurücksetzen"
+        lore: "&7Setzt den Erfahrungsmultiplikator zurück"
+      settings:
+        xp_multiplier:
+          name: "Erfahrungsmultiplikator"
+          description: "&7Skaliert die Erfahrung, die jede Stufe benötigt"
+    katana:
+      reset:
+        title: "&cKatana-Standardwerte zurücksetzen"
+        lore: "&7Setzt die Einstellungen für Parade und Zweihändigkeit zurück"
+      settings:
+        parry_cooldown:
+          name: "Parade-Abklingzeit"
+          description: "&7Zeit bis zur nächsten Parade"
+    solar_shield:
+      reset:
+        title: "&cSonnenschild-Standardwerte zurücksetzen"
+        lore: "&7Setzt die Einstellungen für Aufladung und Vergeltung zurück"
+      settings:
+        charge_seconds:
+          name: "Ladezeit"
+          description: "&7Sekunden in voller Sonne, um eine Ladung zu erhalten"
+        retaliation_fire_seconds:
+          name: "Vergeltungsfeuer"
+          description: "&7Sekunden, die ein Angreifer nach einem geladenen Block brennt"
+    throwing_knife:
+      reset:
+        title: "&cWurfmesser-Standardwerte zurücksetzen"
+        lore: "&7Setzt Schaden und Abklingzeit zurück"
+      settings:
+        damage:
+          name: "Schaden"
+          description: "&7Schaden eines Messertreffers"
+        cooldown:
+          name: "Wurf-Abklingzeit"
+          description: "&7Zeit zwischen den Würfen"
+    crescent_bow:
+      reset:
+        title: "&cHalbmondbogen-Standardwerte zurücksetzen"
+        lore: "&7Setzt die Streuung der Salve zurück"
+      settings:
+        side_arrow_spread:
+          name: "Streuung der Seitenpfeile"
+          description: "&7Winkel zwischen dem mittleren Pfeil und jedem Seitenpfeil"
+    scythe:
+      reset:
+        title: "&cSensen-Standardwerte zurücksetzen"
+        lore: "&7Setzt die gemeinsamen Einstellungen aller drei Stufen zurück"
+      settings:
+        replant:
+          name: "Automatisches Nachpflanzen"
+          description: "&7Pflanzt geerntete Feldfrüchte aus Drops oder Inventar nach"
+
+items:
+  ice_rapier:
+    fallback_name: "Eisrapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "{freeze}"
+      - "&3Stumpft ab: Schaden {max_damage} → {min_damage}."
+      - "&3Reparatur mit Eis schärft die Klinge."
+      - "&7Schleichen + Rechtsklick wechselt den Modus."
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eModus: &fStich"
+      mode_title_cut: "&eModus: &fHieb"
+      thrust_1: "&3Größere Reichweite (3,75 Blöcke), aber"
+      thrust_2: "&3nur ein einzelnes Ziel."
+      cut_1: "&3Schwünge treffen mehrere Gegner,"
+      cut_2: "&3aber mit normaler Schwertreichweite."
+      frontal_1: "&3Ein voller Stich verursacht +{percent}% Schaden"
+      frontal_2: "&3gegen Gegner, die dir zugewandt sind."
+      freeze_1: "&3Treffer frieren Gegner ein, verlangsamen"
+      freeze_2: "&3sie und verursachen Frostschaden."
+      freeze_slow: "&3Treffer frieren Gegner ein und verlangsamen sie."
+  iron_rapier:
+    fallback_name: "Eisenrapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Schleichen + Rechtsklick wechselt den Modus."
+      - "Gewöhnlich"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eModus: &fStich"
+      mode_title_cut: "&eModus: &fHieb"
+      thrust_1: "&3Größere Reichweite (3,75 Blöcke), aber"
+      thrust_2: "&3nur ein einzelnes Ziel."
+      cut_1: "&3Schwünge treffen mehrere Gegner,"
+      cut_2: "&3aber mit normaler Schwertreichweite."
+      frontal_1: "&3Ein voller Stich verursacht +{percent}% Schaden"
+      frontal_2: "&3gegen Gegner, die dir zugewandt sind."
+  diamond_rapier:
+    fallback_name: "Diamantrapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Schleichen + Rechtsklick wechselt den Modus."
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eModus: &fStich"
+      mode_title_cut: "&eModus: &fHieb"
+      thrust_1: "&3Größere Reichweite (3,75 Blöcke), aber"
+      thrust_2: "&3nur ein einzelnes Ziel."
+      cut_1: "&3Schwünge treffen mehrere Gegner,"
+      cut_2: "&3aber mit normaler Schwertreichweite."
+      frontal_1: "&3Ein voller Stich verursacht +{percent}% Schaden"
+      frontal_2: "&3gegen Gegner, die dir zugewandt sind."
+  netherite_rapier:
+    fallback_name: "Netheritrapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Schleichen + Rechtsklick wechselt den Modus."
+      - "Episch"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eModus: &fStich"
+      mode_title_cut: "&eModus: &fHieb"
+      thrust_1: "&3Größere Reichweite (3,75 Blöcke), aber"
+      thrust_2: "&3nur ein einzelnes Ziel."
+      cut_1: "&3Schwünge treffen mehrere Gegner,"
+      cut_2: "&3aber mit normaler Schwertreichweite."
+      frontal_1: "&3Ein voller Stich verursacht +{percent}% Schaden"
+      frontal_2: "&3gegen Gegner, die dir zugewandt sind."
+  crescent_bow:
+    fallback_name: "Halbmondbogen"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &dHalbmondsalve"
+      - "&3Feuert eine halbmondförmige Salve aus 3 Pfeilen ab."
+      - "&3Verbraucht einen Pfeil pro Salve."
+      - "&3Verursacht tagsüber 1 Schaden weniger, im Mondlicht aber 2 Schaden mehr."
+      - "Episch"
+      - "&6---------------"
+  crescent_spear:
+    fallback_name: "Halbmondspeer"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &dMondlichtwirbel"
+      - "&3Treffer laden einen verstärkten Schlag auf. Ein geladener Angriff entfesselt {slashes} schnelle Hiebe."
+      - "&3Verursacht tagsüber 1 Schaden weniger, im Mondlicht aber 2 Schaden mehr."
+      - "Episch"
+      - "&6---------------"
+  crescent_khopesh:
+    fallback_name: "Halbmond-Khopesh"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &dMondschlag"
+      - "{strike_1}"
+      - "{strike_2}"
+      - "&3Jeder getroffene Gegner gewährt 0,25 &c❤&3 Schild,"
+      - "&3höchstens {shield_hearts} &c❤&3, für 4 s."
+      - "&3Tagsüber -1 Schaden, im Mondlicht +2."
+      - "Episch"
+      - "&6---------------"
+    dynamic_text:
+      strike_sweep_1: "&3Jeder {hits}. Treffer schlägt mit einer"
+      strike_sweep_every_hit_1: "&3Jeder Treffer schlägt mit einer"
+      strike_sweep_2: "&3Mondsichel die Gegner vor dir."
+      strike_wave_1: "&3Jeder {hits}. Treffer sendet eine Mondwelle,"
+      strike_wave_every_hit_1: "&3Jeder Treffer sendet eine Mondwelle,"
+      strike_wave_2: "&3die Gegner auf ihrem Weg trifft."
+  chisel:
+    fallback_name: "Meißel"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &bMeißeln"
+      - "&3Rechtsklick schaltet durch dekorative Blockvarianten."
+      - "&3Schleichen + Rechtsklick schaltet rückwärts."
+      - "Gewöhnlich"
+      - "&6---------------"
+  katana:
+    fallback_name: "Katana"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &bParade"
+      - "&3Rechtsklick, um kurz in die Paradehaltung zu gehen."
+      - "&3Blockiert Nahkampfangriffe und reflektiert Projektile."
+      - "{handedness}"
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Zweihändig"
+      one_handed: "&7Einhändig"
+  iron_wind_blade:
+    fallback_name: "Eisen-Windklinge"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &bFlinker Streich / Windansturm"
+      - "&3Erhalte nach einem Treffer kurz Schnelligkeit I."
+      - "&3Rechtsklick, um nach vorn zu stürmen."
+      - "Gewöhnlich"
+      - "&6---------------"
+  diamond_wind_blade:
+    fallback_name: "Diamant-Windklinge"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &bFlinker Streich / Windansturm"
+      - "&3Erhalte Schnelligkeit I, solange du sie hältst."
+      - "&3Rechtsklick, um nach vorn zu stürmen."
+      - "Selten"
+      - "&6---------------"
+  netherite_wind_blade:
+    fallback_name: "Netherit-Windklinge"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &bFlinker Streich / Windansturm"
+      - "&3Erhalte Schnelligkeit I, solange du sie hältst."
+      - "&3Erhalte nach einem Treffer kurz Schnelligkeit II."
+      - "&3Rechtsklick, um nach vorn zu stürmen."
+      - "Episch"
+      - "&6---------------"
+  iron_greatsword:
+    fallback_name: "Eisen-Zweihänder"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &6Schwunghieb"
+      - "&3Geladene Schläge setzen Flächenhiebe frei."
+      - "&3Der Schwung vergrößert den Angriffsbogen."
+      - "{handedness}"
+      - "Gewöhnlich"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Zweihändig"
+      one_handed: "&7Einhändig"
+  diamond_greatsword:
+    fallback_name: "Diamant-Zweihänder"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &6Schwunghieb"
+      - "&3Geladene Schläge setzen Flächenhiebe frei."
+      - "&3Der Schwung vergrößert den Angriffsbogen."
+      - "{handedness}"
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Zweihändig"
+      one_handed: "&7Einhändig"
+  netherite_greatsword:
+    fallback_name: "Netherit-Zweihänder"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &6Schwunghieb"
+      - "&3Geladene Schläge setzen Flächenhiebe frei."
+      - "&3Der Schwung vergrößert den Angriffsbogen."
+      - "{handedness}"
+      - "Episch"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Zweihändig"
+      one_handed: "&7Einhändig"
+  iron_scythe:
+    fallback_name: "Eisensense"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &aErnte"
+      - "&3Erntet reife Feldfrüchte in einem 3x3-Bereich."
+      - "{replant}"
+      - "Gewöhnlich"
+      - "&6---------------"
+    dynamic_text:
+      replant: "&3Pflanzt automatisch aus Drops oder Inventar nach."
+  diamond_scythe:
+    fallback_name: "Diamantsense"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &aErnte"
+      - "&3Erntet reife Feldfrüchte in einem 5x5-Bereich."
+      - "{replant}"
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      replant: "&3Pflanzt automatisch aus Drops oder Inventar nach."
+  netherite_scythe:
+    fallback_name: "Netheritsense"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &aErnte"
+      - "&3Erntet reife Feldfrüchte in einem 7x7-Bereich."
+      - "{replant}"
+      - "Episch"
+      - "&6---------------"
+    dynamic_text:
+      replant: "&3Pflanzt automatisch aus Drops oder Inventar nach."
+  crimson_sword:
+    fallback_name: "Karmesinschwert"
+    lore:
+      - "&6---------------"
+      - "&eStufe: &c{level} &7({xp}/{max_xp} XP)"
+      - "&3Die Waffe erhält XP durch verursachten Schaden."
+      - "&3Verursachter Schaden lädt die Karmesinaura auf."
+      - "&7Aktive Eigenschaften:"
+      - "{features}"
+      - "Legendär"
+      - "&6---------------"
+    features:
+      edge: "&cKarmesinklinge: +{percent}% Schaden"
+      lifesteal: "&cLebensraub: +{percent}%"
+      lifesteal_next: "&cLebensraub: +{percent}% (ab Stufe {next_level}: +{next_percent}%)"
+      lifesteal_locked: "&8Lebensraub: Wird auf Stufe 5 freigeschaltet"
+      aura: "&4Karmesinaura ({seconds} s): {drain} HP/s im Umkreis von {radius} Blöcken"
+      aura_next: "&4Karmesinaura ({seconds} s): {drain} HP/s im Umkreis von {radius} Blöcken (ab Stufe {next_level}: {next_seconds} s, {next_drain} HP/s)"
+      aura_locked: "&8Karmesinaura: Wird auf Stufe 10 freigeschaltet"
+    dynamic_text:
+      level_suffix: "[Stufe {level}]"
+      max_xp: "MAX"
+  solar_shield:
+    fallback_name: "Sonnenschild"
+    lore:
+      - "&6---------------"
+      - "&8&oDie Antiken Stätten waren nicht immer in Dunkelheit gehüllt..."
+      - "&eFähigkeit: &6Sonnenvergeltung"
+      - "&3Lädt sich passiv im Sonnenlicht auf."
+      - "&3Blocken verbraucht eine Ladung, setzt Angreifer in Brand und löst einen Blendblitz aus."
+      - "Legendär"
+      - "&6---------------"
+  anchor:
+    fallback_name: "Anker"
+    lore:
+      - "&6---------------"
+      - "{snare}"
+      - "{hook}"
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      snare_title: "&eNormaler Angriff: &9Fessel"
+      snare_text: "&3Treffer fesseln den Gegner {snare_seconds} s an den Boden."
+      hook_title: "&eFähigkeit: &9Ankerwurf"
+      hook_text_1: "&3Rechtsklick wirft den Anker:"
+      hook_text_2: "&3an einem Block zieht er dich hin,"
+      hook_text_3: "&3ein getroffener Gegner und du fliegt zueinander."
+  throwing_knife:
+    fallback_name: "Wurfmesser"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &dMesserwurf"
+      - "&3Rechtsklick, um das Messer zu werfen."
+      - "&3Verfehlte Messer können vom Boden aufgehoben werden."
+      - "Gewöhnlich"
+      - "&6---------------"
+  stormcleaver:
+    fallback_name: "Sturmspalter"
+    lore:
+      - "&6---------------"
+      - "&eFähigkeit: &bDonnerschlag"
+      - "&3Nahkampftreffer sammeln Ladungen."
+      - "&3Bei voller Ladung springst du per Rechtsklick auf dem Boden in den Himmel."
+      - "&3Die Landung entfesselt eine Blitz-Schockwelle."
+      - "Legendär"
+      - "&6---------------"
+  emberfang:
+    fallback_name: "Glutzahn"
+    lore:
+      - "&6---------------"
+      - "&ePassiv: &cGlutschlag"
+      - "{ember}"
+      - "{ignite}"
+      - "&cVerbrennt den Träger (½ ❤/s), außer er trägt"
+      - "&cein Rüstungsteil mit Feuerschutz."
+      - "{handedness}"
+      - "Episch"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Zweihändig"
+      one_handed: "&7Einhändig"
+      ember: "&3Jeder Treffer verursacht +{fire_damage} Feuerschaden."
+      ignite: "&3Chance, das Ziel anzuzünden: {ignite_chance}%."
+  obsidian_glaive:
+    fallback_name: "Obsidian-Glefe"
+    lore:
+      - "&6---------------"
+      - "{combo}"
+      - "&3Hiebe reichen 4 Blöcke weit und treffen"
+      - "&3auch Gegner neben deinem Ziel."
+      - "&3Halte Abstand: aus nächster Nähe nur 30%"
+      - "&3Schaden, dafür stößt du den Gegner zurück."
+      - "{thrust}"
+      - "{handedness}"
+      - "Selten"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Zweihändig"
+      one_handed: "&7Einhändig"
+      combo_thrust: "&eKombo: &bHieb > Hieb > Stich"
+      combo_cut: "&eAngriff: &bHieb"
+      thrust_1: "&3Jeder dritte Schlag ist ein Stich, der alle"
+      thrust_2: "&3Gegner in einer Reihe bis 4,5 Blöcke durchbohrt."
+      lift: "&3Durchbohrte Gegner werden kurz angehoben."

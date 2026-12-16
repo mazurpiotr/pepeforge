@@ -22,10 +22,17 @@ class ClientTranslationsTest(unittest.TestCase):
 
     def test_new_item_sections_need_no_item_specific_generator_code(self):
         result = generator.generate_language(self.example())
-        self.assertEqual("Mode: %s; %s/%s", result["item.pepeforge.example.lore.1"])
-        self.assertEqual("Mode %s/%s", result["item.pepeforge.example.dynamic.mode"])
+        self.assertEqual("Mode: %2$s; %1$s/%1$s", result["item.pepeforge.example.lore.1"])
+        self.assertEqual("Mode %1$s/%2$s", result["item.pepeforge.example.dynamic.mode"])
         self.assertEqual("Bonus: %s%%", result["item.pepeforge.example.feature.bonus"])
         self.assertEqual(["mode", "hits", "hits"], generator.placeholder_names(self.example()["example"]["lore"][0]))
+
+    def test_translations_may_reorder_placeholders_with_positional_arguments(self):
+        english = generator.client_text("{first} then {second}")
+        reordered = generator.client_text("{second} after {first}")
+        self.assertEqual("%1$s then %2$s", english)
+        self.assertEqual("%2$s after %1$s", reordered)
+        self.assertEqual("%s only", generator.client_text("{first} only"))
 
     def test_invalid_section_and_value_are_rejected(self):
         for section in ("dynamic_text", "features"):
@@ -64,9 +71,9 @@ class ClientTranslationsTest(unittest.TestCase):
             with patch.object(generator, "ITEM_IDS_SOURCE", source):
                 self.assertEqual({"first", "second"}, generator.canonical_item_ids())
 
-    def test_check_validates_generic_section_key_sets_and_argument_order(self):
+    def test_check_validates_generic_section_key_sets_and_placeholder_sets(self):
         for section in ("dynamic_text", "features"):
-            for problem in ("missing_key", "argument_order"):
+            for problem in ("missing_key", "placeholder_set"):
                 with self.subTest(section=section, problem=problem), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
                     lang_dir = root / "lang"
@@ -79,7 +86,7 @@ class ClientTranslationsTest(unittest.TestCase):
                     if problem == "missing_key":
                         polish["example"][section] = {}
                     else:
-                        polish["example"][section]["entry"] = "{second}/{first}"
+                        polish["example"][section]["entry"] = "{first}/{first}"
                     for locale, items in (("en_us", english), ("pl_pl", polish)):
                         (lang_dir / f"{locale}.yml").write_text(yaml.safe_dump({"items": items}), encoding="utf-8")
                         (output_dir / f"{locale}.json").write_text(json.dumps(generator.generate_language(items)), encoding="utf-8")

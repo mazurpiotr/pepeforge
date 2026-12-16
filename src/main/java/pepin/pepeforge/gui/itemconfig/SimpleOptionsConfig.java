@@ -145,8 +145,8 @@ public final class SimpleOptionsConfig {
 
     private static String format(ConfigText text, String unit, double value) {
         if (SECONDS_AND_TICKS.equals(unit)) {
-            return text.secondsAndTicks(ConfigText.number(value / 20.0D), ConfigText.number(value));
+            return text.secondsAndTicks(value);
         }
-        return text.unit(unit, ConfigText.number(value));
+        return text.unit(unit, value);
     }
 }

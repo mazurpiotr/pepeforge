@@ -1,5 +1,9 @@
 package pepin.pepeforge.gui;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 import java.util.Objects;
 
 import pepin.pepeforge.lang.PluginLang;
@@ -60,26 +64,51 @@ public final class ConfigText {
         return common("increase", "step", step);
     }
 
-    /** Formats a value with a unit from {@code messages.config.common.units}. */
-    public String unit(String unit, String value) {
-        return common("units." + unit, "value", value);
+    /**
+     * Formats a value with a unit from {@code messages.config.common.units}, choosing the plural form that
+     * matches the displayed number.
+     */
+    public String unit(String unit, double value) {
+        BigDecimal rounded = round(value);
+        return replace(lang.pluralText(COMMON + "units." + unit, rounded), "value", number(rounded));
     }
 
-    public String secondsAndTicks(String seconds, String ticks) {
-        return common("units.seconds_ticks", "seconds", seconds, "ticks", ticks);
+    /** Formats a tick count as seconds and ticks; the plural form follows the tick count. */
+    public String secondsAndTicks(double ticks) {
+        BigDecimal roundedTicks = round(ticks);
+        return replace(lang.pluralText(COMMON + "units.seconds_ticks", roundedTicks),
+                "seconds", number(round(ticks / 20.0D)), "ticks", number(roundedTicks));
     }
 
-    /** Formats a number without trailing zeros, such as "4", "0.15" or "2.5". */
-    public static String number(double value) {
-        String formatted = String.format(java.util.Locale.ROOT, "%.2f", value);
-        return formatted.contains(".") ? formatted.replaceAll("0+$", "").replaceAll("\\.$", "") : formatted;
+    /**
+     * Formats a number with at most two decimals, without trailing zeros and with the decimal separator of
+     * the menu language, such as "4", "0.15" or "2,5".
+     */
+    public String number(double value) {
+        return number(round(value));
+    }
+
+    private String number(BigDecimal value) {
+        char separator = DecimalFormatSymbols.getInstance(
+                Locale.forLanguageTag(lang.language().replace('_', '-'))).getDecimalSeparator();
+        return value.toPlainString().replace('.', separator);
+    }
+
+    private static BigDecimal round(double value) {
+        BigDecimal rounded = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+        // stripTrailingZeros turns 100 into 1E+2; keep the scale non-negative for plain output.
+        return rounded.scale() < 0 ? rounded.setScale(0) : rounded;
     }
 
     private String format(String path, String... pairs) {
+        return replace(lang.text(path), pairs);
+    }
+
+    private static String replace(String text, String... pairs) {
         if (pairs.length % 2 != 0) {
             throw new IllegalArgumentException("Placeholders must be given as name and value pairs");
         }
-        String value = lang.text(path);
+        String value = text;
         for (int index = 0; index < pairs.length; index += 2) {
             value = value.replace("{" + pairs[index] + "}", pairs[index + 1]);
         }

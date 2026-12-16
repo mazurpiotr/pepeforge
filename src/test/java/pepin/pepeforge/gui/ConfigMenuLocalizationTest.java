@@ -114,6 +114,24 @@ class ConfigMenuLocalizationTest {
         assertEquals("§eBack", inventory.getItem(26).getItemMeta().getDisplayName());
     }
 
+    @Test
+    void unitsUseTheLanguagePluralFormsAndDecimalSeparator() {
+        PluginLang german = TestLanguages.answerText(mock(PluginLang.class), "de_de");
+        config.set("mechanics.anchor.snare_duration", 30);
+
+        Inventory germanMenu = ItemConfigMenu.create(ItemIds.ANCHOR, availability, plugin, german);
+        Inventory polishMenu = ItemConfigMenu.create(ItemIds.ANCHOR, availability, plugin, polish);
+
+        assertEquals("§6Fesseldauer: §a1,5 s (30 Ticks)", germanMenu.getItem(24).getItemMeta().getDisplayName());
+        assertTrue(germanMenu.getItem(24).getItemMeta().getLore()
+                .contains("§7Bereich: 0,05 s (1 Tick) - 10 s (200 Ticks)"));
+        assertTrue(germanMenu.getItem(21).getItemMeta().getLore().contains("§7Linksklick: -1 Block"));
+        assertTrue(polishMenu.getItem(24).getItemMeta().getDisplayName().endsWith("1,5 s (30 ticków)"));
+        List<String> polishRange = polishMenu.getItem(21).getItemMeta().getLore();
+        assertTrue(polishRange.stream().anyMatch(line -> line.endsWith("-1 blok")), polishRange.toString());
+        assertTrue(polishRange.stream().anyMatch(line -> line.endsWith("50 bloków")), polishRange.toString());
+    }
+
     private static void assertTranslated(Inventory inventory, String menu) {
         List<String> texts = new ArrayList<>();
         for (ItemStack item : inventory.getContents()) {

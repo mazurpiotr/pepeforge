@@ -30,7 +30,7 @@ public final class RapierConfig {
         for (Setting setting : Setting.values()) {
             inventory.setItem(setting.slot, buttons.number(setting.icon,
                     text.config("rapier.settings." + setting.key + ".name"), setting.setting,
-                    value -> text.unit(setting.unit, ConfigText.number(value)),
+                    value -> text.unit(setting.unit, value),
                     List.of(text.config("rapier.family_description"))));
         }
     }

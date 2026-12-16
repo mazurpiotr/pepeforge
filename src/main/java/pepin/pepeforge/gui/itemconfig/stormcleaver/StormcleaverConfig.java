@@ -24,12 +24,12 @@ public class StormcleaverConfig {
         inventory.setItem(18, buttons.reset(text.config("stormcleaver.reset.title"),
                 List.of(text.config("stormcleaver.reset.lore"))));
         inventory.setItem(19, buttons.number(ConfigIconography.CHARGES, name("charges_required"),
-                Stormcleaver.CHARGES_REQUIRED, ConfigText::number));
+                Stormcleaver.CHARGES_REQUIRED, text::number));
         inventory.setItem(20, buttons.number(ConfigIconography.STRENGTH, name("jump_multiplier"),
-                Stormcleaver.JUMP_VELOCITY_MULTIPLIER, ConfigText::number));
+                Stormcleaver.JUMP_VELOCITY_MULTIPLIER, text::number));
         inventory.setItem(21, buttons.number(ConfigIconography.DECAY, name("charge_decay"),
                 Stormcleaver.CHARGE_DECAY_INTERVAL,
-                ticks -> text.secondsAndTicks(ConfigText.number(ticks / 20.0D), ConfigText.number(ticks))));
+                ticks -> text.secondsAndTicks(ticks)));
     }
 
     private String name(String setting) {

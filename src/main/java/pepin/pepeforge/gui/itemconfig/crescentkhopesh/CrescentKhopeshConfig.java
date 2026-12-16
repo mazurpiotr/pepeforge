@@ -39,8 +39,7 @@ public final class CrescentKhopeshConfig {
                         : List.of();
                 inventory.setItem(setting.slot, buttons.number(setting.icon,
                         text.config("crescent_khopesh.settings." + setting.key + ".name"), setting.setting,
-                        value -> text.unit(setting.unit,
-                                ConfigText.number(setting == Setting.SHIELD_CAP ? value / 2.0D : value)),
+                        value -> text.unit(setting.unit, setting == Setting.SHIELD_CAP ? value / 2.0D : value),
                         description));
             }
         }

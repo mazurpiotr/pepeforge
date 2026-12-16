@@ -62,7 +62,9 @@ class EmberfangListenerTest {
         PluginLang lang = mock(PluginLang.class);
         when(lang.getItemNameForLang("emberfang", "en_us")).thenReturn("Emberfang");
         when(lang.getItemLoreForLang("emberfang", "en_us"))
-                .thenAnswer(call -> new ArrayList<>(List.of("Fire damage: {fire_damage}")));
+                .thenAnswer(call -> new ArrayList<>(List.of("{ember}")));
+        when(lang.getTextForLang("items.emberfang.dynamic_text.ember", "en_us"))
+                .thenReturn("Fire damage: {fire_damage}");
 
         Player player = mock(Player.class);
         when(player.getInventory()).thenReturn(mock(PlayerInventory.class));

@@ -43,6 +43,8 @@ import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.item.ItemNameColor;
 import pepin.pepeforge.item.ItemRarity;
 import pepin.pepeforge.item.ItemRuntime;
+import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
+import pepin.pepeforge.weapons.rapier.RapierMode;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.ColorUtil;
 import pepin.pepeforge.util.itemmeta.DataComponentCompat;
@@ -109,15 +111,31 @@ class ItemTextRendererTest {
         assertTrue(item.getItemMeta().getLore().get(2).contains("4"));
         assertTrue(runtime.factory().create(ItemIds.EMBERFANG).getItemMeta().getLore().get(2).contains("4"));
         ItemFactoryTestSupport.createRuntime(plugin, lang, null, renderer).emberfangUpdater().updateText(item);
-        String expected = locales.get(language).getStringList("items.emberfang.lore").get(2)
+        String expected = locales.get(language).getString("items.emberfang.dynamic_text.ember")
                 .replace("{fire_damage}", language.equals("pl_pl") ? "2,5" : "2.5");
         assertEquals(ColorUtil.translate(expected), item.getItemMeta().getLore().get(2));
+        String ignite = locales.get(language).getString("items.emberfang.dynamic_text.ignite")
+                .replace("{ignite_chance}", "5");
+        assertEquals(ColorUtil.translate(ignite), item.getItemMeta().getLore().get(3));
         assertEquals(original.getDisplayName(), item.getItemMeta().getDisplayName());
         assertEquals(original.getEnchants(), item.getItemMeta().getEnchants());
         assertEquals(((Damageable) original).getDamage(), ((Damageable) item.getItemMeta()).getDamage());
         assertEquals("kept", item.getItemMeta().getPersistentDataContainer().get(
                 new NamespacedKey(plugin, "foreign"), PersistentDataType.STRING));
         assertFalse(item.getItemMeta().getLore().toString().contains("{"));
+    }
+
+    @Test
+    void emberfangLeavesOutEffectsConfiguredToZero() {
+        config.set(ConfigSpec.Emberfang.FIRE_DAMAGE.path(), 0.0D);
+        config.set(ConfigSpec.Emberfang.IGNITE_CHANCE.path(), 0);
+        ItemStack item = namedItem();
+        ItemFactoryTestSupport.createRuntime(plugin, lang, null, renderer).emberfangUpdater().updateText(item);
+        List<String> lore = item.getItemMeta().getLore();
+        List<String> template = locales.get("en_us").getStringList("items.emberfang.lore");
+        // Both effect blocks are empty, so the self-burn warning follows the ability title.
+        assertEquals(template.size() - 2, lore.size());
+        assertEquals(ColorUtil.translate(template.get(4)), lore.get(2));
     }
 
     @ParameterizedTest
@@ -127,25 +145,26 @@ class ItemTextRendererTest {
         ItemFactory factory = ItemFactoryTestSupport.create(plugin, lang, null, renderer);
         ItemStack original = factory.create(ItemIds.CRESCENT_KHOPESH);
         List<String> originalLore = new ArrayList<>(original.getItemMeta().getLore());
-        assertEquals(7, originalLore.size());
-        assertTrue(originalLore.get(2).contains("3"));
-        assertTrue(originalLore.get(2).contains(locales.get(language).getString("items.crescent_khopesh.dynamic_text.mode_sweep")));
+        assertEquals(9, originalLore.size());
+        assertEquals(khopeshText(language, "strike_sweep_1").replace("{hits}", "3"),
+                ChatColor.stripColor(originalLore.get(2)));
+        assertEquals(khopeshText(language, "strike_sweep_2"), ChatColor.stripColor(originalLore.get(3)));
+        assertTrue(originalLore.get(5).contains(" 2 "));
         config.set("mechanics.crescent_khopesh.hits_required", 1);
         config.set("mechanics.crescent_khopesh.moonstrike_mode", "wave");
         config.set("mechanics.crescent_khopesh.shield_absorption", 7.5);
         assertEquals(originalLore, factory.create(ItemIds.CRESCENT_KHOPESH).getItemMeta().getLore());
         ItemFactory reloaded = ItemFactoryTestSupport.create(plugin, lang, null, new ItemTextRenderer(plugin, lang));
         List<String> lore = reloaded.create(ItemIds.CRESCENT_KHOPESH).getItemMeta().getLore();
-        assertTrue(lore.get(2).contains("1"));
-        assertTrue(lore.get(2).contains(locales.get(language).getString("items.crescent_khopesh.dynamic_text.mode_wave")));
-        assertTrue(lore.get(3).contains(language.equals("pl_pl") ? "7,5" : "7.5"));
+        // A single required hit selects the "every hit" wording instead of an ordinal.
+        assertEquals(khopeshText(language, "strike_wave_every_hit_1"), ChatColor.stripColor(lore.get(2)));
+        assertEquals(khopeshText(language, "strike_wave_2"), ChatColor.stripColor(lore.get(3)));
+        // The shield limit is shown in hearts: 7.5 HP is 3.75 hearts.
+        assertTrue(lore.get(5).contains(language.equals("pl_pl") ? "3,75" : "3.75"));
         assertEquals(originalLore, original.getItemMeta().getLore());
         assertEquals(CrescentKhopeshDefinition.RARITY.formatLegacy(
-                locales.get(language).getStringList("items.crescent_khopesh.lore").get(5)), lore.get(5));
+                locales.get(language).getStringList("items.crescent_khopesh.lore").get(7)), lore.get(7));
         assertFalse(lore.toString().contains("{"));
-        assertEquals(lang.getItemLoreForLang("anchor", language).size(),
-                factory.create(ItemIds.ANCHOR).getItemMeta().getLore().size());
-        assertFalse(factory.create(ItemIds.ANCHOR).getItemMeta().getLore().toString().contains("{"));
     }
 
     @ParameterizedTest
@@ -163,6 +182,10 @@ class ItemTextRendererTest {
             assertEquals(10, fallback.size());
             assertTrue(plain(fallback).get(1).contains(String.valueOf(level)));
             assertFalse(fallback.toString().contains("{"));
+            if (level >= 10) {
+                String radius = language.equals("pl_pl") ? "2,5" : "2.5";
+                assertTrue(plain(fallback).get(7).contains(radius), plain(fallback).get(7));
+            }
             assertTrue(item.getItemMeta().getDisplayName().contains(locales.get(language)
                     .getString("items.crimson_sword.dynamic_text.level_suffix").replace("{level}", String.valueOf(level))));
             config.set("translations.use_client_side", true);
@@ -187,7 +210,8 @@ class ItemTextRendererTest {
             assertEquals(NamedTextColor.RED, line.arguments().get(0).asComponent().color());
             assertEquals(NamedTextColor.GOLD, PaperDataComponentAdapter.toComponent(text.lore().get(8)).color());
             if (level == 30) {
-                assertEquals(base + ".dynamic.max_xp", text.lore().get(1).arguments().get(2).translationKey());
+                // Arguments follow sorted placeholder names: level, max_xp, xp.
+                assertEquals(base + ".dynamic.max_xp", text.lore().get(1).arguments().get(1).translationKey());
             }
             assertEquals("kept", item.getItemMeta().getPersistentDataContainer().get(new NamespacedKey(plugin, "foreign"), PersistentDataType.STRING));
             config.set("translations.use_client_side", false);
@@ -195,7 +219,7 @@ class ItemTextRendererTest {
     }
 
     @Test
-    void nestedTranslationsAndRepeatedArgumentsKeepOrderAndColors() {
+    void nestedTranslationsAndRepeatedArgumentsUseSortedUniqueOrderAndKeepColors() {
         when(lang.getItemLoreForLang("example", "en_us")).thenReturn(List.of("{mode}: {hits}/{hits}", "{features}", "Epic"));
         when(lang.getTextForLang("items.example.dynamic_text.mode", "en_us")).thenReturn("Mode {label}");
         ItemTextDefinition definition = new ItemTextDefinition("example", "item.pepeforge.example", ItemRarity.EPIC, ItemNameColor.CRESCENT);
@@ -204,9 +228,9 @@ class ItemTextRendererTest {
                 "hits", TextValue.literal("2"))).withBlock("features", List.of(TextValue.literal("Extra")));
         RenderedItemText text = renderer.render(definition, data);
         assertEquals("Mode A: 2/2", text.lore().getFirst().fallback());
-        assertEquals(List.of("Mode A", "2", "2"), text.lore().getFirst().arguments().stream().map(RenderedItemText.Part::fallback).toList());
+        assertEquals(List.of("2", "Mode A"), text.lore().getFirst().arguments().stream().map(RenderedItemText.Part::fallback).toList());
         TranslatableComponent line = (TranslatableComponent) PaperDataComponentAdapter.toComponent(text.lore().getFirst());
-        Component nested = line.arguments().getFirst().asComponent();
+        Component nested = line.arguments().get(1).asComponent();
         assertEquals("item.pepeforge.example.dynamic.mode", ((TranslatableComponent) nested).key());
         assertEquals(NamedTextColor.RED, nested.color());
         assertEquals("Extra", text.lore().get(1).fallback());
@@ -221,14 +245,16 @@ class ItemTextRendererTest {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> renderer.apply(item, EmberfangDefinition.TEXT, ItemTextData.values(Map.of())));
         assertTrue(error.getMessage().contains("emberfang.lore[2]"));
-        assertTrue(error.getMessage().contains("fire_damage"));
+        assertTrue(error.getMessage().contains("'ember'"));
         assertEquals(before, item.getItemMeta());
         config.set("translations.use_client_side", true);
         try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class)) {
             compat.when(() -> DataComponentCompat.applyItemText(eq(item), any())).thenReturn(false);
             ItemFactoryTestSupport.createRuntime(plugin, lang, null, renderer).emberfangUpdater().updateText(item);
         }
-        assertEquals(7, item.getItemMeta().getLore().size());
+        // Both effect blocks hold one line, so the fallback keeps every template line.
+        assertEquals(locales.get("en_us").getStringList("items.emberfang.lore").size(),
+                item.getItemMeta().getLore().size());
         assertFalse(item.getItemMeta().getLore().toString().contains("{"));
     }
 
@@ -266,13 +292,193 @@ class ItemTextRendererTest {
         RenderedItemText khopesh = rendered.stream()
                 .filter(text -> text.lore().get(2).translationKey().startsWith("item.pepeforge.crescent_khopesh."))
                 .findFirst().orElseThrow();
-        RenderedItemText.Part mode = khopesh.lore().get(2).arguments().get(1);
-        assertEquals("item.pepeforge.crescent_khopesh.dynamic.mode_wave", mode.translationKey());
+        RenderedItemText.Part strike = khopesh.lore().get(2).arguments().getFirst();
+        assertEquals("item.pepeforge.crescent_khopesh.dynamic.strike_wave_1", strike.translationKey());
         String otherLanguage = language.equals("en_us") ? "pl_pl" : "en_us";
         JsonObject otherTranslations = JsonParser.parseString(Files.readString(
                 Path.of("resourcepack/assets/pepeforge/lang/" + otherLanguage + ".json"))).getAsJsonObject();
-        assertEquals(locales.get(otherLanguage).getString("items.crescent_khopesh.dynamic_text.mode_wave"),
-                clientText(mode, otherTranslations));
+        assertEquals(khopeshText(otherLanguage, "strike_wave_1").replace("{hits}", "3"),
+                ChatColor.stripColor(clientText(strike, otherTranslations)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"en_us, true, true", "pl_pl, true, true", "en_us, true, false", "pl_pl, true, false",
+            "en_us, false, true", "pl_pl, false, false"})
+    void glaiveLoreListsOnlyEnabledThrustEffects(String language, boolean stab, boolean lift) throws IOException {
+        config.set("translations.server_language", language);
+        config.set("translations.use_client_side", true);
+        config.set("mechanics.obsidian_glaive.stab_enabled", stab);
+        config.set("mechanics.obsidian_glaive.stab_lift_enabled", lift);
+        ItemFactory factory = ItemFactoryTestSupport.create(plugin, lang, null, renderer);
+        List<RenderedItemText> rendered = new ArrayList<>();
+        try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class)) {
+            compat.when(() -> DataComponentCompat.applyItemText(any(), any())).thenAnswer(call -> {
+                rendered.add(call.getArgument(1));
+                return true;
+            });
+            factory.create(ItemIds.OBSIDIAN_GLAIVE);
+        }
+        RenderedItemText glaive = rendered.getLast();
+        List<String> lore = glaive.lore().stream().map(part -> ChatColor.stripColor(part.fallback())).toList();
+        List<String> expected = new ArrayList<>();
+        if (stab) {
+            expected.add(glaiveText(language, "thrust_1"));
+            expected.add(glaiveText(language, "thrust_2"));
+            if (lift) {
+                expected.add(glaiveText(language, "lift"));
+            }
+        }
+        // Six fixed lines before the thrust block, then handedness, rarity and the closing separator.
+        assertEquals(expected, lore.subList(6, lore.size() - 3));
+        assertEquals(glaiveText(language, stab ? "combo_thrust" : "combo_cut"), lore.get(1));
+        assertFalse(lore.toString().contains("{"));
+        JsonObject translations = JsonParser.parseString(Files.readString(
+                Path.of("resourcepack/assets/pepeforge/lang/" + language + ".json"))).getAsJsonObject();
+        for (RenderedItemText.Part part : glaive.lore()) {
+            assertEquals(ChatColor.stripColor(part.fallback()), ChatColor.stripColor(clientText(part, translations)));
+        }
+    }
+
+    private String glaiveText(String language, String key) {
+        return ChatColor.stripColor(ColorUtil.translate(
+                locales.get(language).getString("items.obsidian_glaive.dynamic_text." + key)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"en_us, false, 200", "pl_pl, false, 200", "en_us, true, 100", "pl_pl, true, 100"})
+    void rapierLoreDescribesTheActiveModeAndConfiguredEffects(String language, boolean frontal, int freezeTicks)
+            throws IOException {
+        config.set("translations.server_language", language);
+        config.set("translations.use_client_side", true);
+        config.set(ConfigSpec.Rapier.FRONTAL_BONUS_ENABLED.path(), frontal);
+        config.set(ConfigSpec.IceRapier.FREEZE_TICKS.path(), freezeTicks);
+        ItemRuntime runtime = ItemFactoryTestSupport.createRuntime(plugin, lang, null, renderer);
+        List<RenderedItemText> rendered = new ArrayList<>();
+        try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class);
+             MockedStatic<AttackAnimationCompat> animation = mockStatic(AttackAnimationCompat.class)) {
+            animation.when(() -> AttackAnimationCompat.apply(any(), anyBoolean())).thenReturn(true);
+            compat.when(() -> DataComponentCompat.applyItemText(any(), any())).thenAnswer(call -> {
+                rendered.add(call.getArgument(1));
+                return true;
+            });
+            ItemStack ice = runtime.factory().create(ItemIds.ICE_RAPIER);
+            List<String> thrust = plainLore(rendered.getLast());
+            runtime.rapierUpdater().updateMode(ice, RapierMode.CUT);
+            List<String> cut = plainLore(rendered.getLast());
+
+            List<String> thrustLines = new ArrayList<>(List.of(rapierText(language, "mode_title_thrust"),
+                    rapierText(language, "thrust_1"), rapierText(language, "thrust_2")));
+            if (frontal) {
+                thrustLines.add(rapierText(language, "frontal_1").replace("{percent}", "20"));
+                thrustLines.add(rapierText(language, "frontal_2"));
+            }
+            assertEquals(thrustLines, thrust.subList(1, 1 + thrustLines.size()));
+            // The frontal bonus belongs to Thrust only.
+            assertEquals(List.of(rapierText(language, "mode_title_cut"), rapierText(language, "cut_1"),
+                    rapierText(language, "cut_2")), cut.subList(1, 4));
+            // Below the vanilla full-freeze threshold the meter only slows, so frost damage is not promised.
+            List<String> freeze = freezeTicks >= 140
+                    ? List.of(rapierText(language, "freeze_1"), rapierText(language, "freeze_2"))
+                    : List.of(rapierText(language, "freeze_slow"));
+            assertEquals(freeze, cut.subList(4, 4 + freeze.size()));
+            assertTrue(cut.get(4 + freeze.size()).contains("8 → 4"));
+        }
+        JsonObject translations = JsonParser.parseString(Files.readString(
+                Path.of("resourcepack/assets/pepeforge/lang/" + language + ".json"))).getAsJsonObject();
+        for (RenderedItemText text : rendered) {
+            assertFalse(plainLore(text).toString().contains("{"));
+            for (RenderedItemText.Part part : text.lore()) {
+                assertEquals(ChatColor.stripColor(part.fallback()), ChatColor.stripColor(clientText(part, translations)));
+            }
+        }
+    }
+
+    private static List<String> plainLore(RenderedItemText text) {
+        return text.lore().stream().map(part -> ChatColor.stripColor(part.fallback())).toList();
+    }
+
+    private String rapierText(String language, String key) {
+        return ChatColor.stripColor(ColorUtil.translate(
+                locales.get(language).getString("items.ice_rapier.dynamic_text." + key)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"en_us, true, true", "pl_pl, true, true", "en_us, true, false", "pl_pl, false, true",
+            "en_us, false, false"})
+    void anchorLoreListsOnlyEnabledAbilities(String language, boolean snare, boolean hook) throws IOException {
+        config.set("translations.server_language", language);
+        config.set("translations.use_client_side", true);
+        config.set(ConfigSpec.Anchor.SNARE_ENABLED.path(), snare);
+        config.set(ConfigSpec.Anchor.HOOK_ENABLED.path(), hook);
+        config.set(ConfigSpec.Anchor.SNARE_DURATION.path(), 30);
+        ItemFactory factory = ItemFactoryTestSupport.create(plugin, lang, null, renderer);
+        List<RenderedItemText> rendered = new ArrayList<>();
+        try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class)) {
+            compat.when(() -> DataComponentCompat.applyItemText(any(), any())).thenAnswer(call -> {
+                rendered.add(call.getArgument(1));
+                return true;
+            });
+            factory.create(ItemIds.ANCHOR);
+        }
+        RenderedItemText anchor = rendered.getLast();
+        List<String> lore = plainLore(anchor);
+        List<String> expected = new ArrayList<>();
+        if (snare) {
+            expected.add(anchorText(language, "snare_title"));
+            expected.add(anchorText(language, "snare_text")
+                    .replace("{snare_seconds}", language.equals("pl_pl") ? "1,5" : "1.5"));
+        }
+        if (hook) {
+            for (String key : List.of("hook_title", "hook_text_1", "hook_text_2", "hook_text_3")) {
+                expected.add(anchorText(language, key));
+            }
+        }
+        // The opening separator precedes the abilities; the rarity and closing separator follow them.
+        assertEquals(expected, lore.subList(1, lore.size() - 2));
+        JsonObject translations = JsonParser.parseString(Files.readString(
+                Path.of("resourcepack/assets/pepeforge/lang/" + language + ".json"))).getAsJsonObject();
+        for (RenderedItemText.Part part : anchor.lore()) {
+            assertEquals(ChatColor.stripColor(part.fallback()), ChatColor.stripColor(clientText(part, translations)));
+        }
+    }
+
+    private String anchorText(String language, String key) {
+        return ChatColor.stripColor(ColorUtil.translate(
+                locales.get(language).getString("items.anchor.dynamic_text." + key)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"en_us, true", "pl_pl, true", "en_us, false", "pl_pl, false"})
+    void scytheLoreListsReplantingOnlyWhenEnabled(String language, boolean replant) throws IOException {
+        config.set("translations.server_language", language);
+        config.set("translations.use_client_side", true);
+        config.set(ConfigSpec.Scythe.REPLANT_ENABLED.path(), replant);
+        ItemFactory factory = ItemFactoryTestSupport.create(plugin, lang, null, renderer);
+        List<RenderedItemText> rendered = new ArrayList<>();
+        try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class)) {
+            compat.when(() -> DataComponentCompat.applyItemText(any(), any())).thenAnswer(call -> {
+                rendered.add(call.getArgument(1));
+                return true;
+            });
+            factory.create(ItemIds.DIAMOND_SCYTHE);
+        }
+        RenderedItemText scythe = rendered.getLast();
+        List<String> lore = plainLore(scythe);
+        String replantLine = ChatColor.stripColor(ColorUtil.translate(
+                locales.get(language).getString("items.diamond_scythe.dynamic_text.replant")));
+        int templateSize = locales.get(language).getStringList("items.diamond_scythe.lore").size();
+        assertEquals(replant ? templateSize : templateSize - 1, lore.size());
+        assertEquals(replant, lore.contains(replantLine));
+        JsonObject translations = JsonParser.parseString(Files.readString(
+                Path.of("resourcepack/assets/pepeforge/lang/" + language + ".json"))).getAsJsonObject();
+        for (RenderedItemText.Part part : scythe.lore()) {
+            assertEquals(ChatColor.stripColor(part.fallback()), ChatColor.stripColor(clientText(part, translations)));
+        }
+    }
+
+    private String khopeshText(String language, String key) {
+        return ChatColor.stripColor(ColorUtil.translate(
+                locales.get(language).getString("items.crescent_khopesh.dynamic_text." + key)));
     }
 
     @Test

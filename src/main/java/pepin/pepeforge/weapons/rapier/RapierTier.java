@@ -83,6 +83,6 @@ public enum RapierTier {
     }
 
     public int loreLineCount() {
-        return 7;
+        return this == ICE ? 9 : 6;
     }
 }

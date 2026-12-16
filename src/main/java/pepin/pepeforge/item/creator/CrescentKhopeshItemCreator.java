@@ -50,13 +50,16 @@ public final class CrescentKhopeshItemCreator implements ItemCreator {
         return item;
     }
 
-    /** Renders the lore that names the configured Moonstrike settings. */
+    /** Renders the lore that describes the configured Moonstrike settings. */
     public static void applyText(ItemTextRenderer renderer, CrescentKhopeshSettings settings, ItemStack item) {
+        TextValue hits = TextValue.literal(String.valueOf(settings.hitsRequired())).colored("dark_aqua");
+        String mode = settings.mode().name().toLowerCase(Locale.ROOT);
+        // "Every hit" is chosen by value, so the wording stays independent of the client's language.
+        String firstLine = settings.hitsRequired() == 1 ? "_every_hit_1" : "_1";
         renderer.apply(item, CrescentKhopeshDefinition.TEXT, ItemTextData.values(Map.of(
-                "hits", TextValue.literal(String.valueOf(settings.hitsRequired())).colored("dark_aqua"),
-                "mode", TextValue.translated("dynamic_text.mode_"
-                        + settings.mode().name().toLowerCase(Locale.ROOT), Map.of()).colored("dark_aqua"),
-                "shield_limit", TextValue.literal(renderer.formatNumber(settings.shieldLimit()))
+                "strike_1", TextValue.translated("dynamic_text.strike_" + mode + firstLine, Map.of("hits", hits)),
+                "strike_2", TextValue.translated("dynamic_text.strike_" + mode + "_2", Map.of()),
+                "shield_hearts", TextValue.literal(renderer.formatNumber(settings.shieldLimit() / 2.0D))
                         .colored("dark_aqua"))));
     }
 }

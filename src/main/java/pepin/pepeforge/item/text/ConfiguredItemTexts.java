@@ -1,6 +1,8 @@
 package pepin.pepeforge.item.text;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -39,8 +41,10 @@ public final class ConfiguredItemTexts {
         Map<String, Consumer<ItemStack>> renderers = new HashMap<>();
         for (ScytheTier tier : ScytheTier.values()) {
             ItemTextDefinition definition = definition(tier.langPath(), tier.translationKeyBase(), tier);
-            renderers.put(tier.itemId(), item -> renderer.apply(item, definition, ItemTextData.values(Map.of(
-                    "replant", choice("replant", ConfigSpec.Scythe.REPLANT_ENABLED.read(config.get()))))));
+            // Disabled replanting leaves the lore instead of being listed as turned off.
+            renderers.put(tier.itemId(), item -> renderer.apply(item, definition, ItemTextData.values(Map.of())
+                    .withBlock("replant", ConfigSpec.Scythe.REPLANT_ENABLED.read(config.get())
+                            ? List.of(dynamic("replant")) : List.of())));
         }
         for (GreatswordTier tier : GreatswordTier.values()) {
             ItemTextDefinition definition = new ItemTextDefinition(tier.langPath(), tier.translationKeyBase(),
@@ -57,11 +61,19 @@ public final class ConfiguredItemTexts {
                 ObsidianGlaiveDefinition.TRANSLATION_KEY_BASE, ObsidianGlaiveDefinition.RARITY,
                 ObsidianGlaiveDefinition.NAME_COLOR);
         boolean stab = glaiveSettings.stabEnabled();
+        boolean lift = stab && glaiveSettings.stabLiftEnabled();
+        List<TextValue> thrustLines = new ArrayList<>();
+        if (stab) {
+            thrustLines.add(dynamic("thrust_1"));
+            thrustLines.add(dynamic("thrust_2"));
+        }
+        if (lift) {
+            thrustLines.add(dynamic("lift"));
+        }
+        // Disabled effects leave the lore instead of showing a setting the player cannot change.
         ItemTextData glaiveData = ItemTextData.values(Map.of(
                 "combo", dynamic(stab ? "combo_thrust" : "combo_cut"),
-                "thrust", choice("thrust", stab),
-                "lift", choice("lift", stab && glaiveSettings.stabLiftEnabled()),
-                "handedness", handedness(glaiveSettings.twoHanded())));
+                "handedness", handedness(glaiveSettings.twoHanded()))).withBlock("thrust", thrustLines);
         renderers.put(ItemIds.OBSIDIAN_GLAIVE, item -> renderer.apply(item, glaive, glaiveData));
 
         ItemTextDefinition spear = new ItemTextDefinition(CrescentSpearDefinition.LANG_PATH,
@@ -74,14 +86,19 @@ public final class ConfiguredItemTexts {
         ItemTextDefinition anchor = new ItemTextDefinition(AnchorDefinition.LANG_PATH,
                 AnchorDefinition.TRANSLATION_KEY_BASE, AnchorDefinition.RARITY, AnchorDefinition.NAME_COLOR);
         renderers.put(ItemIds.ANCHOR, item -> {
-            boolean snare = ConfigSpec.Anchor.SNARE_ENABLED.read(config.get());
-            boolean hook = ConfigSpec.Anchor.HOOK_ENABLED.read(config.get());
-            renderer.apply(item, anchor, ItemTextData.values(Map.of(
-                    "snare_title", choice("snare_title", snare),
-                    "snare_text", choice("snare_text", snare),
-                    "hook_title", choice("hook_title", hook),
-                    "hook_text_1", choice("hook_text_1", hook),
-                    "hook_text_2", choice("hook_text_2", hook))));
+            ConfigurationSection current = config.get();
+            TextValue seconds = TextValue.literal(renderer.formatNumber(
+                    ConfigSpec.Anchor.SNARE_DURATION.readInt(current) / 20.0D)).colored("dark_aqua");
+            // A disabled ability leaves the lore instead of being listed as turned off.
+            renderer.apply(item, anchor, ItemTextData.values(Map.of())
+                    .withBlock("snare", ConfigSpec.Anchor.SNARE_ENABLED.read(current) ? List.of(
+                            dynamic("snare_title"),
+                            TextValue.translated("dynamic_text.snare_text", Map.of("snare_seconds", seconds)))
+                            : List.of())
+                    .withBlock("hook", ConfigSpec.Anchor.HOOK_ENABLED.read(current) ? List.of(
+                            dynamic("hook_title"), dynamic("hook_text_1"), dynamic("hook_text_2"),
+                            dynamic("hook_text_3"))
+                            : List.of()));
         });
 
         renderers.put(ItemIds.CRESCENT_KHOPESH, item -> CrescentKhopeshItemCreator.applyText(
@@ -99,9 +116,6 @@ public final class ConfiguredItemTexts {
         return dynamic(twoHanded ? "two_handed" : "one_handed");
     }
 
-    private static TextValue choice(String key, boolean enabled) {
-        return dynamic(key + (enabled ? "_on" : "_off"));
-    }
 
     private static TextValue dynamic(String key) {
         return TextValue.translated("dynamic_text." + key, Map.of());

@@ -32,7 +32,7 @@ public final class GreatswordConfig {
         inventory.setItem(20, buttons.toggle(ConfigIconography.TOGGLE, name("micro_dash"),
                 Greatsword.MICRO_DASH_ENABLED, List.of()));
         inventory.setItem(21, buttons.number(ConfigIconography.STRENGTH, name("micro_dash_strength"),
-                Greatsword.MICRO_DASH_STRENGTH, ConfigText::number));
+                Greatsword.MICRO_DASH_STRENGTH, text::number));
 
         GreatswordMomentumMode mode = configuredMode(plugin.getConfig());
         inventory.setItem(22, SettingButtons.button(new ItemStack(ConfigIconography.TOGGLE),
@@ -45,7 +45,7 @@ public final class GreatswordConfig {
         inventory.setItem(23, null);
         if (mode == GreatswordMomentumMode.CONTINUOUS) {
             inventory.setItem(23, buttons.number(ConfigIconography.DECAY, name("momentum_idle"),
-                    Greatsword.MOMENTUM_IDLE_TICKS, ticks -> text.unit("ticks", ConfigText.number(ticks))));
+                    Greatsword.MOMENTUM_IDLE_TICKS, ticks -> text.unit("ticks", ticks)));
         }
         inventory.setItem(24, buttons.toggle(ConfigIconography.TOGGLE, name("momentum_cue"),
                 Greatsword.MOMENTUM_CUE_ENABLED,

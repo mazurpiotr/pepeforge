@@ -13,6 +13,7 @@ import pepin.pepeforge.item.text.TextValue;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -31,9 +32,19 @@ public final class EmberfangItemUpdater {
         if (item == null || !item.hasItemMeta() || !EmberfangDefinition.ITEM_ID.equals(
                 PersistentDataCompat.get(
                         item.getItemMeta().getPersistentDataContainer(), itemIdKey, PersistentDataType.STRING))) return false;
+        TextValue fireDamage = TextValue.literal(textRenderer.formatNumber(settings.fireDamage())).colored("dark_aqua");
+        // Settings keep a fraction; rounding avoids binary artifacts such as 7.000000000000001%.
+        TextValue igniteChance = TextValue.literal(textRenderer.formatNumber(Math.round(settings.igniteChance() * 10_000.0D) / 100.0D))
+                .colored("dark_aqua");
+        // An effect configured to zero leaves the lore instead of promising nothing.
         textRenderer.apply(item, EmberfangDefinition.TEXT, ItemTextData.values(Map.of(
-                "fire_damage", TextValue.literal(textRenderer.formatNumber(settings.fireDamage())).colored("dark_aqua"),
-                "handedness", ConfiguredItemTexts.handedness(settings.twoHanded()))));
+                        "handedness", ConfiguredItemTexts.handedness(settings.twoHanded())))
+                .withBlock("ember", settings.fireDamage() > 0.0D
+                        ? List.of(TextValue.translated("dynamic_text.ember", Map.of("fire_damage", fireDamage)))
+                        : List.of())
+                .withBlock("ignite", settings.igniteChance() > 0.0D
+                        ? List.of(TextValue.translated("dynamic_text.ignite", Map.of("ignite_chance", igniteChance)))
+                        : List.of()));
         updateAttackDamage(item);
         return true;
     }

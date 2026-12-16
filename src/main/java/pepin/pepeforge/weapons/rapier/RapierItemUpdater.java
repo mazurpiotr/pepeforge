@@ -8,13 +8,10 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.text.TextValue;
-import pepin.pepeforge.item.text.RenderedItemText;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.item.text.ItemTextDefinition;
 import pepin.pepeforge.item.text.ItemTextData;
-import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.itemmeta.AttackAnimationCompat;
-import pepin.pepeforge.util.itemmeta.DataComponentCompat;
 import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 import pepin.pepeforge.util.persistence.PersistentDataCompat;
 
@@ -29,7 +26,6 @@ public final class RapierItemUpdater {
     private static final PersistentDataType<String, String> STRING_TYPE = Objects.requireNonNull(PersistentDataType.STRING);
 
     private final JavaPlugin plugin;
-    private final PluginLang lang;
     private final ItemTextRenderer textRenderer;
     private final RapierSettings settings;
     private final IceRapierSettings iceSettings;
@@ -37,13 +33,14 @@ public final class RapierItemUpdater {
     private final NamespacedKey wearKey;
     private final NamespacedKey modeKey;
     private final NamespacedKey revisionKey;
+    /** Vanilla freeze meter value at which an entity is fully frozen and takes freezing damage. */
+    static final int FULL_FREEZE_TICKS = 140;
     private final String revision = UUID.randomUUID().toString();
     private final AtomicBoolean animationWarningLogged = new AtomicBoolean();
 
-    public RapierItemUpdater(JavaPlugin plugin, PluginLang lang, ItemTextRenderer textRenderer,
+    public RapierItemUpdater(JavaPlugin plugin, ItemTextRenderer textRenderer,
                              RapierSettings settings, IceRapierSettings iceSettings) {
         this.plugin = Objects.requireNonNull(plugin);
-        this.lang = Objects.requireNonNull(lang);
         this.textRenderer = Objects.requireNonNull(textRenderer);
         this.settings = Objects.requireNonNull(settings);
         this.iceSettings = Objects.requireNonNull(iceSettings);
@@ -118,26 +115,35 @@ public final class RapierItemUpdater {
         ItemMetaCompat.addMainHandAttribute(meta, attribute, tier.itemId() + "_" + suffix, amount);
     }
 
-    /** Renders the configured lore, with the Ice Rapier damage range, followed by the current mode line. */
+    /** Renders the lore: the active mode with its effect, then the Ice Rapier freezing and wear lines. */
     private void applyText(ItemStack item, RapierTier tier, RapierMode mode) {
         ItemTextDefinition definition = new ItemTextDefinition(tier.langPath(), tier.translationKeyBase(),
                 tier.rarity(), tier.nameColor());
-        ItemTextData data = ItemTextData.values(tier == RapierTier.ICE ? Map.of(
-                "max_damage", TextValue.literal(textRenderer.formatNumber(iceSettings.maxDamage())).colored("dark_aqua"),
-                "min_damage", TextValue.literal(textRenderer.formatNumber(iceSettings.minDamage())).colored("dark_aqua"))
-                : Map.of());
-        RenderedItemText rendered = textRenderer.render(definition, data);
-        List<RenderedItemText.Part> lore = new ArrayList<>(rendered.lore());
-        String serverLanguage = plugin.getConfig().getString("translations.server_language", "en_us");
-        lore.add(new RenderedItemText.Part(
-                lang.getTextForLang("items." + tier.langPath() + ".mode_lore." + mode.modeKey(), serverLanguage),
-                tier.translationKeyBase() + ".mode." + mode.modeKey(), List.of(), null));
-        RenderedItemText text = new RenderedItemText(List.of(), lore);
-        if (!plugin.getConfig().getBoolean("translations.use_client_side", true)
-                || !DataComponentCompat.applyItemText(item, text)) {
-            ItemMeta meta = item.getItemMeta();
-            ItemMetaCompat.setLore(meta, lore.stream().map(RenderedItemText.Part::fallback).toList());
-            item.setItemMeta(meta);
+        List<TextValue> modeLines = new ArrayList<>(List.of(
+                dynamic(mode.modeKey() + "_1"), dynamic(mode.modeKey() + "_2")));
+        if (mode == RapierMode.THRUST && settings.frontalBonusEnabled()) {
+            TextValue percent = TextValue.literal(textRenderer.formatNumber(settings.frontalBonusPercent()))
+                    .colored("dark_aqua");
+            modeLines.add(TextValue.translated("dynamic_text.frontal_1", Map.of("percent", percent)));
+            modeLines.add(dynamic("frontal_2"));
         }
+        Map<String, TextValue> values = Map.of("mode_title", dynamic("mode_title_" + mode.modeKey()));
+        ItemTextData data = ItemTextData.values(values).withBlock("mode", modeLines);
+        if (tier == RapierTier.ICE) {
+            data = ItemTextData.values(Map.of(
+                    "mode_title", values.get("mode_title"),
+                    "max_damage", TextValue.literal(textRenderer.formatNumber(iceSettings.maxDamage())).colored("dark_aqua"),
+                    "min_damage", TextValue.literal(textRenderer.formatNumber(iceSettings.minDamage())).colored("dark_aqua")))
+                    .withBlock("mode", modeLines)
+                    // Below the vanilla full-freeze threshold, the freeze meter only slows its target.
+                    .withBlock("freeze", iceSettings.freezeTicks() >= FULL_FREEZE_TICKS
+                            ? List.of(dynamic("freeze_1"), dynamic("freeze_2"))
+                            : List.of(dynamic("freeze_slow")));
+        }
+        textRenderer.apply(item, definition, data);
+    }
+
+    private static TextValue dynamic(String key) {
+        return TextValue.translated("dynamic_text." + key, Map.of());
     }
 }

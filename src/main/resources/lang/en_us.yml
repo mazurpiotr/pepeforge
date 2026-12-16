@@ -3,7 +3,7 @@ messages:
   command:
     players_only: "&cOnly players can use this command."
     no_permission: "&cYou do not have permission to use this command."
-    usage: "&eUsage: /pepeforge give <crescent_bow|crescent_spear|crescent_khopesh|obsidian_glaive|iron_rapier|diamond_rapier|netherite_rapier|ice_rapier|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|anchor|throwing_knife|stormcleaver|emberfang> <player> or /pepeforge items"
+    usage: "&eUsage: /pepeforge give <crescent_bow|crescent_spear|crescent_khopesh|obsidian_glaive|iron_rapier|diamond_rapier|netherite_rapier|ice_rapier|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|solar_shield|anchor|throwing_knife|stormcleaver|emberfang> <player> or /pepeforge items"
     unknown_subcommand: "&cUnknown subcommand."
     unknown_item: "&cUnknown item: {item}"
     item_disabled: "&cThat item is currently disabled: {item}"
@@ -11,7 +11,7 @@ messages:
     give_success_sender: "&aGave {item} to {player}."
     give_success_target: "&aYou received {item}&a."
     give_inventory_full: "&cCould not give {item} to {player}: their inventory is full."
-    crimson_sword_only: "&cOnly Crimson Sword is supported."
+    crimson_sword_only: "&cThis command only supports the Crimson Sword."
     setlevel_success: "&aCrimson Sword level set to {level}."
     invalid_level: "&cInvalid level."
     migration:
@@ -98,17 +98,35 @@ messages:
         balance: "&7Off: a shield or totem can be held alongside it"
       units:
         seconds: "{value}s"
-        ticks: "{value} ticks"
-        seconds_ticks: "{seconds}s ({ticks} ticks)"
-        blocks: "{value} blocks"
-        blocks_per_tick: "{value} blocks/tick"
+        ticks:
+          one: "{value} tick"
+          other: "{value} ticks"
+        seconds_ticks:
+          one: "{seconds}s ({ticks} tick)"
+          other: "{seconds}s ({ticks} ticks)"
+        blocks:
+          one: "{value} block"
+          other: "{value} blocks"
+        blocks_per_tick:
+          one: "{value} block/tick"
+          other: "{value} blocks/tick"
         hp: "{value} HP"
-        hearts: "{value} hearts"
-        points: "{value} points"
-        hits: "{value} hits"
-        degrees: "{value} degrees"
+        hearts:
+          one: "{value} heart"
+          other: "{value} hearts"
+        points:
+          one: "{value} point"
+          other: "{value} points"
+        hits:
+          one: "{value} hit"
+          other: "{value} hits"
+        degrees:
+          one: "{value} degree"
+          other: "{value} degrees"
         percent: "{value} %"
-        attacks_per_second: "{value} attacks/s"
+        attacks_per_second:
+          one: "{value} attack/s"
+          other: "{value} attacks/s"
         multiplier: "x{value}"
         milliseconds: "{value} ms"
     anchor:
@@ -230,7 +248,7 @@ messages:
           name: "Required Hits"
         shield_absorption:
           name: "Shield Limit"
-          grant: "&7Each target grants 0.5 shield HP (0.25 heart)"
+          grant: "&7Each target grants 0.5 shield HP (0.25 hearts)"
           expiry: "&7Expires 4 seconds after the last grant"
         wave_range:
           name: "Wave Range"
@@ -319,54 +337,80 @@ items:
     fallback_name: "Ice Rapier"
     lore:
       - "&6---------------"
-      - "&eAttack: &bThrust / Cut"
-      - "&3Damage falls from {max_damage} to {min_damage} HP as the blade wears."
-      - "&3Thrust and Cut hits apply native freezing."
-      - "&3Sneak + right-click switches mode."
+      - "{mode_title}"
+      - "{mode}"
+      - "{freeze}"
+      - "&3Dulls with use: damage {max_damage} → {min_damage}."
+      - "&3Repairing with ice restores the edge."
+      - "&7Sneak + right-click switches mode."
       - "Rare"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eMode: &fThrust &7(3.75-block reach in Survival)"
-      cut: "&eMode: &fCut"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
+      freeze_1: "&3Hits freeze enemies, slowing them"
+      freeze_2: "&3and dealing frost damage."
+      freeze_slow: "&3Hits freeze and slow enemies."
   iron_rapier:
     fallback_name: "Iron Rapier"
     lore:
       - "&6---------------"
-      - "&eAttack: &bThrust / Cut"
-      - "&3Left-click attacks in the selected mode."
-      - "&3Sneak + right-click switches mode."
-      - "&7Use a shield in the off-hand."
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Sneak + right-click switches mode."
       - "Common"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eMode: &fThrust &7(3.75-block reach)"
-      cut: "&eMode: &fCut"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
   diamond_rapier:
     fallback_name: "Diamond Rapier"
     lore:
       - "&6---------------"
-      - "&eAttack: &bThrust / Cut"
-      - "&3Left-click attacks in the selected mode."
-      - "&3Sneak + right-click switches mode."
-      - "&7Use a shield in the off-hand."
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Sneak + right-click switches mode."
       - "Rare"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eMode: &fThrust &7(3.75-block reach)"
-      cut: "&eMode: &fCut"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
   netherite_rapier:
     fallback_name: "Netherite Rapier"
     lore:
       - "&6---------------"
-      - "&eAttack: &bThrust / Cut"
-      - "&3Left-click attacks in the selected mode."
-      - "&3Sneak + right-click switches mode."
-      - "&7Use a shield in the off-hand."
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Sneak + right-click switches mode."
       - "Epic"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eMode: &fThrust &7(3.75-block reach)"
-      cut: "&eMode: &fCut"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
   crescent_bow:
     fallback_name: "Crescent Bow"
     lore:
@@ -391,21 +435,27 @@ items:
     lore:
       - "&6---------------"
       - "&eAbility: &dMoonstrike"
-      - "&3Melee hits to activate: {hits}. Mode: {mode}."
-      - "&3Each target grants 0.5 shield HP, up to {shield_limit} HP for 4 seconds."
-      - "&3Deals 1 less damage by day, but 2 bonus damage under moonlight."
+      - "{strike_1}"
+      - "{strike_2}"
+      - "&3Each enemy struck grants 0.25 &c❤&3 of shield,"
+      - "&3up to {shield_hearts} &c❤&3, for 4 s."
+      - "&3-1 damage by day, +2 under moonlight."
       - "Epic"
       - "&6---------------"
     dynamic_text:
-      mode_sweep: "Sweep"
-      mode_wave: "Wave"
+      strike_sweep_1: "&3Every {hits} hits, a crescent slash"
+      strike_sweep_every_hit_1: "&3Every hit, a crescent slash"
+      strike_sweep_2: "&3cuts the enemies in front of you."
+      strike_wave_1: "&3Every {hits} hits, a moonlit wave"
+      strike_wave_every_hit_1: "&3Every hit, a moonlit wave"
+      strike_wave_2: "&3strikes enemies in its path."
   chisel:
     fallback_name: "Chisel"
     lore:
       - "&6---------------"
       - "&eAbility: &bCarve"
       - "&3Right-click cycles decorative block variants."
-      - "&3Sneak and right-click cycles backward."
+      - "&3Sneak + right-click cycles backward."
       - "Common"
       - "&6---------------"
   katana:
@@ -498,8 +548,7 @@ items:
       - "Common"
       - "&6---------------"
     dynamic_text:
-      replant_on: "&3Automatically replants using drops or inventory."
-      replant_off: "&8Does not replant harvested crops."
+      replant: "&3Automatically replants using drops or inventory."
   diamond_scythe:
     fallback_name: "Diamond Scythe"
     lore:
@@ -510,8 +559,7 @@ items:
       - "Rare"
       - "&6---------------"
     dynamic_text:
-      replant_on: "&3Automatically replants using drops or inventory."
-      replant_off: "&8Does not replant harvested crops."
+      replant: "&3Automatically replants using drops or inventory."
   netherite_scythe:
     fallback_name: "Netherite Scythe"
     lore:
@@ -522,8 +570,7 @@ items:
       - "Epic"
       - "&6---------------"
     dynamic_text:
-      replant_on: "&3Automatically replants using drops or inventory."
-      replant_off: "&8Does not replant harvested crops."
+      replant: "&3Automatically replants using drops or inventory."
   crimson_sword:
     fallback_name: "Crimson Sword"
     lore:
@@ -538,7 +585,7 @@ items:
     features:
       edge: "&cCrimson Edge: +{percent}% damage"
       lifesteal: "&cLifesteal: +{percent}%"
-      lifesteal_next: "&cLifesteal: +{percent}% (next level: Lv {next_level}, +{next_percent}%)"
+      lifesteal_next: "&cLifesteal: +{percent}% (next at Lv {next_level}: +{next_percent}%)"
       lifesteal_locked: "&8Lifesteal: Unlocks at level 5"
       aura: "&4Crimson Aura ({seconds}s): {drain} HP/s within {radius} blocks"
       aura_next: "&4Crimson Aura ({seconds}s): {drain} HP/s within {radius} blocks (next at Lv {next_level}: {next_seconds}s, {next_drain} HP/s)"
@@ -560,24 +607,17 @@ items:
     fallback_name: "Anchor"
     lore:
       - "&6---------------"
-      - "{snare_title}"
-      - "{snare_text}"
-      - "{hook_title}"
-      - "{hook_text_1}"
-      - "{hook_text_2}"
+      - "{snare}"
+      - "{hook}"
       - "Rare"
       - "&6---------------"
     dynamic_text:
-      snare_title_on: "&eBasic Attack: &9Snare"
-      snare_title_off: "&8Basic Attack: Snare (off)"
-      snare_text_on: "&3Hits slow and immobilize targets for a short time."
-      snare_text_off: "&8Hits do not snare targets."
-      hook_title_on: "&eAbility: &9Anchor Throw"
-      hook_title_off: "&8Ability: Anchor Throw (off)"
-      hook_text_1_on: "&3Right-click throws the anchor. A block hit"
-      hook_text_1_off: "&8Right-click does not throw the anchor."
-      hook_text_2_on: "&3pulls you to it; an entity hit brings you together."
-      hook_text_2_off: "&8This ability is turned off."
+      snare_title: "&eBasic Attack: &9Snare"
+      snare_text: "&3Hits pin the enemy in place for {snare_seconds} s."
+      hook_title: "&eAbility: &9Anchor Throw"
+      hook_text_1: "&3Right-click to throw the anchor:"
+      hook_text_2: "&3hooked on a block, it pulls you there;"
+      hook_text_3: "&3a struck enemy and you fly toward each other."
   throwing_knife:
     fallback_name: "Throwing Knife"
     lore:
@@ -592,7 +632,7 @@ items:
     lore:
       - "&6---------------"
       - "&eAbility: &bThunder Slam"
-      - "&3Melee hits gathers Charges."
+      - "&3Melee hits gather charges."
       - "&3At full charge, right-click on the ground to leap skyward."
       - "&3Landing unleashes a lightning shockwave."
       - "Legendary"
@@ -602,23 +642,28 @@ items:
     lore:
       - "&6---------------"
       - "&ePassive: &cEmber Strike"
-      - "&3Trades some melee damage for {fire_damage} fire damage on hit; defenses can reduce the bonus."
-      - "&3Strikes can briefly set targets ablaze."
-      - "&cBurns its wielder unless they wear armor enchanted with Fire Protection."
+      - "{ember}"
+      - "{ignite}"
+      - "&cBurns its wielder (½ ❤/s) unless they wear"
+      - "&can armor piece enchanted with Fire Protection."
       - "{handedness}"
       - "Epic"
+      - "&6---------------"
     dynamic_text:
       two_handed: "&7Two-Handed"
       one_handed: "&7One-Handed"
+      ember: "&3Each hit deals +{fire_damage} fire damage."
+      ignite: "&3Chance to set the target ablaze: {ignite_chance}%."
   obsidian_glaive:
     fallback_name: "Obsidian Glaive"
     lore:
       - "&6---------------"
       - "{combo}"
-      - "&3Cuts reach 4 blocks and sweep nearby targets."
-      - "&3Within 1.5 blocks: 30% damage and extra knockback."
+      - "&3Cuts reach 4 blocks and also catch"
+      - "&3enemies next to your target."
+      - "&3Keep your distance: up close you deal 30%"
+      - "&3damage, but knock the enemy back."
       - "{thrust}"
-      - "{lift}"
       - "{handedness}"
       - "Rare"
       - "&6---------------"
@@ -626,8 +671,7 @@ items:
       two_handed: "&7Two-Handed"
       one_handed: "&7One-Handed"
       combo_thrust: "&eCombo: &bCut > Cut > Thrust"
-      combo_cut: "&eCombo: &bCut > Cut > Cut"
-      thrust_on: "&3Thrust pierces targets in a line up to 4.5 blocks."
-      thrust_off: "&8Thrust is turned off."
-      lift_on: "&3Targets hit by Thrust are briefly lifted."
-      lift_off: "&8Thrust does not lift targets."
+      combo_cut: "&eAttack: &bCut"
+      thrust_1: "&3Every third strike is a thrust that pierces"
+      thrust_2: "&3all enemies in a line up to 4.5 blocks."
+      lift: "&3Pierced enemies are briefly lifted."

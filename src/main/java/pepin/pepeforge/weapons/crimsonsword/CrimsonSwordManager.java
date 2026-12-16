@@ -149,9 +149,9 @@ public final class CrimsonSwordManager {
             double nextPercent = nextLifestealPercent(nextLevel);
             String feature = nextLevel > level && nextPercent > lifesteal ? "lifesteal_next" : "lifesteal";
             features.add(TextValue.translated("features." + feature, Map.of(
-                    "percent", TextValue.literal(formatPercent(lifesteal * 100)).colored("red"),
+                    "percent", TextValue.literal(renderer.formatNumber(lifesteal * 100)).colored("red"),
                     "next_level", TextValue.literal(String.valueOf(nextLevel)).colored("red"),
-                    "next_percent", TextValue.literal(formatPercent(nextPercent * 100)).colored("red"))).colored("red"));
+                    "next_percent", TextValue.literal(renderer.formatNumber(nextPercent * 100)).colored("red"))).colored("red"));
         }
         if (level < 10) {
             features.add(TextValue.translated("features.aura_locked", Map.of()).colored("dark_gray"));
@@ -159,11 +159,11 @@ public final class CrimsonSwordManager {
             int nextLevel = nextAuraUnlockLevel(level);
             features.add(TextValue.translated("features." + (nextLevel > level ? "aura_next" : "aura"), Map.of(
                     "seconds", TextValue.literal(String.valueOf(auraDurationTicks(level) / 20)).colored("dark_red"),
-                    "drain", TextValue.literal(formatPercent(auraDrainAmount(level))).colored("dark_red"),
-                    "radius", TextValue.literal(formatPercent(CrimsonSwordDefinition.AURA_RADIUS)).colored("dark_red"),
+                    "drain", TextValue.literal(renderer.formatNumber(auraDrainAmount(level))).colored("dark_red"),
+                    "radius", TextValue.literal(renderer.formatNumber(CrimsonSwordDefinition.AURA_RADIUS)).colored("dark_red"),
                     "next_level", TextValue.literal(String.valueOf(nextLevel)).colored("dark_red"),
                     "next_seconds", TextValue.literal(String.valueOf(auraDurationTicks(nextLevel) / 20)).colored("dark_red"),
-                    "next_drain", TextValue.literal(formatPercent(auraDrainAmount(nextLevel))).colored("dark_red")))
+                    "next_drain", TextValue.literal(renderer.formatNumber(auraDrainAmount(nextLevel))).colored("dark_red")))
                     .colored("dark_red"));
         }
         TextValue maxXp = level >= CrimsonSwordDefinition.MAX_LEVEL
@@ -242,13 +242,6 @@ public final class CrimsonSwordManager {
             return 20;
         }
         return 30;
-    }
-
-    public String formatPercent(double value) {
-        if (value == Math.floor(value)) {
-            return String.valueOf((int) value);
-        }
-        return String.valueOf(value);
     }
 
     public String formatXp(double value) {

@@ -67,8 +67,9 @@ class RapierItemFactoryTest {
         when(plugin.getConfig()).thenReturn(config);
         when(lang.getItemNameForLang(anyString(), anyString())).thenAnswer(call -> call.getArgument(0));
         when(lang.getItemLoreForLang(anyString(), anyString())).thenAnswer(call -> new ArrayList<>(
-                List.of("---", "Attack", "Left-click", "Sneak + right-click", "One-Handed", "Rare", "---")));
-        when(lang.getTextForLang(anyString(), anyString())).thenAnswer(call -> call.getArgument(0));
+                List.of("---", "{mode_title}", "{mode}", "Sneak + right-click", "One-Handed", "Rare", "---")));
+        // Item text templates must differ from their path, which the renderer treats as missing.
+        when(lang.getTextForLang(anyString(), anyString())).thenAnswer(call -> "text:" + call.getArgument(0));
         runtime = ItemFactoryTestSupport.createRuntime(plugin, lang, null);
         factory = runtime.factory();
         updater = runtime.rapierUpdater();
@@ -122,7 +123,7 @@ class RapierItemFactoryTest {
                         .get(modeKey, PersistentDataType.STRING));
                 assertEquals(3 + expected.attackRangeBonus(),
                         3 + modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
-                assertTrue(item.getItemMeta().getLore().getLast().endsWith("mode_lore." + expected.modeKey()));
+                assertTrue(item.getItemMeta().getLore().get(1).endsWith("dynamic_text.mode_title_" + expected.modeKey()));
             }
         }
     }
@@ -149,7 +150,7 @@ class RapierItemFactoryTest {
             assertEquals(2, item.getItemMeta().getAttributeModifiers(Attribute.ATTACK_DAMAGE).size());
             assertEquals(7, modifierTotal(item, Attribute.ATTACK_DAMAGE));
             assertEquals(8, item.getItemMeta().getLore().size());
-            assertTrue(item.getItemMeta().getLore().getLast().endsWith("mode_lore.cut"));
+            assertTrue(item.getItemMeta().getLore().get(1).endsWith("dynamic_text.mode_title_cut"));
             assertEquals(3, 3 + modifierTotal(item, Attribute.ENTITY_INTERACTION_RANGE));
             assertEquals(1, item.getItemMeta().getAttributeModifiers(Attribute.ENTITY_INTERACTION_RANGE).size());
             animation.verify(() -> AttackAnimationCompat.apply(item, false), times(2));

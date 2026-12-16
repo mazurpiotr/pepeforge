@@ -12,7 +12,7 @@ public final class AnchorDefinition {
     public static final String LANG_PATH = "anchor";
     public static final String TRANSLATION_KEY_BASE = "item.pepeforge.anchor";
     public static final ItemNameColor NAME_COLOR = ItemNameColor.IRON;
-    public static final int LORE_LINE_COUNT = 8;
+    public static final int LORE_LINE_COUNT = 5;
     public static final ItemRarity RARITY = ItemRarity.RARE;
 
     public static final Material BASE_MATERIAL = Material.IRON_AXE;

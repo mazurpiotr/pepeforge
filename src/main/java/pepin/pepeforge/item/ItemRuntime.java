@@ -54,7 +54,7 @@ public record ItemRuntime(
         BaseItemBuilder builder = new BaseItemBuilder(new NamespacedKey(plugin, "item_id"), lang,
                 () -> plugin.getConfig().getBoolean("translations.use_client_side", true),
                 () -> plugin.getConfig().getString("translations.server_language", "en_us"));
-        RapierItemUpdater rapierUpdater = new RapierItemUpdater(plugin, lang, textRenderer, rapierSettings,
+        RapierItemUpdater rapierUpdater = new RapierItemUpdater(plugin, textRenderer, rapierSettings,
                 iceRapierSettings);
         KatanaVisualUpdater katanaUpdater = new KatanaVisualUpdater(plugin);
         SolarShieldVisualUpdater solarShieldUpdater = new SolarShieldVisualUpdater(plugin);

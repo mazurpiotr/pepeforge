@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +40,7 @@ public final class PluginLang {
         refreshBundledLanguageFiles(plugin, langDir);
         loadAllLanguages(plugin, langDir);
 
-        String configuredLanguage = plugin.getConfig().getString("language", "en_us");
+        String configuredLanguage = plugin.getConfig().getString("language", BundledLanguages.DEFAULT);
         language = selectLanguage(configuredLanguage, langFiles.keySet());
         String requestedLanguage = configuredLanguage == null ? null : configuredLanguage.trim();
         if (requestedLanguage != null && !language.equalsIgnoreCase(requestedLanguage)
@@ -64,7 +65,7 @@ public final class PluginLang {
                 ? bundledLanguage
                 : loadedLanguage != null ? loadedLanguage : new YamlConfiguration();
 
-        try (InputStream fallbackStream = plugin.getResource("lang/en_us.yml")) {
+        try (InputStream fallbackStream = plugin.getResource("lang/" + BundledLanguages.DEFAULT + ".yml")) {
             if (fallbackStream != null) {
                 YamlConfiguration fallback = YamlConfiguration.loadConfiguration(
                         new InputStreamReader(fallbackStream, StandardCharsets.UTF_8)
@@ -86,13 +87,13 @@ public final class PluginLang {
                 return normalizedLanguage;
             }
         }
-        return "en_us";
+        return BundledLanguages.DEFAULT;
     }
 
     private void loadAllLanguages(JavaPlugin plugin, File langDir) {
-        // Load en_us and pl_pl from resources
-        loadLanguageFromResource(plugin, "en_us");
-        loadLanguageFromResource(plugin, "pl_pl");
+        for (String bundled : BundledLanguages.ids()) {
+            loadLanguageFromResource(plugin, bundled);
+        }
 
         // Load from langDir if files exist
         File[] files = langDir.listFiles();
@@ -117,8 +118,9 @@ public final class PluginLang {
     }
 
     private void refreshBundledLanguageFiles(JavaPlugin plugin, File langDir) {
-        refreshBundledLanguageFile(plugin, langDir, "en_us");
-        refreshBundledLanguageFile(plugin, langDir, "pl_pl");
+        for (String bundled : BundledLanguages.ids()) {
+            refreshBundledLanguageFile(plugin, langDir, bundled);
+        }
     }
 
     private void refreshBundledLanguageFile(JavaPlugin plugin, File langDir, String language) {
@@ -177,6 +179,21 @@ public final class PluginLang {
 
     public String text(String path) {
         return color(resolveText(path, path));
+    }
+
+    /** The active plugin-message language, such as {@code en_us}. */
+    public String language() {
+        return language;
+    }
+
+    /**
+     * Returns the plural form of {@code path} that matches the displayed number in the active language. The
+     * entry may be a plain string or a section of CLDR forms; see {@link PluralForms}.
+     */
+    public String pluralText(String path, BigDecimal count) {
+        PluralCategory category = PluralRules.select(language, count);
+        String value = PluralForms.find(messages, path, category);
+        return color(value != null ? value : resolveText(path + "." + PluralCategory.OTHER.key(), path));
     }
 
     public String message(String path, Map<String, String> placeholders) {
@@ -250,7 +267,7 @@ public final class PluginLang {
             }
         }
 
-        YamlConfiguration bundledEnglish = bundledLangFiles.get("en_us");
+        YamlConfiguration bundledEnglish = bundledLangFiles.get(BundledLanguages.DEFAULT);
         if (bundledEnglish != null) {
             value = bundledEnglish.getString(path);
             if (value != null) {
@@ -270,7 +287,7 @@ public final class PluginLang {
             }
         }
 
-        YamlConfiguration bundledEnglish = bundledLangFiles.get("en_us");
+        YamlConfiguration bundledEnglish = bundledLangFiles.get(BundledLanguages.DEFAULT);
         if (bundledEnglish != null) {
             String value = bundledEnglish.getString(path);
             if (value != null) {
@@ -302,7 +319,7 @@ public final class PluginLang {
             }
         }
 
-        YamlConfiguration bundledEnglish = bundledLangFiles.get("en_us");
+        YamlConfiguration bundledEnglish = bundledLangFiles.get(BundledLanguages.DEFAULT);
         if (bundledEnglish != null) {
             values = bundledEnglish.getStringList(path);
             if (!values.isEmpty()) {

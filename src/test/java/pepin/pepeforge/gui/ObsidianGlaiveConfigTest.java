@@ -1,5 +1,7 @@
 package pepin.pepeforge.gui;
 
+import java.math.BigDecimal;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -46,7 +48,8 @@ class ObsidianGlaiveConfigTest {
         when(plugin.getPluginLang()).thenReturn(lang);
         when(lang.text(anyString())).thenAnswer(call -> call.getArgument(0));
         when(lang.text("messages.config.common.setting")).thenReturn("{name}: {value}");
-        when(lang.text("messages.config.common.units.hp")).thenReturn("{value} HP");
+        when(lang.language()).thenReturn("en_us");
+        when(lang.pluralText(eq("messages.config.common.units.hp"), any(BigDecimal.class))).thenReturn("{value} HP");
         when(availability.isEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
         when(availability.isRecipeEnabled(ItemIds.OBSIDIAN_GLAIVE)).thenReturn(true);
 

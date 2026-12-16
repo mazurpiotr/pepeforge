@@ -3,7 +3,7 @@ messages:
   command:
     players_only: "&cTylko gracze mogą użyć tej komendy."
     no_permission: "&cNie masz uprawnień do użycia tej komendy."
-    usage: "&eUżycie: /pepeforge give <crescent_bow|crescent_spear|crescent_khopesh|obsidian_glaive|iron_rapier|diamond_rapier|netherite_rapier|ice_rapier|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|anchor|throwing_knife|stormcleaver|emberfang> <player> lub /pepeforge items"
+    usage: "&eUżycie: /pepeforge give <crescent_bow|crescent_spear|crescent_khopesh|obsidian_glaive|iron_rapier|diamond_rapier|netherite_rapier|ice_rapier|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|solar_shield|anchor|throwing_knife|stormcleaver|emberfang> <gracz> lub /pepeforge items"
     unknown_subcommand: "&cNieznana podkomenda."
     unknown_item: "&cNieznany przedmiot: {item}"
     item_disabled: "&cTen przedmiot jest obecnie wyłączony: {item}"
@@ -11,7 +11,7 @@ messages:
     give_success_sender: "&aPrzekazano {item} graczowi {player}."
     give_success_target: "&aOtrzymano {item}&a."
     give_inventory_full: "&cNie można przekazać {item} graczowi {player}: jego ekwipunek jest pełny."
-    crimson_sword_only: "&cTylko Karmazynowy Miecz."
+    crimson_sword_only: "&cTa komenda obsługuje tylko Karmazynowy Miecz."
     setlevel_success: "&aUstawiono poziom Karmazynowego Miecza na {level}."
     invalid_level: "&cNieprawidłowy poziom."
     migration:
@@ -31,9 +31,9 @@ messages:
       thrust: "Pchnięcie"
       cut: "Cięcie"
   katana:
-    cooldown: "&cKatana ładuje się... {bar} &7{seconds}s"
+    cooldown: "&cKatana ładuje się... {bar} &7{seconds} s"
   wind_blade:
-    cooldown: "&cOdnowienie zrywu... {bar} &7{seconds}s"
+    cooldown: "&cOdnowienie zrywu... {bar} &7{seconds} s"
   solar_shield:
     charge: "&e☀ Słoneczny ładunek {bar} &6[{charges}/3]"
     ready: "&6☀ Słoneczny ładunek pełny! {bar} &6[3/3]"
@@ -48,7 +48,7 @@ messages:
   greatsword:
     momentum: "&6Momentum {bar} &f{stage}/{max_stage}"
   anchor:
-    cooldown: "&cPrzyciągnięcie ładuje się... {bar} &7{seconds}s"
+    cooldown: "&cPrzyciągnięcie ładuje się... {bar} &7{seconds} s"
   stormcleaver:
     charge: "&bŁadunek elektryczny {bar} &7[{charges}/{required}]"
     ready: "&bŁadunek elektryczny gotowy! &fPPM, aby uderzyć {bar}"
@@ -61,7 +61,7 @@ messages:
       disable: "&eKliknij, aby wyłączyć."
       enable: "&eKliknij, aby włączyć."
       immediate: "&7Zmiana działa od razu."
-    reloaded: "&aPepeForge przeładowano pomyślnie."
+    reloaded: "&aPepeForge został pomyślnie przeładowany."
     reload_in_progress: "&ePepeForge jest już przeładowywany. Spróbuj ponownie za chwilę."
     reload_failed: "&cPrzeładowanie przerwane: config.yml zawiera błędny YAML. Poprzednia konfiguracja jest nadal aktywna; szczegóły znajdziesz w konsoli serwera."
     config_invalid: "&cMenu konfiguracji jest niedostępne, ponieważ config.yml zawiera błędny YAML. Popraw plik i użyj &6/pepeforge reload&c."
@@ -70,7 +70,7 @@ messages:
     reload_runtime_failed: "&cPrzeładowanie nie powiodło się i nie udało się przywrócić poprzedniej konfiguracji. PepeForge jest nieaktywny; usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
     config_rejected: "&cMenu konfiguracji jest niedostępne, ponieważ ostatnie przeładowanie się nie powiodło. Usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
     runtime_inactive: "&cPepeForge jest nieaktywny po nieudanym przeładowaniu. Usuń problem opisany w konsoli i użyj &6/pepeforge reload&c."
-    reload_reminder: "&eKonfiguracja zapisana. Użyj przycisku &6Przeładuj plugin &elub &6/pepeforge reload &eaby zastosować zmiany."
+    reload_reminder: "&eKonfiguracja zapisana. Użyj przycisku &6Przeładuj plugin &elub &6/pepeforge reload&e, aby zastosować zmiany."
     common:
       menu_title: "&8Konfiguracja"
       item_menu_title: "&8Konfiguracja: {item}"
@@ -98,17 +98,49 @@ messages:
         balance: "&7Wył.: w drugiej ręce można trzymać tarczę lub totem"
       units:
         seconds: "{value} s"
-        ticks: "{value} tick."
-        seconds_ticks: "{seconds} s ({ticks} tick.)"
-        blocks: "{value} bl."
-        blocks_per_tick: "{value} bl./tick"
+        ticks:
+          one: "{value} tick"
+          few: "{value} ticki"
+          many: "{value} ticków"
+          other: "{value} ticka"
+        seconds_ticks:
+          one: "{seconds} s ({ticks} tick)"
+          few: "{seconds} s ({ticks} ticki)"
+          many: "{seconds} s ({ticks} ticków)"
+          other: "{seconds} s ({ticks} ticka)"
+        blocks:
+          one: "{value} blok"
+          few: "{value} bloki"
+          many: "{value} bloków"
+          other: "{value} bloku"
+        blocks_per_tick:
+          one: "{value} blok/tick"
+          few: "{value} bloki/tick"
+          many: "{value} bloków/tick"
+          other: "{value} bloku/tick"
         hp: "{value} HP"
-        hearts: "{value} serc"
-        points: "{value} pkt"
-        hits: "{value} traf."
+        hearts:
+          one: "{value} serce"
+          few: "{value} serca"
+          many: "{value} serc"
+          other: "{value} serca"
+        points:
+          one: "{value} punkt"
+          few: "{value} punkty"
+          many: "{value} punktów"
+          other: "{value} punktu"
+        hits:
+          one: "{value} trafienie"
+          few: "{value} trafienia"
+          many: "{value} trafień"
+          other: "{value} trafienia"
         degrees: "{value}°"
         percent: "{value} %"
-        attacks_per_second: "{value} ataku/s"
+        attacks_per_second:
+          one: "{value} atak/s"
+          few: "{value} ataki/s"
+          many: "{value} ataków/s"
+          other: "{value} ataku/s"
         multiplier: "x{value}"
         milliseconds: "{value} ms"
     anchor:
@@ -120,16 +152,16 @@ messages:
           name: "Zarzucenie Kotwicy"
           description: "&7Kliknij, aby przełączyć umiejętność aktywną"
         hook_cooldown:
-          name: "Odnowienie Zarzucenia"
+          name: "Odnowienie zarzucenia"
         range:
           name: "Zasięg"
         snare:
           name: "Unieruchomienie"
           description: "&7Kliknij, aby przełączyć unieruchomienie przy trafieniu"
         snare_duration:
-          name: "Czas Unieruchomienia"
+          name: "Czas unieruchomienia"
         snare_cooldown:
-          name: "Odnowienie Unieruchomienia"
+          name: "Odnowienie unieruchomienia"
     greatsword:
       reset:
         title: "&cPrzywróć ustawienia Wielkiego Miecza"
@@ -206,8 +238,8 @@ messages:
           name: "Stożek z przodu"
     ice_rapier:
       reset:
-        title: "&cPrzywróć ustawienia Lodowego rapiera"
-        lore: "&7Przywraca tylko ustawienia Lodowego rapiera"
+        title: "&cPrzywróć ustawienia Lodowego Rapiera"
+        lore: "&7Przywraca tylko ustawienia Lodowego Rapiera"
       settings:
         min_damage:
           name: "Minimalne obrażenia"
@@ -248,7 +280,7 @@ messages:
           dimensions: "&7Każdy wariant ma własne wymiary"
     obsidian_glaive:
       reset:
-        title: "&cPrzywróć ustawienia Glewii Obsydianowej"
+        title: "&cPrzywróć ustawienia Obsydianowej Glewii"
         lore: "&7Przywraca domyślne obrażenia i ataki."
       settings:
         damage:
@@ -261,7 +293,7 @@ messages:
           description: "&7Unosi cele po zaakceptowanym Pchnięciu."
     crimson_sword:
       reset:
-        title: "&cPrzywróć ustawienia Szkarłatnego Miecza"
+        title: "&cPrzywróć ustawienia Karmazynowego Miecza"
         lore: "&7Przywraca mnożnik doświadczenia"
       settings:
         xp_multiplier:
@@ -273,11 +305,11 @@ messages:
         lore: "&7Przywraca ustawienia parowania i reguły dwuręcznej"
       settings:
         parry_cooldown:
-          name: "Odnowienie Parowania"
+          name: "Odnowienie parowania"
           description: "&7Czas do kolejnego parowania"
     solar_shield:
       reset:
-        title: "&cPrzywróć ustawienia Tarczy Słonecznej"
+        title: "&cPrzywróć ustawienia Słonecznej Tarczy"
         lore: "&7Przywraca ładowanie i kontratak"
       settings:
         charge_seconds:
@@ -288,7 +320,7 @@ messages:
           description: "&7Sekundy płonięcia atakującego po naładowanym bloku"
     throwing_knife:
       reset:
-        title: "&cPrzywróć ustawienia Noża do rzucania"
+        title: "&cPrzywróć ustawienia Noża do Rzucania"
         lore: "&7Przywraca obrażenia i odnowienie"
       settings:
         damage:
@@ -316,57 +348,83 @@ messages:
 
 items:
   ice_rapier:
-    fallback_name: "Lodowy rapier"
+    fallback_name: "Lodowy Rapier"
     lore:
       - "&6---------------"
-      - "&eAtak: &bPchnięcie / Cięcie"
-      - "&3Obrażenia spadają z {max_damage} do {min_damage} HP wraz ze zużyciem ostrza."
-      - "&3Pchnięcia i cięcia wywołują naturalne zamarzanie."
-      - "&3Skradanie + prawy przycisk zmienia tryb."
+      - "{mode_title}"
+      - "{mode}"
+      - "{freeze}"
+      - "&3Tępieje z użyciem: obrażenia {max_damage} → {min_damage}."
+      - "&3Naprawa lodem przywraca ostrość."
+      - "&7Skradanie + prawy przycisk zmienia tryb."
       - "Rzadki"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eTryb: &fPchnięcie &7(zasięg 3,75 bloku w trybie przetrwania)"
-      cut: "&eTryb: &fCięcie"
+    dynamic_text:
+      mode_title_thrust: "&eTryb: &fPchnięcie"
+      mode_title_cut: "&eTryb: &fCięcie"
+      thrust_1: "&3Sięgasz dalej (3,75 bloku), ale"
+      thrust_2: "&3trafiasz tylko jeden cel."
+      cut_1: "&3Zamach trafia kilku wrogów naraz,"
+      cut_2: "&3ale ze zwykłym zasięgiem miecza."
+      frontal_1: "&3Pełne pchnięcie zadaje +{percent}% obrażeń"
+      frontal_2: "&3wrogom zwróconym do ciebie przodem."
+      freeze_1: "&3Trafienia mrożą wrogów: spowalniają"
+      freeze_2: "&3ich i ranią mrozem."
+      freeze_slow: "&3Trafienia mrożą i spowalniają wrogów."
   iron_rapier:
-    fallback_name: "Żelazny rapier"
+    fallback_name: "Żelazny Rapier"
     lore:
       - "&6---------------"
-      - "&eAtak: &bPchnięcie / Cięcie"
-      - "&3Lewy przycisk atakuje w wybranym trybie."
-      - "&3Skradanie + prawy przycisk zmienia tryb."
-      - "&7Tarcza działa w drugiej ręce."
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Skradanie + prawy przycisk zmienia tryb."
       - "Pospolity"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eTryb: &fPchnięcie &7(zasięg 3,75 bloku)"
-      cut: "&eTryb: &fCięcie"
+    dynamic_text:
+      mode_title_thrust: "&eTryb: &fPchnięcie"
+      mode_title_cut: "&eTryb: &fCięcie"
+      thrust_1: "&3Sięgasz dalej (3,75 bloku), ale"
+      thrust_2: "&3trafiasz tylko jeden cel."
+      cut_1: "&3Zamach trafia kilku wrogów naraz,"
+      cut_2: "&3ale ze zwykłym zasięgiem miecza."
+      frontal_1: "&3Pełne pchnięcie zadaje +{percent}% obrażeń"
+      frontal_2: "&3wrogom zwróconym do ciebie przodem."
   diamond_rapier:
-    fallback_name: "Diamentowy rapier"
+    fallback_name: "Diamentowy Rapier"
     lore:
       - "&6---------------"
-      - "&eAtak: &bPchnięcie / Cięcie"
-      - "&3Lewy przycisk atakuje w wybranym trybie."
-      - "&3Skradanie + prawy przycisk zmienia tryb."
-      - "&7Tarcza działa w drugiej ręce."
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Skradanie + prawy przycisk zmienia tryb."
       - "Rzadki"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eTryb: &fPchnięcie &7(zasięg 3,75 bloku)"
-      cut: "&eTryb: &fCięcie"
+    dynamic_text:
+      mode_title_thrust: "&eTryb: &fPchnięcie"
+      mode_title_cut: "&eTryb: &fCięcie"
+      thrust_1: "&3Sięgasz dalej (3,75 bloku), ale"
+      thrust_2: "&3trafiasz tylko jeden cel."
+      cut_1: "&3Zamach trafia kilku wrogów naraz,"
+      cut_2: "&3ale ze zwykłym zasięgiem miecza."
+      frontal_1: "&3Pełne pchnięcie zadaje +{percent}% obrażeń"
+      frontal_2: "&3wrogom zwróconym do ciebie przodem."
   netherite_rapier:
-    fallback_name: "Netherytowy rapier"
+    fallback_name: "Netherytowy Rapier"
     lore:
       - "&6---------------"
-      - "&eAtak: &bPchnięcie / Cięcie"
-      - "&3Lewy przycisk atakuje w wybranym trybie."
-      - "&3Skradanie + prawy przycisk zmienia tryb."
-      - "&7Tarcza działa w drugiej ręce."
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Skradanie + prawy przycisk zmienia tryb."
       - "Epicki"
       - "&6---------------"
-    mode_lore:
-      thrust: "&eTryb: &fPchnięcie &7(zasięg 3,75 bloku)"
-      cut: "&eTryb: &fCięcie"
+    dynamic_text:
+      mode_title_thrust: "&eTryb: &fPchnięcie"
+      mode_title_cut: "&eTryb: &fCięcie"
+      thrust_1: "&3Sięgasz dalej (3,75 bloku), ale"
+      thrust_2: "&3trafiasz tylko jeden cel."
+      cut_1: "&3Zamach trafia kilku wrogów naraz,"
+      cut_2: "&3ale ze zwykłym zasięgiem miecza."
+      frontal_1: "&3Pełne pchnięcie zadaje +{percent}% obrażeń"
+      frontal_2: "&3wrogom zwróconym do ciebie przodem."
   crescent_bow:
     fallback_name: "Łuk Półksiężyca"
     lore:
@@ -374,8 +432,8 @@ items:
       - "&eUmiejętność: &dSalwa Półksiężyca"
       - "&3Wystrzeliwuje salwę 3 strzał."
       - "&3Zużywa jedną strzałę na salwę."
-      - "&3Za dnia zadaje 1 mniej obrażeń, ale pod światłem księżyca zadaje 2 więcej."
-      - "Epicka"
+      - "&3Za dnia zadaje o 1 obrażenie mniej, a w świetle księżyca o 2 więcej."
+      - "Epicki"
       - "&6---------------"
   crescent_spear:
     fallback_name: "Włócznia Półksiężyca"
@@ -383,7 +441,7 @@ items:
       - "&6---------------"
       - "&eUmiejętność: &dKsiężycowa Seria"
       - "&3Trafienia ładują wzmocnione uderzenie. Naładowany atak zadaje serię cięć: {slashes}."
-      - "&3Za dnia zadaje 1 mniej obrażeń, ale pod światłem księżyca zadaje 2 więcej."
+      - "&3Za dnia zadaje o 1 obrażenie mniej, a w świetle księżyca o 2 więcej."
       - "Epicka"
       - "&6---------------"
   crescent_khopesh:
@@ -391,22 +449,28 @@ items:
     lore:
       - "&6---------------"
       - "&eUmiejętność: &dKsiężycowe Uderzenie"
-      - "&3Trafienia wręcz do aktywacji: {hits}. Tryb: {mode}."
-      - "&3Każdy cel daje 0,5 HP tarczy, do {shield_limit} HP na 4 sekundy."
-      - "&3Za dnia zadaje 1 mniej obrażeń, ale pod światłem księżyca zadaje 2 więcej."
+      - "{strike_1}"
+      - "{strike_2}"
+      - "&3Każdy zraniony wróg daje 0,25 &c❤&3 tarczy,"
+      - "&3maksymalnie {shield_hearts} &c❤&3, na 4 s."
+      - "&3Za dnia -1 obrażenie, w blasku księżyca +2."
       - "Epicki"
       - "&6---------------"
     dynamic_text:
-      mode_sweep: "Zamach"
-      mode_wave: "Fala"
+      strike_sweep_1: "&3Co {hits}. trafienie tnie księżycowym łukiem"
+      strike_sweep_every_hit_1: "&3Każde trafienie tnie księżycowym łukiem"
+      strike_sweep_2: "&3wrogów tuż przed tobą."
+      strike_wave_1: "&3Co {hits}. trafienie wysyła księżycową falę,"
+      strike_wave_every_hit_1: "&3Każde trafienie wysyła księżycową falę,"
+      strike_wave_2: "&3która rani wrogów na swojej drodze."
   chisel:
     fallback_name: "Dłuto"
     lore:
       - "&6---------------"
       - "&eUmiejętność: &bRzeźbienie"
       - "&3Prawy przycisk zmienia dekoracyjne warianty bloków."
-      - "&3Shift + prawy przycisk przełącza warianty wstecz."
-      - "Pospolita"
+      - "&3Skradanie + prawy przycisk przełącza warianty wstecz."
+      - "Pospolite"
       - "&6---------------"
   katana:
     fallback_name: "Katana"
@@ -414,7 +478,7 @@ items:
       - "&6---------------"
       - "&eUmiejętność: &bParowanie"
       - "&3Prawy przycisk otwiera krótkie okno parowania."
-      - "&3Blokuje ataki i odbija pociski."
+      - "&3Blokuje ataki wręcz i odbija pociski."
       - "{handedness}"
       - "Rzadka"
       - "&6---------------"
@@ -428,7 +492,7 @@ items:
       - "&eUmiejętność: &bSzybkie Cięcie / Zryw Wiatru"
       - "&3Po trafieniu zapewnia Szybkość I na krótki czas."
       - "&3Prawy przycisk wykonuje zryw."
-      - "Pospolita"
+      - "Pospolite"
       - "&6---------------"
   diamond_wind_blade:
     fallback_name: "Diamentowe Ostrze Wiatru"
@@ -437,7 +501,7 @@ items:
       - "&eUmiejętność: &bSzybkie Cięcie / Zryw Wiatru"
       - "&3Daje Szybkość I podczas trzymania."
       - "&3Prawy przycisk wykonuje zryw."
-      - "Rzadka"
+      - "Rzadkie"
       - "&6---------------"
   netherite_wind_blade:
     fallback_name: "Netherytowe Ostrze Wiatru"
@@ -447,7 +511,7 @@ items:
       - "&3Daje Szybkość I podczas trzymania."
       - "&3Trafienia zapewniają Szybkość II na krótki czas."
       - "&3Prawy przycisk wykonuje zryw."
-      - "Epicka"
+      - "Epickie"
       - "&6---------------"
   iron_greatsword:
     fallback_name: "Żelazny Wielki Miecz"
@@ -457,11 +521,11 @@ items:
       - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
       - "&3Momentum poszerza łuk ataku."
       - "{handedness}"
-      - "Pospolita"
+      - "Pospolity"
       - "&6---------------"
     dynamic_text:
-      two_handed: "&7Dwuręczna"
-      one_handed: "&7Jednoręczna"
+      two_handed: "&7Dwuręczny"
+      one_handed: "&7Jednoręczny"
   diamond_greatsword:
     fallback_name: "Diamentowy Wielki Miecz"
     lore:
@@ -470,11 +534,11 @@ items:
       - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
       - "&3Momentum poszerza łuk ataku."
       - "{handedness}"
-      - "Rzadka"
+      - "Rzadki"
       - "&6---------------"
     dynamic_text:
-      two_handed: "&7Dwuręczna"
-      one_handed: "&7Jednoręczna"
+      two_handed: "&7Dwuręczny"
+      one_handed: "&7Jednoręczny"
   netherite_greatsword:
     fallback_name: "Netherytowy Wielki Miecz"
     lore:
@@ -483,11 +547,11 @@ items:
       - "&3Naładowane ataki wyprowadzają cięcia obszarowe."
       - "&3Momentum poszerza łuk ataku."
       - "{handedness}"
-      - "Epicka"
+      - "Epicki"
       - "&6---------------"
     dynamic_text:
-      two_handed: "&7Dwuręczna"
-      one_handed: "&7Jednoręczna"
+      two_handed: "&7Dwuręczny"
+      one_handed: "&7Jednoręczny"
   iron_scythe:
     fallback_name: "Żelazna Kosa"
     lore:
@@ -498,8 +562,7 @@ items:
       - "Pospolita"
       - "&6---------------"
     dynamic_text:
-      replant_on: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
-      replant_off: "&8Nie sadzi ponownie zebranych upraw."
+      replant: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
   diamond_scythe:
     fallback_name: "Diamentowa Kosa"
     lore:
@@ -510,8 +573,7 @@ items:
       - "Rzadka"
       - "&6---------------"
     dynamic_text:
-      replant_on: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
-      replant_off: "&8Nie sadzi ponownie zebranych upraw."
+      replant: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
   netherite_scythe:
     fallback_name: "Netherytowa Kosa"
     lore:
@@ -522,8 +584,7 @@ items:
       - "Epicka"
       - "&6---------------"
     dynamic_text:
-      replant_on: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
-      replant_off: "&8Nie sadzi ponownie zebranych upraw."
+      replant: "&3Automatycznie sadzi ponownie z dropu lub ekwipunku."
   crimson_sword:
     fallback_name: "Karmazynowy Miecz"
     lore:
@@ -533,16 +594,16 @@ items:
       - "&3Zadawane obrażenia ładują Karmazynową Aurę."
       - "&7Aktywne cechy:"
       - "{features}"
-      - "Legendarna"
+      - "Legendarny"
       - "&6---------------"
     features:
       edge: "&cKarmazynowe Ostrze: +{percent}% obrażeń"
       lifesteal: "&cKradzież życia: +{percent}%"
-      lifesteal_next: "&cKradzież życia: +{percent}% (nast. poziom: Lv {next_level}: +{next_percent}%)"
-      lifesteal_locked: "&8Kradzież życia: Odblokowuje się na 5 poziomie"
-      aura: "&4Karmazynowa Aura ({seconds}s): {drain} HP/s w promieniu {radius} bloków"
-      aura_next: "&4Karmazynowa Aura ({seconds}s): {drain} HP/s w promieniu {radius} bloków (nast. poziom: Lv {next_level}: {next_seconds}s, {next_drain} HP/s)"
-      aura_locked: "&8Karmazynowa Aura: Odblokowuje się na 10 poziomie"
+      lifesteal_next: "&cKradzież życia: +{percent}% (od poziomu {next_level}: +{next_percent}%)"
+      lifesteal_locked: "&8Kradzież życia: Odblokowuje się na poziomie 5"
+      aura: "&4Karmazynowa Aura ({seconds} s): {drain} HP/s w promieniu {radius} bloku"
+      aura_next: "&4Karmazynowa Aura ({seconds} s): {drain} HP/s w promieniu {radius} bloku (od poziomu {next_level}: {next_seconds} s, {next_drain} HP/s)"
+      aura_locked: "&8Karmazynowa Aura: Odblokowuje się na poziomie 10"
     dynamic_text:
       level_suffix: "[Poz. {level}]"
       max_xp: "MAKS"
@@ -560,74 +621,71 @@ items:
     fallback_name: "Kotwica"
     lore:
       - "&6---------------"
-      - "{snare_title}"
-      - "{snare_text}"
-      - "{hook_title}"
-      - "{hook_text_1}"
-      - "{hook_text_2}"
+      - "{snare}"
+      - "{hook}"
       - "Rzadka"
       - "&6---------------"
     dynamic_text:
-      snare_title_on: "&eZwykły Atak: &9Unieruchomienie"
-      snare_title_off: "&8Zwykły Atak: Unieruchomienie (wył.)"
-      snare_text_on: "&3Ciosy na krótko spowalniają i unieruchamiają cele."
-      snare_text_off: "&8Ciosy nie unieruchamiają celów."
-      hook_title_on: "&eUmiejętność: &9Zarzucenie Kotwicy"
-      hook_title_off: "&8Umiejętność: Zarzucenie Kotwicy (wył.)"
-      hook_text_1_on: "&3PPM rzuca kotwicę. Trafienie w blok"
-      hook_text_1_off: "&8PPM nie rzuca kotwicy."
-      hook_text_2_on: "&3przyciąga cię do niego; trafienie w byt przyciąga was do siebie."
-      hook_text_2_off: "&8Ta umiejętność jest wyłączona."
+      snare_title: "&eZwykły Atak: &9Unieruchomienie"
+      snare_text: "&3Ciosy przykuwają wroga do ziemi na {snare_seconds} s."
+      hook_title: "&eUmiejętność: &9Zarzucenie Kotwicy"
+      hook_text_1: "&3Prawy przycisk zarzuca kotwicę:"
+      hook_text_2: "&3zaczepiona o blok przyciąga cię do niego,"
+      hook_text_3: "&3a trafiony wróg i ty lecicie ku sobie."
   throwing_knife:
     fallback_name: "Nóż do Rzucania"
     lore:
       - "&6---------------"
       - "&eUmiejętność: &dRzut Nożem"
-      - "&3PPM rzuca nożem."
+      - "&3Prawy przycisk rzuca nożem."
       - "&3Chybione noże można podnieść z ziemi."
-      - "Pospolita"
+      - "Pospolity"
       - "&6---------------"
   stormcleaver:
     fallback_name: "Rozcinacz Burz"
     lore:
       - "&6---------------"
       - "&eUmiejętność: &bGromowe Uderzenie"
-      - "&3Trafienia gromadzą ładunki."
-      - "&3Przy pełnym naładowaniu kliknij PPM na ziemi, aby wybić się wysoko."
+      - "&3Trafienia wręcz gromadzą ładunki."
+      - "&3Przy pełnym naładowaniu kliknij prawym przyciskiem na ziemi, aby wybić się wysoko."
       - "&3Lądowanie wyzwala falę uderzeniową z błyskawicami."
-      - "Legendarna"
+      - "Legendarny"
       - "&6---------------"
   emberfang:
     fallback_name: "Ognisty Kieł"
     lore:
       - "&6---------------"
       - "&eCecha: &cŻarzące Uderzenie"
-      - "&3Zamienia część obrażeń wręcz na {fire_damage} obrażeń od ognia przy trafieniu; ochrona celu może zmniejszyć tę premię."
-      - "&3Trafienia mogą na krótko podpalić cel."
-      - "&cParzy właściciela, chyba że nosi element zbroi z zaklęciem Ochrona przed ogniem."
+      - "{ember}"
+      - "{ignite}"
+      - "&cParzy właściciela (½ ❤/s), chyba że nosi"
+      - "&celement zbroi z zaklęciem Ochrona przed ogniem."
       - "{handedness}"
       - "Epicki"
+      - "&6---------------"
     dynamic_text:
       two_handed: "&7Dwuręczny"
       one_handed: "&7Jednoręczny"
+      ember: "&3Każde trafienie zadaje +{fire_damage} obrażeń od ognia."
+      ignite: "&3Szansa na podpalenie celu: {ignite_chance}%."
   obsidian_glaive:
     fallback_name: "Obsydianowa Glewia"
     lore:
       - "&6---------------"
       - "{combo}"
-      - "&3Cięcia sięgają 4 bloków i trafiają pobliskie cele."
-      - "&3Z bliska (do 1,5 bloku): 30% obrażeń i mocniejsze odepchnięcie."
+      - "&3Cięcia sięgają 4 bloków i zahaczają"
+      - "&3też wrogów obok celu."
+      - "&3Trzymaj dystans: z bliska zadajesz 30%"
+      - "&3obrażeń, ale odpychasz wroga."
       - "{thrust}"
-      - "{lift}"
       - "{handedness}"
-      - "Rzadki"
+      - "Rzadka"
       - "&6---------------"
     dynamic_text:
       two_handed: "&7Dwuręczna"
       one_handed: "&7Jednoręczna"
       combo_thrust: "&eKombo: &bCięcie > Cięcie > Pchnięcie"
-      combo_cut: "&eKombo: &bCięcie > Cięcie > Cięcie"
-      thrust_on: "&3Pchnięcie przeszywa cele w linii do 4,5 bloku."
-      thrust_off: "&8Pchnięcie jest wyłączone."
-      lift_on: "&3Cele trafione pchnięciem zostają lekko podrzucone."
-      lift_off: "&8Pchnięcie nie podrzuca celów."
+      combo_cut: "&eAtak: &bCięcie"
+      thrust_1: "&3Co trzeci cios to pchnięcie, które przebija"
+      thrust_2: "&3wszystkich wrogów w linii do 4,5 bloku."
+      lift: "&3Przebici wrogowie zostają lekko podrzuceni."

@@ -25,7 +25,7 @@ public final class ObsidianGlaiveConfig {
                 List.of(text.config("obsidian_glaive.reset.lore"))));
         inventory.setItem(19, buttons.number(Material.DIAMOND_SWORD,
                 text.config("obsidian_glaive.settings.damage.name"), ObsidianGlaive.DAMAGE,
-                value -> text.unit("hp", ConfigText.number(value))));
+                value -> text.unit("hp", value)));
         inventory.setItem(20, buttons.stateToggle(text.config("obsidian_glaive.settings.stab.name"),
                 ObsidianGlaive.STAB_ENABLED, List.of(text.config("obsidian_glaive.settings.stab.description"))));
         inventory.setItem(21, buttons.stateToggle(text.config("obsidian_glaive.settings.stab_lift.name"),
