@@ -1,90 +1,105 @@
 # Pepe's Forge Items
 
-Detailed item and recipe reference for the current Pepe's Forge item set.
+Choose an item, learn its controls and find its crafting recipe below.
 
-Listed values are the defaults. Each item's **Configurable** table lists what server administrators can change in `/pepeforge config` or `config.yml`, with the default value; item lore shows the configured values.
+All values below are **plugin defaults**. Servers can change the settings listed under each item; item lore shows configured values.
 
-## Table of Contents
+In Minecraft, **1 ❤️ = 2 HP**.
 
-- [Chisel](#-chisel)
-- [Scythe](#-scythe)
-- [Wind Blade](#️-wind-blade)
-- [Greatsword](#️-greatsword)
-- [Rapier](#rapier)
-- [Crescent Bow](#-crescent-bow)
-- [Crescent Spear](#-crescent-spear)
-- [Crescent Khopesh](#-crescent-khopesh)
-- [Katana](#️-katana)
-- [Solar Shield](#️-solar-shield)
-- [Crimson Sword](#-crimson-sword)
-- [Anchor](#-anchor)
-- [Throwing Knife](#-throwing-knife)
-- [Stormcleaver](#-stormcleaver)
-- [Emberfang](#-emberfang)
-- [Obsidian Glaive](#obsidian-glaive)
-- [Repair and Combining](#repair-and-combining)
-- [Give Names](#give-names)
+## Choose an Item
+
+| Item | What it offers |
+| --- | --- |
+| [⚒️ Chisel](#chisel) | Cycle decorative block variants. |
+| [🌾 Scythe](#scythe) | Harvest and replant an area of crops. |
+| [🪽 Wind Blade](#wind-blade) | Gain speed and dash forward. |
+| [🗡 Greatsword](#greatsword) | Time your swings for wider attacks and frontal defense. |
+| [🗡️ Rapier](#rapier) | Switch between precise thrusts and sweeping cuts. |
+| [🏹 Crescent Bow](#crescent-bow) | Fire a three-arrow volley. |
+| [🔱 Crescent Spear](#crescent-spear) | Charge a burst of follow-up attacks. |
+| [🌙 Crescent Khopesh](#crescent-khopesh) | Release lunar slashes and gain a temporary shield. |
+| [🗡️ Katana](#katana) | Parry, reflect projectiles and counterattack. |
+| [☀️ Solar Shield](#solar-shield) | Store sunlight to retaliate against melee attackers. |
+| [🩸 Crimson Sword](#crimson-sword) | Level up a weapon with lifesteal and a draining aura. |
+| [⚓ Anchor](#anchor) | Snare enemies and grapple toward blocks or targets. |
+| [🗡️ Throwing Knife](#throwing-knife) | Throw consumable blades. |
+| [⚡ Stormcleaver](#stormcleaver) | Build charges for a leap and landing shockwave. |
+| [🔥 Emberfang](#emberfang) | Deal extra fire damage while managing self-burn. |
+| [⬛ Obsidian Glaive](#obsidian-glaive) | Chain sweeping cuts into a piercing thrust. |
+
+Also see [shared Crescent rules](#crescent-weapons), [repair and combining](#repair-and-combining), and [item commands](#item-commands).
+
+Server administrators can change **Server settings** through `/pepeforge config` or `config.yml`, except where marked `config.yml` only. See the [configuration guide](README.md#configuration) for administration details.
+
+<a id="chisel"></a>
 
 ## 🪚 Chisel
 
-Decorative utility tool for cycling supported block variants.
+Cycle decorative block variants without replacing them by hand.
 
-| Feature | Details |
-|---------|---------|
-| Use | Right-click a supported block to advance one decorative variant |
-| Reverse | Sneak + right-click to cycle backward |
-| Protection | Works only where you are allowed to place blocks; a refused conversion leaves the block unchanged and costs no durability |
+**Use:** Right-click a supported block to advance one variant. Sneak + right-click to go backward.
 
-**Crafting** (Shaped Recipe):
+**Requirement:** You must be allowed to place blocks at that location. A refused conversion leaves the block unchanged and costs no durability.
+
+**Crafting** (shaped recipe):
 
 ![Chisel](media/receipes/pepeforge_chisel.png)
 
+<a id="scythe"></a>
+
 ## 🌾 Scythe
 
-Farming tool for harvesting ripe crops and replanting them automatically.
+Harvest an area of ripe crops and replant as you go.
 
-| Tier | Harvest Area | Effect |
-|------|--------------------|--------|
-| **Iron Scythe** | 3×3 | Harvests ripe crops, replants from drops |
-| **Diamond Scythe** | 5×5 | Harvests ripe crops, replants from drops |
-| **Netherite Scythe** | 7×7 | Harvests ripe crops, replants from drops |
+| Tier | Harvest Area |
+| --- | --- |
+| Iron Scythe | 3×3 |
+| Diamond Scythe | 5×5 |
+| Netherite Scythe | 7×7 |
 
-**Supported Crops**:
-- Wheat
-- Carrots
-- Potatoes
-- Beetroots
-- Nether Wart
+**Use:** Break a ripe, supported crop with the Scythe in your main hand to harvest the surrounding area.
 
-Replant order: Uses harvested seeds first, then inventory fallback.
+Works with **Wheat, Carrots, Potatoes, Beetroots and Nether Wart**. Replanting uses harvested seeds first, then seeds from your inventory.
 
-**Configurable**
-
-| Setting | Default |
-|---------|---------|
-| Automatic Replanting | On |
-
-**Crafting** (Shaped Recipe):
+**Crafting** (shaped recipe):
 
 ![Scythe](media/receipes/pepeforge_scythe.gif)
 
 Netherite upgrade uses Smithing Table with Diamond Scythe + Netherite Ingot.
 
+<details>
+<summary>Server settings</summary>
+
+| Setting | Default |
+|---------|---------|
+| Automatic Replanting | On |
+
+</details>
+
+<a id="wind-blade"></a>
+
 ## ⚔️ Wind Blade
 
-Elemental melee weapons with speed effects.
+Elemental swords that grant speed and let you dash forward.
 
 | Tier | Attack Damage (HP) | Effect |
-|------|--------------------|--------|
-| **Iron Wind Blade** | 5 | Speed I for 2 seconds on hit |
-| **Diamond Wind Blade** | 6 | Speed I while holding |
-| **Netherite Wind Blade** | 7 | Speed I while holding + Speed II for 3 seconds on hit |
+| --- | --- | --- |
+| Iron Wind Blade | 5 | Speed I for 2 seconds on hit |
+| Diamond Wind Blade | 6 | Speed I while holding |
+| Netherite Wind Blade | 7 | Speed I while holding + Speed II for 3 seconds on hit |
 
-| Feature | Details |
-|---------|---------|
-| Dash | Right-click to dash forward, once every 5 seconds. Not available while gliding with an Elytra. Available on all tiers. |
+**Use:** Right-click to dash, once every **5 seconds**, on any tier.
 
-**Configurable**
+**Restriction:** Dashing is unavailable while gliding with an Elytra.
+
+**Crafting** (shaped recipe):
+
+![Wind Blade](media/receipes/pepeforge_wind_blade.gif)
+
+Netherite upgrade uses Smithing Table with Diamond Wind Blade + Netherite Ingot.
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -92,36 +107,52 @@ Elemental melee weapons with speed effects.
 | Dash Strength | 1.5 |
 | Dash While Gliding | Off |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Wind Blade](media/receipes/pepeforge_wind_blade.gif)
-
-Netherite upgrade uses Smithing Table with Diamond Wind Blade + Netherite Ingot.
+<a id="greatsword"></a>
 
 ## ⚔️ Greatsword
 
-Two-handed Momentum weapons for extended reach, widening area cuts, and space control. Area cuts land without aiming directly at a target.
+Build Momentum with timed swings to widen your attacks and control the space in front of you.
 
-| Tier | Attack Damage (HP) | Effect |
-|------|--------------------|--------|
-| **Iron Greatsword** | 6 | Same Momentum mechanics, lower damage |
-| **Diamond Greatsword** | 7 | Same Momentum mechanics, higher damage |
-| **Netherite Greatsword** | 8 | Same Momentum mechanics, highest damage |
+| Tier | Attack Damage (HP) |
+| --- | --- |
+| Iron Greatsword | 6 |
+| Diamond Greatsword | 7 |
+| Netherite Greatsword | 8 |
 
-| Feature | Details |
-|---------|---------|
-| Momentum | Charged swings build up to 5 Momentum stages. A swing counts as charged once the attack cooldown is almost full. A quiet cue sound tells you when to swing next, about half a second after each swing. |
-| Momentum Mode | In `WINDOW` mode, the next charged swing must follow shortly after the cue; the window opens a little before it. In `CONTINUOUS` mode, any charged swing made within the idle limit (1 second) keeps Momentum. |
-| Reach | 4 blocks instead of the usual 3, for direct hits and area cuts |
-| Sweeping Cut | Charged swings, including swings into the air and clicks on blocks, trigger a forward area attack with a wider arc at higher Momentum stages |
-| Cleave | Direct hits also damage nearby targets |
-| Defense | Active Momentum reduces incoming frontal damage |
-| Projectile Resistance | From the first Momentum stage, projectiles do not knock you back |
-| Micro Dash | From Momentum stage 2, every successful charged swing adds a short forward dash, whether or not it hits |
-| Break Penalty | An uncharged swing, a late swing or a timeout ends Momentum and briefly applies Mining Fatigue |
-| Two-Handed | Requires an empty off-hand for custom mechanics, and the off-hand arm swings along with each attack. |
+| Stat | Value |
+| --- | --- |
+| Attack Range | 4.0 blocks |
+| Sweeping Cut Range | 4.0 blocks |
 
-**Configurable**
+**Use:** Swing when the attack cooldown is almost full. A quiet cue tells you when to swing next, about half a second after each swing.
+
+**Requirement:** Keep your off-hand empty for custom mechanics. Both arms swing with each attack.
+
+All tiers share the same Momentum mechanics.
+
+**Building Momentum**
+
+Charged swings build up to **5 stages**. In the initial `WINDOW` mode, follow the cue promptly; the timing window opens a little before the sound. An uncharged swing, a late swing or a timeout ends Momentum and briefly applies Mining Fatigue.
+
+If the server selects `CONTINUOUS` mode, any charged swing within the **1-second** idle limit keeps Momentum.
+
+**What Momentum gives you**
+
+- **Sweeping Cut:** Charged swings attack an area in front of you, with a wider arc at higher stages. Swings into the air and clicks on blocks also trigger the cut; you do not need to aim directly at a target.
+- **Cleave:** Direct hits also damage nearby targets.
+- **Defense:** Active Momentum reduces frontal damage. From stage 1, projectiles no longer knock you back.
+- **Micro Dash:** From stage 2, each successful charged swing adds a short forward dash, even if it hits nothing.
+
+**Crafting** (shaped recipe):
+
+![Greatsword](media/receipes/pepeforge_greatsword.gif)
+
+Netherite upgrade uses Smithing Table with Diamond Greatsword + Netherite Ingot.
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -133,34 +164,50 @@ Two-handed Momentum weapons for extended reach, widening area cuts, and space co
 | Micro Dash Strength | 0.15 |
 | Two-Handed Rule | On |
 
-**Crafting** (Shaped Recipe):
-
-![Greatsword](media/receipes/pepeforge_greatsword.gif)
-
-Netherite upgrade uses Smithing Table with Diamond Greatsword + Netherite Ingot.
+</details>
 
 ## Rapier
 
-Fast swords combining precise thrusts with sweeping cuts.
+Switch between a precise thrust and a sweeping cut.
 
 | Tier | Attack Damage (HP) |
-|------|--------------------|
-| **Iron Rapier** | 5 |
-| **Diamond Rapier** | 6 |
-| **Netherite Rapier** | 7 |
-| **Ice Rapier** | 8 → 4 as the blade wears |
+| --- | --- |
+| Iron Rapier | 5 |
+| Diamond Rapier | 6 |
+| Netherite Rapier | 7 |
+| Ice Rapier | 8 → 4 as the blade wears |
 
-| Feature | Details |
-|---------|---------|
-| Controls | Left-click to attack. Sneak + right-click to switch between Thrust and Cut. |
-| Thrust | The mode of a new rapier. Hits a single target with 3.75-block reach. |
-| Cut | Sweeping cuts with normal sword reach. |
-| Attack Speed | 1.8 attacks per second. |
-| Frontal Bonus | Off unless enabled by the server. Then Thrust deals 20% more damage at 90% or greater attack charge within the target's front 120-degree cone. |
+| Stat | Value |
+| --- | --- |
+| Attack Range (Thrust) | 3.75 blocks |
+| Attack Range (Cut) | Normal sword range |
+| Attack Speed | 1.8 attacks per second |
 
-**Ice Rapier** has **96 durability points** and applies freezing (freeze meter 200) with both Thrust and Cut. Its damage falls from 8 to 4 HP as the blade wears.
+**Use:** Left-click to attack. **Sneak + right-click** to switch modes.
 
-**Configurable**
+| Mode | Effect |
+| --- | --- |
+| Thrust | The starting mode; hits one target. |
+| Cut | Sweeps nearby targets. |
+
+**Ice Rapier:** Both modes apply freezing (freeze meter **200**). The blade has **96 durability points**; its damage falls as it wears.
+
+**Optional frontal bonus:** If the server enables it, Thrust deals **20%** more damage at **90%** or greater attack charge while you are within the target's front **120-degree** cone.
+
+**Crafting** (shaped recipe):
+
+|   |   |   |
+|---|---|---|
+| Empty | Empty | Empty |
+| Stick | Iron Ingot | Iron Ingot |
+| Empty | Empty | Empty |
+
+The Diamond Rapier uses Diamonds and the Ice Rapier uses Ice in place of the Iron Ingots.
+
+Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -173,81 +220,105 @@ Fast swords combining precise thrusts with sweeping cuts.
 | Ice Rapier Maximum Durability | 96 |
 | Ice Rapier Freeze Meter | 200 |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-|   |   |   |
-|---|---|---|
-| Empty | Empty | Empty |
-| Stick | Iron Ingot | Iron Ingot |
-| Empty | Empty | Empty |
+<a id="crescent-weapons"></a>
 
-The Diamond Rapier uses Diamonds and the Ice Rapier uses Ice in place of the Iron Ingots.
+## 🎑 Crescent Weapons
 
-Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
+Crescent Bow, Crescent Spear and Crescent Khopesh share a day-and-night damage effect:
 
-### 🎑 Shared Crescent Rules
+| Condition | Damage change |
+| --- | --- |
+| Daytime | −1 HP |
+| Nighttime under open sky | +2 HP |
 
-The following rules apply only to Crescent Bow, Crescent Spear and Crescent Khopesh: each deals 1 less damage during the day and 2 bonus damage at night under open sky, when a faint pale glow circles the hand that holds it.
+A faint pale glow circles the hand holding the weapon when the nighttime bonus is active.
+
+<a id="crescent-bow"></a>
 
 ## 🏹 Crescent Bow
 
-Moon-themed ranged weapon that fires a three-arrow volley.
+Fire a three-arrow volley for a wider shot.
 
-| Feature | Details |
-|---------|---------|
-| Arrows | Fires a 3-arrow crescent spread (center + 2 sides). The side arrows fly 6 degrees off center. |
-| Ammo | Consumes 1 arrow per volley |
-| Visual | Subtly shimmers under moonlight |
+**Use:** Shoot as you would with a normal bow. Each volley consumes **1 arrow** and fires a center arrow plus two side arrows, each **6 degrees** off center.
 
-**Configurable**
+The bow subtly shimmers under moonlight and follows the [shared Crescent rules](#crescent-weapons).
+
+**Crafting** (shaped recipe):
+
+![Crescent Bow](media/receipes/pepeforge_crescent_bow.png)
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
 | Side Arrow Spread | 6 degrees |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Crescent Bow](media/receipes/pepeforge_crescent_bow.png)
+<a id="crescent-spear"></a>
 
 ## 🔱 Crescent Spear
 
-Moon-themed melee weapon with an armed follow-up burst.
+Build charges through melee attacks, then release a rapid follow-up burst.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 5 |
 
-| Feature | Details |
-|---------|---------|
-| Charge | Each successful attack on a mob or player adds a charge; 5 charges fill it. Partial charge loses one charge every 2 seconds; full charge stays ready until used. |
-| Active | The next melee hit at full charge triggers 2 rapid follow-up attacks. The final hit lightly knocks the target back and upward |
-| Visual | Subtly shimmers under moonlight |
+**Use:** Land **5 successful attacks** on mobs or players to fill the charge. Your **next melee hit** releases **2 rapid follow-up attacks**. The final hit knocks the target slightly back and upward.
 
-**Configurable** (in `config.yml` only)
+**Charge decay:** Partial charge loses one charge every **2 seconds**. Full charge stays ready until used.
+
+The spear subtly shimmers under moonlight and follows the [shared Crescent rules](#crescent-weapons).
+
+**Crafting** (shaped recipe):
+
+![Crescent Spear](media/receipes/pepeforge_crescent_spear.png)
+
+<details>
+<summary>Server settings (config.yml only)</summary>
 
 | Setting | Default |
 |---------|---------|
 | Required charges | 5 |
 | Follow-up attacks | 2 |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Crescent Spear](media/receipes/pepeforge_crescent_spear.png)
+<a id="crescent-khopesh"></a>
 
 ## 🌙 Crescent Khopesh
 
-Moon-themed melee weapon with a lunar slash and temporary shield.
+Trigger a lunar slash through repeated hits and gain a temporary shield.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 6 |
 
-| Feature | Details |
-|---------|---------|
-| Moonstrike | Every third hit on a mob or player deals 2.4 damage to other enemies nearby. In **Sweep** mode, a crescent arc cuts enemies just in front of you; in **Wave** mode, a moonlit wave travels forward and hits enemies in its path. |
-| Shield | Each mob or player hit by Moonstrike, including the target of the triggering hit, grants 0.5 shield HP, up to 4 HP. The shield lasts 4 seconds after the last gain. |
+**Use:** Every **third hit** on a mob or player triggers **Moonstrike**, dealing **2.4 HP** damage to other enemies in its area.
 
-**Configurable**
+| Moonstrike mode | Effect |
+| --- | --- |
+| Sweep | A crescent arc cuts enemies just in front of you. This is the initial server setting. |
+| Wave | A moonlit wave travels forward and hits enemies in its path, if selected by the server. |
+
+**Shield:** Each mob or player hit by Moonstrike, including the target of the triggering hit, grants **0.5 HP of shielding**, up to **4 HP**. The shield lasts **4 seconds** after the last gain.
+
+The khopesh follows the [shared Crescent rules](#crescent-weapons).
+
+**Crafting** (shaped recipe):
+
+| | | |
+|---|---|---|
+| Empty | Amethyst Shard | Empty |
+| Phantom Membrane | Amethyst Shard | Phantom Membrane |
+| Empty | Stick | Empty |
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -258,80 +329,95 @@ Moon-themed melee weapon with a lunar slash and temporary shield.
 | Wave Speed | 0.65 blocks per tick |
 | Shield Limit | 4 HP |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-| | | |
-|---|---|---|
-| Empty | Amethyst Shard | Empty |
-| Phantom Membrane | Amethyst Shard | Phantom Membrane |
-| Empty | Stick | Empty |
+<a id="katana"></a>
 
 ## 🗡️ Katana
 
-Two-handed parry weapon with increased attack reach.
+Parry attacks from the front and counter melee attackers.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 5 |
-| Attack Range Bonus | +0.5 blocks |
+| Attack Range | 3.5 blocks |
 
-| Feature | Details |
-|---------|---------|
-| Parry | Right-click to block melee attacks and projectiles from the front. A parry can be used again after 2 seconds. |
-| Reflection | Arrows, snowballs, eggs, llama spit, fireballs and wind charges are reflected back in your look direction. Reflected ender pearls still teleport their thrower. Tridents, potions, shulker bullets, wither skulls and other projectiles are only blocked, so tridents stay with their owner. |
-| Counterattack | Successful melee parries deal 1 damage and knock the attacker back. |
-| Two-Handed | Requires an empty off-hand, and the off-hand arm swings along with each attack. |
+**Use:** Right-click to parry melee attacks and projectiles. You can parry again after **2 seconds**.
 
-**Configurable**
+**Requirement:** Keep your off-hand empty. Both arms swing with each attack.
+
+**Counterattack:** A successful melee parry deals **1 HP** damage and knocks the attacker back.
+
+**Projectiles**
+
+- Arrows, snowballs, eggs, llama spit, fireballs and wind charges are reflected in your look direction.
+- Reflected ender pearls still teleport their thrower.
+- Tridents, potions, shulker bullets, wither skulls and other projectiles are blocked without reflection. Tridents stay with their owner.
+
+**Crafting** (shaped recipe):
+
+![Katana](media/receipes/pepeforge_katana.png)
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
 | Parry Cooldown | 2 seconds |
 | Two-Handed Rule | On |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Katana](media/receipes/pepeforge_katana.png)
+<a id="solar-shield"></a>
 
 ## ☀️ Solar Shield
 
-A legendary sun-blessed shield that charges passively in strong sky light.
+A legendary shield that stores sunlight and retaliates when it blocks a melee hit.
+
 *Ancient Cities were not always shrouded in darkness...*
 
-| Feature | Details |
-|---------|---------|
-| Capacity | Holds up to 3 charges. In strong sunlight, each charge takes up to 15 seconds to gain; darkness discharges each charge over 20 seconds. |
-| Passive Charging | Charges in strong daylight in either hand or dropped on the ground. |
-| Retaliation | When the shield stops a melee hit, 1 of its charges sets the attacker on fire for 4 seconds and triggers a 2-second blinding flashbang; mobs also lose their target and are slowed. Hits that get past the shield and area or aura damage do not trigger it. Where protection forbids igniting the attacker, nothing happens and no charge is spent. With a shield in each hand, the main-hand one blocks. |
-| Discharge | Loses charges in darkness and shade, in either hand or on the ground, and slowly while kept elsewhere in the inventory. |
-| Rarity | Legendary |
+**Use:** Let it charge in strong daylight, then block a melee attack with it. It charges in either hand or while dropped on the ground.
 
-**Configurable**
+**Charging and discharge**
+
+The shield holds **3 charges**. In strong sunlight, each charge takes up to **15 seconds** to gain. Darkness drains each charge over **20 seconds**. It also loses charge in shade and slowly while kept elsewhere in your inventory.
+
+**Retaliation**
+
+Blocking a melee hit spends **1 charge** to set the attacker on fire for **4 seconds** and trigger a **2-second** blinding flashbang. Mobs also lose their target and are slowed.
+
+
+**Crafting** (shaped recipe):
+
+![Solar Shield](media/receipes/pepeforge_solar_shield.png)
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
 | Charge Time | 15 seconds |
 | Retaliation Fire | 4 seconds |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Solar Shield](media/receipes/pepeforge_solar_shield.png)
+<a id="crimson-sword"></a>
 
 ## 🩸 Crimson Sword
 
-A legendary weapon that grows stronger through combat, feeding on the blood of its enemies.
+A legendary sword that gains levels through combat, unlocking lifesteal and a draining aura.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 7 |
 
-| Feature | Details |
-|---------|---------|
-| Acquisition | Boss Drop / Quest Reward |
-| Experience Source | Damage dealt to mobs and players. Armor stands grant no experience or lifesteal, and the Crimson Aura ignores them. |
-| Passive Scaling | +1% Damage per weapon level (up to +30% at level 30) |
+Each weapon level adds **1% damage** to the base damage above, up to **30% at level 30**.
 
-**Progression**:
+**Use:** Deal damage to mobs and players to gain weapon experience. From **level 10**, every **20 HP** of damage dealt with the sword automatically activates Crimson Aura or refreshes its remaining duration.
+
+**Crimson Aura:** Drains nearby mobs and players and heals you for the health drained. Keep a Crimson Sword in your main hand for the aura to work; putting it away does not pause its timer. Aura damage does not charge another aura.
+
+Armor stands grant no experience or lifesteal, and the aura ignores them.
 
 | Level | Effect |
 |-------|--------|
@@ -342,26 +428,47 @@ A legendary weapon that grows stronger through combat, feeding on the blood of i
 | **25** | Lifesteal: 10% of damage dealt. |
 | **30** | Crimson Aura (30s): Drains 3 HP/s from entities within 2.5 blocks. |
 
-**Configurable**
+**Acquisition:** No built-in crafting recipe. Server administrators can provide the sword through [`/pepeforge give` or the items menu](README.md#commands); any boss drops or quest rewards depend on the server.
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
 | Experience Multiplier (experience each level requires) | 1.0 |
 
+</details>
+
+<a id="anchor"></a>
+
 ## ⚓ Anchor
 
-A heavy, slow-swinging marine weapon with crowd-control capability and a grappling-hook active utility.
+A slow-swinging weapon that snares enemies in melee or throws a grappling hook to close the distance.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 8 |
 
-| Feature | Details |
-|---------|---------|
-| Snare | Melee attacks lock the target in place for 2 seconds and prevent jumping, wrapping their feet in a visual coral display. The same target can be snared again after 5 seconds. |
-| Hook | Right-click launches the anchor as a projectile with a 20-block range, once every 5 seconds. Each player can have only one anchor in flight at a time. Hitting a block pulls you to it. Hitting a living entity deals 1 damage and can pull you and the target together. Shield blocks still allow pulling. The anchor returns after the flight; if the inventory cannot hold it, it drops at the impact or logout location. |
+**Use:** Melee attacks snare your target. **Right-click** to throw the Anchor up to **20 blocks**, once every **5 seconds**.
 
-**Configurable**
+**Snare**
+
+A hit locks the target in place and prevents jumping for **2 seconds**, with coral appearing around their feet. The same target can be snared again after **5 seconds**.
+
+**Hook**
+
+- Hit a block to pull yourself toward it.
+- Hit a living entity to deal **1 HP** damage and potentially pull you and the target together. A shield block still allows pulling.
+- You can have only **one Anchor in flight** at a time.
+
+The Anchor returns after the flight. If your inventory cannot hold it, it drops at the impact or logout location.
+
+**Crafting** (shaped recipe):
+
+![Anchor](media/receipes/pepeforge_anchor.png)
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -372,50 +479,60 @@ A heavy, slow-swinging marine weapon with crowd-control capability and a grappli
 | Hook Cooldown | 5 seconds |
 | Range | 20 blocks |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Anchor](media/receipes/pepeforge_anchor.png)
+<a id="throwing-knife"></a>
 
 ## 🗡️ Throwing Knife
 
-A consumable ranged weapon that's perfect for finishing off fleeing enemies or opening a fight from a distance.
+A consumable ranged weapon for opening a fight or finishing a fleeing enemy.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 5 |
 
-| Feature | Details |
-|---------|---------|
-| Throwing | Right-click to throw one knife from the stack, once every 0.4 seconds. |
+**Use:** Right-click to throw one knife from the stack, once every **0.4 seconds**. Each throw consumes one knife.
 
-**Configurable**
+**Crafting** (shaped recipe):
+
+![Throwing Knife](media/receipes/pepeforge_throwing_knife.png)
+
+The recipe produces 4 knives. `/pepeforge give` and the items menu hand out a full stack of 16 knives.
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
 | Damage | 5 HP |
 | Throw Cooldown | 0.4 seconds |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Throwing Knife](media/receipes/pepeforge_throwing_knife.png)
-
-The recipe produces 4 knives. `/pepeforge give` and the items menu hand out a full stack of 16 knives.
+<a id="stormcleaver"></a>
 
 ## ⚡ Stormcleaver
 
-A legendary diamond axe with an aggressive charge-and-leap combat loop.
+A legendary diamond axe that builds charges through melee hits for a thunderous leap.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 9 |
 
-| Feature | Details |
-|---------|---------|
-| Static Charge | Each successful attack on a mob or player adds a charge; 5 charges fill it. Partial charge loses one charge every 2 seconds; full charge stays ready until used. |
-| Thunder Leap | Right-click while grounded at full charge to launch upward. Landing creates an 8-block, 6-damage knockback shockwave and lightning strikes. A blocked ceiling triggers the impact immediately. |
-| Protection | Shockwave damage respects region and PvP protection and never ignites blocks. |
+**Use:** Land **5 successful attacks** on mobs or players, then **right-click while grounded** to use Thunder Leap.
 
-**Configurable**
+**Static Charge:** Partial charge loses one charge every **2 seconds**. Full charge stays ready until used.
+
+**Thunder Leap:** Launch upward, then land to create an **8-block** shockwave that deals **6 HP** damage, knocks enemies back and produces lightning strikes. Hitting a blocked ceiling triggers the impact immediately.
+
+The shockwave respects region and PvP protection and never ignites blocks.
+
+**Crafting** (shaped recipe):
+
+![Stormcleaver](media/receipes/pepeforge_stormcleaver.png)
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -423,27 +540,35 @@ A legendary diamond axe with an aggressive charge-and-leap combat loop.
 | Jump Multiplier | 1.5 |
 | Charge Decay | 2 seconds |
 
-**Crafting** (Shaped Recipe):
+</details>
 
-![Stormcleaver](media/receipes/pepeforge_stormcleaver.png)
+<a id="emberfang"></a>
 
 ## 🔥 Emberfang
 
-A blade of hardened magma that burns both its targets and careless wielders.
+A magma blade that burns enemies and an unprotected wielder.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 5 |
-| Attack Range Bonus | +0.25 blocks |
+| Attack Range | 3.25 blocks |
 
-| Feature | Details |
-|---------|---------|
-| Ember Strike | Strikes deal 4 additional fire damage. Fire Protection on the target's armor reduces it, and Fire Resistance blocks it. |
-| Ignition | Strikes have a 5% chance to set the target ablaze for 2 seconds. |
-| Two-Handed | Off unless enabled by the server. Then Ember Strike and Ignition require an empty off-hand, and the off-hand arm swings along with each attack. |
-| Self-Burn | Burns its wielder for ½ heart per second unless they wear at least one armor piece enchanted with **Fire Protection**. |
+Ember Strike adds **4 HP** fire damage.
 
-**Configurable**
+**Use:** Strike enemies in melee to apply Ember Strike. Each strike also has a **5%** chance to ignite the target for **2 seconds**.
+
+**Self-burn:** You lose **1 HP per second** unless you wear at least one armor piece enchanted with **Fire Protection**.
+
+The target's Fire Protection reduces Ember Strike damage; Fire Resistance blocks that bonus damage.
+
+**Optional two-handed rule:** If the server enables it, Ember Strike and Ignition require an empty off-hand, and both arms swing with each attack.
+
+**Crafting** (shaped recipe):
+
+![Emberfang](media/receipes/pepeforge_emberfang.png)
+
+<details>
+<summary>Server settings</summary>
 
 | Setting | Default |
 |---------|---------|
@@ -451,35 +576,30 @@ A blade of hardened magma that burns both its targets and careless wielders.
 | Ignite Chance | 5% |
 | Two-Handed Rule | Off |
 
-**Crafting** (Shaped Recipe):
-
-![Emberfang](media/receipes/pepeforge_emberfang.png)
+</details>
 
 ## Obsidian Glaive
 
-A two-handed obsidian polearm combining sweeping strikes with a piercing thrust.
+A two-handed polearm that combines sweeping cuts with a piercing thrust.
 
 | Stat | Value |
-|------|-------|
+| --- | --- |
 | Attack Damage (HP) | 7 |
+| Attack Range (Cut) | 4 blocks |
+| Attack Range (Thrust) | 4.5 blocks |
 
-| Feature | Details |
-|---------|---------|
-| Combo | Cut → Cut → Thrust. Resets after 8 seconds without a successful hit or when unequipped. |
-| Cut | Sweeps nearby targets within a 4-block range. Targets closer than the 1.5-block close range take 30% damage with extra knockback. Cut knockback respects knockback resistance. |
-| Thrust | Pierces enemies in a line up to 4.5 blocks, with no minimum range. Targets hit by Thrust are briefly lifted off the ground. |
-| Two-Handed | Requires an empty off-hand for custom mechanics and extended reach, and the off-hand arm swings along with each attack. Occupying the off-hand resets the combo. |
+**Use:** Land attacks to follow the combo **Cut → Cut → Thrust**.
 
-**Configurable**
+**Requirement:** Keep your off-hand empty for custom mechanics and extended reach. Both arms swing with each attack. Occupying the off-hand resets the combo.
 
-| Setting | Default |
-|---------|---------|
-| Damage | 7 HP |
-| Thrust Attack (without it the combo is Cut → Cut → Cut) | On |
-| Thrust Lift | On |
-| Two-Handed Rule | On |
+| Attack | Effect |
+| --- | --- |
+| Cut | Sweeps nearby targets. Targets closer than 1.5 blocks take only 30% damage, with extra knockback. |
+| Thrust | Pierces enemies in a line and briefly lifts them off the ground. No minimum range. |
 
-**Crafting** (Shaped Recipe):
+The combo resets after **8 seconds** without a successful hit or when you unequip the weapon. Cut knockback respects knockback resistance.
+
+**Crafting** (shaped recipe):
 
 |   |   |   |
 |---|---|---|
@@ -488,6 +608,18 @@ A two-handed obsidian polearm combining sweeping strikes with a piercing thrust.
 | Stick | Empty | Empty |
 
 The mirrored layout also works.
+
+<details>
+<summary>Server settings</summary>
+
+| Setting | Default |
+|---------|---------|
+| Damage | 7 HP |
+| Thrust Attack (without it the combo is Cut → Cut → Cut) | On |
+| Thrust Lift | On |
+| Two-Handed Rule | On |
+
+</details>
 
 ## Repair and Combining
 
@@ -505,6 +637,6 @@ An anvil or grindstone combines a Pepe's Forge item only with another copy of th
 
 The custom repair materials need Paper or a fork of it. On Spigot, items repair with the material of their vanilla base item.
 
-## Give Names
+## Item Commands
 
-The `/pepeforge give` command and its available item IDs are documented in the [Commands section of `README.md`](README.md#commands).
+Use `/pepeforge items` to open the items menu or `/pepeforge give` to give an item. Available item IDs, command arguments and permissions are documented in the [Commands section of `README.md`](README.md#commands).
