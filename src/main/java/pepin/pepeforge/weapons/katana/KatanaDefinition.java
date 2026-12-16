@@ -26,7 +26,7 @@ public final class KatanaDefinition {
 
     public static final double ATTACK_DAMAGE = 5.0;
     public static final double ATTACK_SPEED = 2.4;
-    public static final double ATTACK_RANGE_BONUS = 0.75;
+    public static final double ATTACK_RANGE_BONUS = 0.5;
     public static final double VISUAL_SCALE = 1.25;
 
     public static final int PARRY_DURATION_TICKS = 12;

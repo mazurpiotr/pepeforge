@@ -21,7 +21,9 @@ public final class EmberfangItemCreator implements ItemCreator {
             EmberfangDefinition.LORE_LINE_COUNT, EmberfangDefinition.RARITY, EmberfangDefinition.NAME_COLOR,
             EmberfangDefinition.CUSTOM_MODEL_DATA, EmberfangDefinition.MODEL_KEY,
             List.of(new ItemAttributeSpec(Attribute.ATTACK_DAMAGE, "attack_damage",
-                    EmberfangDefinition.ATTACK_DAMAGE_ATTRIBUTE)));
+                            EmberfangDefinition.ATTACK_DAMAGE_ATTRIBUTE),
+                    new ItemAttributeSpec(Attribute.ENTITY_INTERACTION_RANGE, "attack_range",
+                            EmberfangDefinition.ATTACK_RANGE_BONUS)));
 
     public EmberfangItemCreator(BaseItemBuilder builder, EmberfangItemUpdater updater) {
         this.builder = Objects.requireNonNull(builder);

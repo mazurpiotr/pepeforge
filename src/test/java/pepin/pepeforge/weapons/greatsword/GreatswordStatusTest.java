@@ -84,7 +84,7 @@ class GreatswordStatusTest {
             AttributeModifier own = mock(AttributeModifier.class);
             AttributeModifier foreign = mock(AttributeModifier.class);
             when(own.getKey()).thenReturn(new NamespacedKey("pepeforge", "greatsword_reach_bonus"));
-            when(own.getAmount()).thenReturn(0.45D);
+            when(own.getAmount()).thenReturn(GreatswordListener.FIXED_REACH_BONUS);
             when(foreign.getKey()).thenReturn(new NamespacedKey("other", "reach"));
             when(reach.getModifiers()).thenReturn(Set.of(own, foreign));
             when(fixture.player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE)).thenReturn(reach);
@@ -218,7 +218,7 @@ class GreatswordStatusTest {
             AttributeModifier reachModifier = mock(AttributeModifier.class);
             AttributeModifier knockbackModifier = mock(AttributeModifier.class);
             when(reachModifier.getKey()).thenReturn(new NamespacedKey("pepeforge", "greatsword_reach_bonus"));
-            when(reachModifier.getAmount()).thenReturn(0.45D);
+            when(reachModifier.getAmount()).thenReturn(GreatswordListener.FIXED_REACH_BONUS);
             when(knockbackModifier.getKey()).thenReturn(new NamespacedKey("pepeforge", "greatsword_projectile_knockback"));
             when(reach.getModifiers()).thenReturn(Set.of(reachModifier));
             when(knockback.getModifiers()).thenReturn(Set.of(knockbackModifier));

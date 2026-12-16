@@ -88,8 +88,8 @@ public final class GreatswordListener implements Listener, TwoHandedEquipmentHan
      * network jitter are tolerated; a swing this soon after the previous one could not be charged anyway.
      */
     private static final int DIG_CONTINUATION_TICKS = 3;
-    private static final double FIXED_REACH_BONUS = 0.45D;
-    private static final double AREA_ATTACK_RANGE = 3.45D;
+    static final double FIXED_REACH_BONUS = 1.0D;
+    private static final double AREA_ATTACK_RANGE = 4.0D;
     private static final double AREA_BASE_ARC_DEGREES = 70.0D;
     private static final double AREA_STAGE_ARC_DEGREES = 14.0D;
     private static final int AREA_MAX_TARGETS = 6;
