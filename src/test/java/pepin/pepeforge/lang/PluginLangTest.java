@@ -119,6 +119,37 @@ class PluginLangTest {
     }
 
     @Test
+    void unchangedBundledLanguageFilesAreNotBackedUpOnRestart() throws IOException {
+        Path langDirectory = Files.createDirectories(dataFolder.resolve("lang"));
+        String english = "messages:\n  version: Current English\n  only_english: Fallback\n";
+        String polish = "messages:\n  version: Aktualny polski\n";
+
+        JavaPlugin plugin = mock(JavaPlugin.class);
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("language", "pl_pl");
+        when(plugin.getConfig()).thenReturn(config);
+        when(plugin.getDataFolder()).thenReturn(dataFolder.toFile());
+        when(plugin.getLogger()).thenReturn(Logger.getLogger("PluginLangTest"));
+        PluginDescriptionFile description = mock(PluginDescriptionFile.class);
+        when(description.getVersion()).thenReturn("1.5.0");
+        when(plugin.getDescription()).thenReturn(description);
+        when(plugin.getResource("lang/en_us.yml")).thenAnswer(invocation -> new ByteArrayInputStream(
+                english.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        when(plugin.getResource("lang/pl_pl.yml")).thenAnswer(invocation -> new ByteArrayInputStream(
+                polish.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        new PluginLang(plugin);
+        PluginLang restarted = new PluginLang(plugin);
+
+        assertEquals("Fallback", restarted.text("messages.only_english"));
+        assertEquals(polish, Files.readString(langDirectory.resolve("pl_pl.yml")));
+        assertEquals(english, Files.readString(langDirectory.resolve("en_us.yml")));
+        try (var files = Files.list(langDirectory)) {
+            assertTrue(files.noneMatch(file -> file.getFileName().toString().contains(".backup-")));
+        }
+    }
+
+    @Test
     void selectLanguageAcceptsAvailableLanguageCaseInsensitively() {
         assertEquals("pl_pl", PluginLang.selectLanguage(" PL_PL ", Set.of("en_us", "pl_pl")));
     }

@@ -1,6 +1,5 @@
 package pepin.pepeforge.weapons.anchor;
 
-import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -442,8 +441,8 @@ public final class AnchorListener implements Listener {
                 velocity.setY(velocity.getY() - 0.05D); // gravity (0.05 blocks/tick²)
                 velocity.multiply(0.99D); // drag (0.99 multiplier)
 
-                if (SchedulerCompat.isRegionized() && (!Bukkit.isOwnedByCurrentRegion(oldLoc, 1)
-                        || !Bukkit.isOwnedByCurrentRegion(currentLoc, 1))) {
+                if (!SchedulerCompat.isOwnedByCurrentRegion(oldLoc, 1)
+                        || !SchedulerCompat.isOwnedByCurrentRegion(currentLoc, 1)) {
                     cleanup();
                     return;
                 }

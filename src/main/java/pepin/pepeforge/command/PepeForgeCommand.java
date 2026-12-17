@@ -95,10 +95,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(lang.message("messages.command.no_permission"));
                 return true;
             }
-            org.bukkit.plugin.Plugin plugin = Bukkit.getPluginManager().getPlugin("PepeForge");
-            if (plugin instanceof pepin.pepeforge.PepeForgePlugin pepePlugin) {
-                sender.sendMessage(lang.message(pepePlugin.reloadPlugin().messageKey()));
-            }
+            sender.sendMessage(lang.message(plugin.reloadPlugin().messageKey()));
             return true;
         }
 
@@ -141,24 +138,21 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             String action = args[1].toLowerCase(java.util.Locale.ROOT);
-            org.bukkit.plugin.Plugin plugin = Bukkit.getPluginManager().getPlugin("PepeForge");
-            if (plugin != null) {
-                if ("on".equals(action)) {
-                    itemMigrator.setActive(true);
-                    plugin.getConfig().set("migration.enabled", true);
-                    plugin.saveConfig();
-                    sender.sendMessage(lang.message("messages.command.migration.enabled"));
-                } else if ("pause".equals(action)) {
-                    itemMigrator.setActive(false);
-                    sender.sendMessage(lang.message("messages.command.migration.paused"));
-                } else if ("disable".equals(action) || "off".equals(action)) {
-                    itemMigrator.setActive(false);
-                    plugin.getConfig().set("migration.enabled", false);
-                    plugin.saveConfig();
-                    sender.sendMessage(lang.message("messages.command.migration.disabled"));
-                } else {
-                    sender.sendMessage(lang.message("messages.command.migration.invalid"));
-                }
+            if ("on".equals(action)) {
+                itemMigrator.setActive(true);
+                plugin.getConfig().set("migration.enabled", true);
+                plugin.saveConfig();
+                sender.sendMessage(lang.message("messages.command.migration.enabled"));
+            } else if ("pause".equals(action)) {
+                itemMigrator.setActive(false);
+                sender.sendMessage(lang.message("messages.command.migration.paused"));
+            } else if ("disable".equals(action) || "off".equals(action)) {
+                itemMigrator.setActive(false);
+                plugin.getConfig().set("migration.enabled", false);
+                plugin.saveConfig();
+                sender.sendMessage(lang.message("messages.command.migration.disabled"));
+            } else {
+                sender.sendMessage(lang.message("messages.command.migration.invalid"));
             }
             return true;
         }

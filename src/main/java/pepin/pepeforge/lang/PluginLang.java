@@ -72,7 +72,10 @@ public final class PluginLang {
                 );
                 messages.setDefaults(fallback);
                 messages.options().copyDefaults(true);
-                messages.save(targetFile);
+                // Bundled files must stay byte-identical to the JAR copy, or the next start backs them up again.
+                if (bundledLanguage == null) {
+                    messages.save(targetFile);
+                }
             }
         } catch (IOException exception) {
             plugin.getLogger().warning("Could not update language defaults in " + targetFile.getName() + ": "

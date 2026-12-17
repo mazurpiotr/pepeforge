@@ -86,6 +86,10 @@ public final class SchedulerCompat {
         return !REGIONIZED || Bukkit.isOwnedByCurrentRegion(entity);
     }
 
+    public static boolean isOwnedByCurrentRegion(Location location, int squareRadiusChunks) {
+        return !REGIONIZED || Bukkit.isOwnedByCurrentRegion(location, squareRadiusChunks);
+    }
+
     public static boolean isOwnedByCurrentRegion(org.bukkit.World world,
             int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
         return !REGIONIZED || Bukkit.isOwnedByCurrentRegion(world, minChunkX, minChunkZ, maxChunkX, maxChunkZ);
