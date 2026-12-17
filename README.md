@@ -84,7 +84,7 @@ A: The pack keeps custom models in the `pepeforge` namespace and does not replac
 
 Use `/pepeforge config` to enable items, manage recipes and adjust supported mechanics, or edit `plugins/PepeForge/config.yml`. Menu changes are saved automatically. Run `/pepeforge reload` after changing settings; some changes only take effect after a reload.
 
-Disabling an item also disables its recipes. Enabled items can have their recipes disabled separately. The menu shows setting defaults and allowed ranges; `config.yml` lists the available options. See [ITEMS.md](ITEMS.md) for item mechanics, configurable values and recipes.
+Disabling an item also disables its recipes. Enabled items can have their recipes disabled separately; for netherite tiers this switch, shown as the upgrade, controls the smithing upgrade. The menu shows setting defaults and allowed ranges; `config.yml` lists the available options. See [ITEMS.md](ITEMS.md) for item mechanics, configurable values and recipes.
 
 Updates add missing default settings while preserving existing values. Invalid setting values are reported in the console. If YAML is malformed or a reload fails, check the console, correct the configuration and run `/pepeforge reload` again. Invalid YAML files are left untouched; `config.default.yml` and `config.last-good.yml` are available beside `config.yml` for recovery.
 

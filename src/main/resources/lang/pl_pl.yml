@@ -78,8 +78,15 @@ messages:
       item_disabled: "&cWYŁĄCZONY"
       item_enabled: "&fPrzedmiot: {state}"
       recipe_enabled: "&fReceptura: {state}"
+      upgrade_enabled: "&fUlepszenie: {state}"
       back: "&eWróć"
       next: "&eDalej"
+      click_configure: "&eKliknij, aby skonfigurować"
+      family_tile: "&6{family}"
+      family_tier: "&7{tier}: {state}"
+      family_shared:
+        title: "&6Ustawienia wspólne"
+        lore: "&7Dotyczą wszystkich trzech wariantów"
       state:
         enabled: "&aWŁĄCZONE"
         disabled: "&cWYŁĄCZONE"
@@ -143,6 +150,39 @@ messages:
           other: "{value} ataku/s"
         multiplier: "x{value}"
         milliseconds: "{value} ms"
+    families:
+      rapier:
+        name: "Rapiery"
+        enabled: "&awłączony"
+        disabled: "&cwyłączony"
+        tiers:
+          iron: "Żelazny"
+          diamond: "Diamentowy"
+          netherite: "Netherytowy"
+      wind_blade:
+        name: "Ostrza Wiatru"
+        enabled: "&awłączone"
+        disabled: "&cwyłączone"
+        tiers:
+          iron: "Żelazne"
+          diamond: "Diamentowe"
+          netherite: "Netherytowe"
+      greatsword:
+        name: "Wielkie Miecze"
+        enabled: "&awłączony"
+        disabled: "&cwyłączony"
+        tiers:
+          iron: "Żelazny"
+          diamond: "Diamentowy"
+          netherite: "Netherytowy"
+      scythe:
+        name: "Kosy"
+        enabled: "&awłączona"
+        disabled: "&cwyłączona"
+        tiers:
+          iron: "Żelazna"
+          diamond: "Diamentowa"
+          netherite: "Netherytowa"
     anchor:
       reset:
         title: "&cPrzywróć ustawienia Kotwicy"
@@ -218,8 +258,7 @@ messages:
     rapier:
       reset:
         title: "&cPrzywróć ustawienia rapierów"
-        lore: "&7Przywraca wspólne ustawienia wszystkich trzech rapierów"
-      family_description: "&7Konfiguracja rodziny rapierów"
+        lore: "&7Przywraca obrażenia i wspólne ustawienia wszystkich trzech rapierów"
       settings:
         frontal_bonus:
           name: "Premia z przodu"

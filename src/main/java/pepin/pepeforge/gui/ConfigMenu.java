@@ -1,7 +1,10 @@
 package pepin.pepeforge.gui;
 
-import java.util.Objects;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
 import org.jspecify.annotations.NonNull;
 
@@ -33,7 +36,16 @@ public final class ConfigMenu {
                 text.common("menu_title")));
 
         int slot = 0;
+        Set<ItemFamily> shownFamilies = EnumSet.noneOf(ItemFamily.class);
         for (String itemId : itemRegistry.itemIds()) {
+            Optional<ItemFamily> family = ItemFamily.of(itemId);
+            if (family.isPresent()) {
+                if (shownFamilies.add(family.get())) {
+                    inventory.setItem(slot++,
+                            FamilyConfigMenu.createTile(family.get(), itemFactory, itemAvailability, lang));
+                }
+                continue;
+            }
             ItemStack item = itemFactory.create(itemId);
             if (!itemAvailability.isEnabled(itemId)) {
                 ItemMeta meta = item.getItemMeta();

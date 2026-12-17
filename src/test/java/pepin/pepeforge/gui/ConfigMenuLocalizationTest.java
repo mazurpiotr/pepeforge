@@ -3,6 +3,7 @@ package pepin.pepeforge.gui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.Inventory;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import pepin.pepeforge.config.setting.ConfigSpec;
@@ -66,12 +69,24 @@ class ConfigMenuLocalizationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            ItemIds.ANCHOR, ItemIds.IRON_WIND_BLADE, ItemIds.IRON_RAPIER, ItemIds.ICE_RAPIER,
-            ItemIds.IRON_GREATSWORD, ItemIds.STORMCLEAVER, ItemIds.EMBERFANG, ItemIds.OBSIDIAN_GLAIVE,
+            ItemIds.ANCHOR, ItemIds.ICE_RAPIER, ItemIds.STORMCLEAVER, ItemIds.EMBERFANG, ItemIds.OBSIDIAN_GLAIVE,
             ItemIds.CRESCENT_KHOPESH})
     void itemMenusAreFullyTranslated(String itemId) {
         when(availability.isEnabled(itemId)).thenReturn(true);
         assertTranslated(ItemConfigMenu.create(itemId, availability, plugin, polish), itemId);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ItemFamily.class)
+    void familyMenusAndTilesAreFullyTranslated(ItemFamily family) {
+        ItemFactory factory = mock(ItemFactory.class);
+        when(factory.create(anyString())).thenAnswer(call -> new ItemStack(Material.IRON_SWORD));
+        when(availability.isEnabled(anyString())).thenReturn(true);
+
+        assertTranslated(FamilyConfigMenu.create(family, factory, availability, plugin, polish), family.name());
+        Inventory tile = Bukkit.createInventory(null, 9);
+        tile.setItem(0, FamilyConfigMenu.createTile(family, factory, availability, polish));
+        assertTranslated(tile, family.name() + " tile");
     }
 
     @Test
@@ -79,10 +94,13 @@ class ConfigMenuLocalizationTest {
         config.set(ConfigSpec.Greatsword.MOMENTUM_MODE.path(), "CONTINUOUS");
         config.set(ConfigSpec.CrescentKhopesh.MOONSTRIKE_MODE.path(), "WAVE");
 
-        Inventory greatsword = ItemConfigMenu.create(ItemIds.IRON_GREATSWORD, availability, plugin, polish);
+        ItemFactory factory = mock(ItemFactory.class);
+        when(factory.create(anyString())).thenAnswer(call -> new ItemStack(Material.IRON_SWORD));
+        Inventory greatsword = FamilyConfigMenu.create(ItemFamily.GREATSWORD, factory, availability, plugin, polish);
         Inventory khopesh = ItemConfigMenu.create(ItemIds.CRESCENT_KHOPESH, availability, plugin, polish);
 
-        assertTrue(greatsword.getItem(23) != null, "The idle limit button is shown in CONTINUOUS mode");
+        assertTrue(greatsword.getItem(FamilyConfigMenu.SHARED_OFFSET + 23) != null,
+                "The idle limit button is shown in CONTINUOUS mode");
         assertTranslated(greatsword, "greatsword CONTINUOUS");
         assertTranslated(khopesh, "khopesh WAVE");
     }

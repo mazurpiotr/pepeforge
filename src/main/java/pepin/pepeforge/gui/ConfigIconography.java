@@ -6,6 +6,7 @@ import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
 import org.jspecify.annotations.NonNull;
@@ -20,6 +21,7 @@ public final class ConfigIconography {
     public static final @NonNull Material DURATION = Material.REPEATER;
     public static final @NonNull Material CHARGES = Material.LIGHTNING_ROD;
     public static final @NonNull Material DECAY = Material.CLOCK;
+    public static final @NonNull Material SHARED = Material.BOOK;
 
     private ConfigIconography() {
     }
@@ -33,6 +35,7 @@ public final class ConfigIconography {
                 new Pattern(color, PatternType.GRADIENT),
                 new Pattern(DyeColor.BLACK, PatternType.BORDER)));
         meta.setDisplayName(displayName);
+        hidePatternTooltip(meta);
         button.setItemMeta(meta);
         return button;
     }
@@ -46,6 +49,7 @@ public final class ConfigIconography {
                 new Pattern(DyeColor.WHITE, PatternType.SQUARE_BOTTOM_RIGHT),
                 new Pattern(DyeColor.WHITE, PatternType.STRIPE_RIGHT)));
         meta.setDisplayName(displayName);
+        hidePatternTooltip(meta);
         button.setItemMeta(meta);
         return button;
     }
@@ -60,7 +64,14 @@ public final class ConfigIconography {
                 new Pattern(DyeColor.BLUE, PatternType.SQUARE_BOTTOM_LEFT),
                 new Pattern(DyeColor.BLUE, PatternType.BORDER)));
         meta.setDisplayName(displayName);
+        hidePatternTooltip(meta);
         button.setItemMeta(meta);
         return button;
+    }
+
+    /** Hides the banner pattern lines (such as "Green Top Half") that the client lists under the button name. */
+    @SuppressWarnings("deprecation")
+    private static void hidePatternTooltip(BannerMeta meta) {
+        meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
     }
 }

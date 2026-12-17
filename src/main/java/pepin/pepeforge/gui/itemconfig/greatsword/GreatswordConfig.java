@@ -23,34 +23,35 @@ public final class GreatswordConfig {
         this.text = text;
     }
 
-    public void build(Inventory inventory) {
+    /** Builds the shared settings into slots 18-25 of a section placed at {@code offset}. */
+    public void build(Inventory inventory, int offset) {
         SettingButtons buttons = new SettingButtons(text, plugin.getConfig());
-        inventory.setItem(18, buttons.reset(text.config("greatsword.reset.title"),
+        inventory.setItem(offset + 18, buttons.reset(text.config("greatsword.reset.title"),
                 List.of(text.config("greatsword.reset.lore"))));
-        inventory.setItem(19, buttons.toggle(ConfigIconography.TOGGLE, name("projectile_immunity"),
+        inventory.setItem(offset + 19, buttons.toggle(ConfigIconography.TOGGLE, name("projectile_immunity"),
                 Greatsword.PROJECTILE_KNOCKBACK_IMMUNITY, List.of()));
-        inventory.setItem(20, buttons.toggle(ConfigIconography.TOGGLE, name("micro_dash"),
+        inventory.setItem(offset + 20, buttons.toggle(ConfigIconography.TOGGLE, name("micro_dash"),
                 Greatsword.MICRO_DASH_ENABLED, List.of()));
-        inventory.setItem(21, buttons.number(ConfigIconography.STRENGTH, name("micro_dash_strength"),
+        inventory.setItem(offset + 21, buttons.number(ConfigIconography.STRENGTH, name("micro_dash_strength"),
                 Greatsword.MICRO_DASH_STRENGTH, text::number));
 
         GreatswordMomentumMode mode = configuredMode(plugin.getConfig());
-        inventory.setItem(22, SettingButtons.button(new ItemStack(ConfigIconography.TOGGLE),
+        inventory.setItem(offset + 22, SettingButtons.button(new ItemStack(ConfigIconography.TOGGLE),
                 text.setting(name("momentum_mode"), mode.name()),
                 List.of(text.config("greatsword.settings.momentum_mode.window"),
                         text.config("greatsword.settings.momentum_mode.continuous"),
                         text.defaultValue(Greatsword.MOMENTUM_MODE.defaultValue()),
                         text.common("click_switch"))));
 
-        inventory.setItem(23, null);
+        inventory.setItem(offset + 23, null);
         if (mode == GreatswordMomentumMode.CONTINUOUS) {
-            inventory.setItem(23, buttons.number(ConfigIconography.DECAY, name("momentum_idle"),
+            inventory.setItem(offset + 23, buttons.number(ConfigIconography.DECAY, name("momentum_idle"),
                     Greatsword.MOMENTUM_IDLE_TICKS, ticks -> text.unit("ticks", ticks)));
         }
-        inventory.setItem(24, buttons.toggle(ConfigIconography.TOGGLE, name("momentum_cue"),
+        inventory.setItem(offset + 24, buttons.toggle(ConfigIconography.TOGGLE, name("momentum_cue"),
                 Greatsword.MOMENTUM_CUE_ENABLED,
                 List.of(text.config("greatsword.settings.momentum_cue.description"))));
-        inventory.setItem(25, buttons.twoHanded(Greatsword.TWO_HANDED));
+        inventory.setItem(offset + 25, buttons.twoHanded(Greatsword.TWO_HANDED));
     }
 
     /** Returns the configured mode, showing the default for unknown values as the module does. */

@@ -116,7 +116,7 @@ class IceRapierConfigTest {
         for (int slot : new int[] {13, 23, 24, 25}) {
             assertNull(inventory.getItem(slot));
         }
-        assertTrue(ItemConfigMenu.isRapier(ItemIds.ICE_RAPIER));
+        assertTrue(ItemFamily.of(ItemIds.ICE_RAPIER).isEmpty());
         assertTrue(ItemConfigMenu.hasRecipeToggle(ItemIds.ICE_RAPIER));
     }
 

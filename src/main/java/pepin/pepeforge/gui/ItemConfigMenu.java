@@ -10,14 +10,11 @@ import org.bukkit.inventory.InventoryHolder;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.itemconfig.SimpleOptionsConfig;
 import pepin.pepeforge.gui.itemconfig.anchor.AnchorConfig;
-import pepin.pepeforge.gui.itemconfig.rapier.RapierConfig;
 import pepin.pepeforge.gui.itemconfig.rapier.IceRapierConfig;
 import pepin.pepeforge.gui.itemconfig.crescentkhopesh.CrescentKhopeshConfig;
 import pepin.pepeforge.gui.itemconfig.emberfang.EmberfangConfig;
 import pepin.pepeforge.gui.itemconfig.obsidianglaive.ObsidianGlaiveConfig;
-import pepin.pepeforge.gui.itemconfig.greatsword.GreatswordConfig;
 import pepin.pepeforge.gui.itemconfig.stormcleaver.StormcleaverConfig;
-import pepin.pepeforge.gui.itemconfig.windblade.WindBladeConfig;
 import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.lang.PluginLang;
@@ -29,6 +26,9 @@ public final class ItemConfigMenu {
 
     public static @NonNull Inventory create(String itemId, ItemAvailabilityService itemAvailability,
                                             PepeForgePlugin plugin, PluginLang lang) {
+        if (ItemFamily.of(itemId).isPresent()) {
+            throw new IllegalArgumentException("Item " + itemId + " is configured in its family menu");
+        }
         Inventory inventory = Objects.requireNonNull(Bukkit.createInventory(
                 new Holder(itemId),
                 27,
@@ -53,20 +53,8 @@ public final class ItemConfigMenu {
             anchorConfig.build(inventory);
         }
 
-        if (isWindBlade(itemId)) {
-            WindBladeConfig windBladeConfig = new WindBladeConfig(plugin, text);
-            windBladeConfig.build(inventory);
-        }
-
         if (ItemIds.ICE_RAPIER.equals(itemId)) {
             new IceRapierConfig(plugin, text).build(inventory);
-        } else if (isRapier(itemId)) {
-            new RapierConfig(plugin, text).build(inventory);
-        }
-
-        if (isGreatsword(itemId)) {
-            GreatswordConfig greatswordConfig = new GreatswordConfig(plugin, text);
-            greatswordConfig.build(inventory);
         }
 
         if ("stormcleaver".equals(itemId)) {
@@ -87,7 +75,7 @@ public final class ItemConfigMenu {
             new CrescentKhopeshConfig(plugin, text).build(inventory);
         }
 
-        SimpleOptionsConfig.build(itemId, plugin, text, inventory);
+        SimpleOptionsConfig.build(itemId, plugin, text, inventory, 0);
 
     }
 
@@ -131,10 +119,13 @@ public final class ItemConfigMenu {
                     ItemIds.KATANA,
                     ItemIds.IRON_WIND_BLADE,
                     ItemIds.DIAMOND_WIND_BLADE,
+                    ItemIds.NETHERITE_WIND_BLADE,
                     ItemIds.IRON_GREATSWORD,
                     ItemIds.DIAMOND_GREATSWORD,
+                    ItemIds.NETHERITE_GREATSWORD,
                     ItemIds.IRON_SCYTHE,
                     ItemIds.DIAMOND_SCYTHE,
+                    ItemIds.NETHERITE_SCYTHE,
                     ItemIds.SOLAR_SHIELD,
                     ItemIds.ANCHOR,
                     ItemIds.THROWING_KNIFE,
@@ -143,25 +134,6 @@ public final class ItemConfigMenu {
                     ItemIds.OBSIDIAN_GLAIVE -> true;
             default -> false;
         };
-    }
-
-    public static boolean isWindBlade(String itemId) {
-        return "iron_wind_blade".equals(itemId)
-                || "diamond_wind_blade".equals(itemId)
-                || "netherite_wind_blade".equals(itemId);
-    }
-
-    public static boolean isRapier(String itemId) {
-        return ItemIds.ICE_RAPIER.equals(itemId)
-                || ItemIds.IRON_RAPIER.equals(itemId)
-                || ItemIds.DIAMOND_RAPIER.equals(itemId)
-                || ItemIds.NETHERITE_RAPIER.equals(itemId);
-    }
-
-    public static boolean isGreatsword(String itemId) {
-        return "iron_greatsword".equals(itemId)
-                || "diamond_greatsword".equals(itemId)
-                || "netherite_greatsword".equals(itemId);
     }
 
     private static final class Holder implements InventoryHolder {

@@ -9,11 +9,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ItemConfigMenuTest {
 
     @Test
-    void recipeToggleIsHiddenForItemsWithoutCraftingTableRecipes() {
+    void recipeToggleIsHiddenForItemsWithoutRecipes() {
         assertFalse(ItemConfigMenu.hasRecipeToggle(ItemIds.CRIMSON_SWORD));
-        assertFalse(ItemConfigMenu.hasRecipeToggle(ItemIds.NETHERITE_WIND_BLADE));
-        assertFalse(ItemConfigMenu.hasRecipeToggle(ItemIds.NETHERITE_GREATSWORD));
-        assertFalse(ItemConfigMenu.hasRecipeToggle(ItemIds.NETHERITE_SCYTHE));
+    }
+
+    @Test
+    void netheriteTiersExposeTheirSmithingUpgradeSwitch() {
+        for (ItemFamily family : ItemFamily.values()) {
+            String netherite = family.tiers().getLast();
+            assertTrue(ItemConfigMenu.hasRecipeToggle(netherite), netherite);
+            assertTrue(family.isUpgradeTier(netherite), netherite);
+            assertFalse(family.isUpgradeTier(family.tiers().getFirst()), netherite);
+        }
     }
 
     @Test

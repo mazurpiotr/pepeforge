@@ -84,32 +84,35 @@ public final class SimpleOptionsConfig {
         return SCREENS.containsKey(itemId);
     }
 
-    public static void build(String itemId, PepeForgePlugin plugin, ConfigText text, Inventory inventory) {
+    /** Builds the options of {@code itemId} into slots 18-25 of a section placed at {@code offset}. */
+    public static void build(String itemId, PepeForgePlugin plugin, ConfigText text, Inventory inventory,
+                             int offset) {
         Screen screen = SCREENS.get(itemId);
         if (screen == null) {
             return;
         }
         SettingButtons buttons = new SettingButtons(text, plugin.getConfig());
         String base = screen.group + ".";
-        inventory.setItem(18, buttons.reset(text.config(base + "reset.title"),
+        inventory.setItem(offset + 18, buttons.reset(text.config(base + "reset.title"),
                 List.of(text.config(base + "reset.lore"))));
         for (Entry entry : screen.entries) {
-            inventory.setItem(entry.slot(), button(entry, base, buttons, text));
+            inventory.setItem(offset + entry.slot(), button(entry, base, buttons, text));
         }
     }
 
-    public static boolean handleClick(String itemId, PepeForgePlugin plugin, InventoryClickEvent event) {
+    /** Handles a click on the options section; {@code slot} is relative to the section offset. */
+    public static boolean handleClick(String itemId, PepeForgePlugin plugin, InventoryClickEvent event, int slot) {
         Screen screen = SCREENS.get(itemId);
         if (screen == null || (!event.isLeftClick() && !event.isRightClick())) {
             return false;
         }
         FileConfiguration config = plugin.getConfig();
-        if (event.getSlot() == 18) {
+        if (slot == 18) {
             screen.entries.forEach(entry -> entry.setting().reset(config));
             plugin.saveConfig();
             return true;
         }
-        Entry clicked = find(screen, event.getSlot());
+        Entry clicked = find(screen, slot);
         if (clicked == null) {
             return false;
         }

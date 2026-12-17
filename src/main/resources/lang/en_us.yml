@@ -78,8 +78,15 @@ messages:
       item_disabled: "&cDISABLED"
       item_enabled: "&fItem: {state}"
       recipe_enabled: "&fCrafting Recipe: {state}"
+      upgrade_enabled: "&fNetherite Upgrade: {state}"
       back: "&eBack"
       next: "&eNext"
+      click_configure: "&eClick to configure"
+      family_tile: "&6{family}"
+      family_tier: "&7{tier}: {state}"
+      family_shared:
+        title: "&6Shared Settings"
+        lore: "&7Apply to all three tiers"
       state:
         enabled: "&aENABLED"
         disabled: "&cDISABLED"
@@ -129,6 +136,39 @@ messages:
           other: "{value} attacks/s"
         multiplier: "x{value}"
         milliseconds: "{value} ms"
+    families:
+      rapier:
+        name: "Rapiers"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+      wind_blade:
+        name: "Wind Blades"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+      greatsword:
+        name: "Greatswords"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+      scythe:
+        name: "Scythes"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
     anchor:
       reset:
         title: "&cReset Anchor Defaults"
@@ -204,8 +244,7 @@ messages:
     rapier:
       reset:
         title: "&cReset Rapier Defaults"
-        lore: "&7Reset shared settings for all three tiers"
-      family_description: "&7Rapier family configuration"
+        lore: "&7Reset damage and shared settings for all three tiers"
       settings:
         frontal_bonus:
           name: "Frontal Bonus"

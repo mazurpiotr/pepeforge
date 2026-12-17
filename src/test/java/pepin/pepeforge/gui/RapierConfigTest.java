@@ -70,12 +70,12 @@ class RapierConfigTest {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
         when(player.hasPermission("pepeforge.config")).thenReturn(true);
-        when(availability.isEnabled(ItemIds.IRON_RAPIER)).thenReturn(true);
-        when(availability.isRecipeEnabled(ItemIds.IRON_RAPIER)).thenReturn(true);
-        when(registry.itemIds()).thenReturn(List.of(ItemIds.IRON_RAPIER));
-        ItemStack item = new ItemStack(Material.DIAMOND_SWORD);
-        when(factory.create(ItemIds.IRON_RAPIER)).thenReturn(item);
-        when(identification.getItemId(any(ItemStack.class))).thenReturn(ItemIds.IRON_RAPIER);
+        when(availability.isEnabled(anyString())).thenReturn(true);
+        when(availability.isRecipeEnabled(anyString())).thenReturn(true);
+        when(registry.itemIds()).thenReturn(
+                List.of(ItemIds.IRON_RAPIER, ItemIds.DIAMOND_RAPIER, ItemIds.NETHERITE_RAPIER));
+        when(factory.create(anyString())).thenAnswer(call -> new ItemStack(Material.DIAMOND_SWORD));
+        when(identification.getItemId(any(ItemStack.class))).thenReturn(ItemIds.NETHERITE_RAPIER);
         InventoryView view = mock(InventoryView.class);
         when(view.getTopInventory()).thenAnswer(call -> inventory);
         when(player.getOpenInventory()).thenReturn(view);
@@ -104,17 +104,44 @@ class RapierConfigTest {
     }
 
     @Test
-    void menuKeepsCommonButtonsAndExposesEveryFamilySetting() {
-        for (int slot : new int[] {11, 13, 15, 18, 19, 20, 21, 22, 24, 25, 26}) {
+    void familyMenuShowsEachTierInItsRowAndTheSharedSettingsOnce() {
+        assertEquals(ItemFamily.RAPIER, FamilyConfigMenu.getFamily(inventory));
+        for (int row = 0; row < 3; row++) {
+            for (int column : new int[] {2, 4, 6}) {
+                assertNotNull(inventory.getItem(row * 9 + column), "Missing control in row " + row);
+            }
+        }
+        assertNotNull(inventory.getItem(5), "Iron rapier recipe toggle");
+        assertNotNull(inventory.getItem(14), "Diamond rapier recipe toggle");
+        assertEquals("§fCrafting Recipe: §aENABLED", inventory.getItem(14).getItemMeta().getDisplayName());
+        assertEquals("§fNetherite Upgrade: §aENABLED", inventory.getItem(23).getItemMeta().getDisplayName());
+        for (int slot : new int[] {31, 36, 37, 38, 39, 40, 44}) {
             assertNotNull(inventory.getItem(slot), "Missing control in slot " + slot);
         }
-        assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("5 HP"));
-        assertTrue(inventory.getItem(22).getItemMeta().getDisplayName().contains("1.8 attacks/s"));
-        assertNull(inventory.getItem(23));
-        for (String id : List.of(ItemIds.IRON_RAPIER, ItemIds.DIAMOND_RAPIER, ItemIds.NETHERITE_RAPIER)) {
-            assertTrue(ItemConfigMenu.isRapier(id));
-            assertTrue(ItemConfigMenu.hasRecipeToggle(id));
+        assertTrue(inventory.getItem(6).getItemMeta().getDisplayName().contains("5 HP"));
+        assertTrue(inventory.getItem(15).getItemMeta().getDisplayName().contains("6 HP"));
+        assertTrue(inventory.getItem(24).getItemMeta().getDisplayName().contains("7 HP"));
+        assertTrue(inventory.getItem(37).getItemMeta().getDisplayName().contains("1.8 attacks/s"));
+        assertNull(inventory.getItem(41));
+        for (ItemStack item : inventory.getContents()) {
+            if (item != null && item.getItemMeta().hasLore()) {
+                assertFalse(item.getItemMeta().getLore().contains("§7Rapier family configuration"));
+            }
         }
+    }
+
+    @Test
+    void tierRowsToggleTheirOwnAvailability() {
+        listener.onClick(click(13, true, false));
+        listener.onClick(click(5, true, false));
+        listener.onClick(click(23, true, false));
+
+        assertFalse(config.getBoolean("items.diamond_rapier.enabled"));
+        assertFalse(config.getBoolean("items.iron_rapier.recipe_enabled"));
+        assertFalse(config.contains("items.iron_rapier.enabled"));
+        assertFalse(config.contains("items.netherite_rapier.enabled"));
+        assertFalse(config.getBoolean("items.netherite_rapier.recipe_enabled"));
+        verify(plugin, times(3)).saveConfig();
     }
 
     @ParameterizedTest
@@ -139,13 +166,14 @@ class RapierConfigTest {
         config.set(PATH + "attack_speed", 4D);
         config.set(PATH + "frontal_bonus_percent", 80D);
         config.set(PATH + "frontal_cone_degrees", 30D);
-        listener.onClick(click(13, false, true));
+        config.set(PATH + "damage.netherite", 12D);
+        listener.onClick(click(38, false, true));
         assertTrue(config.getBoolean(PATH + "frontal_bonus_enabled"));
         config.set("items.iron_rapier.enabled", false);
         config.set("items.iron_rapier.recipe_enabled", false);
         config.set("mechanics.greatsword.micro_dash_enabled", false);
         clearInvocations(plugin);
-        listener.onClick(click(18, true, false));
+        listener.onClick(click(36, true, false));
         assertEquals(5D, config.getDouble(PATH + "damage.iron"));
         assertEquals(6D, config.getDouble(PATH + "damage.diamond"));
         assertEquals(7D, config.getDouble(PATH + "damage.netherite"));
@@ -163,11 +191,13 @@ class RapierConfigTest {
     @Test
     void nonFiniteValuesRecoverAndUnrelatedClicksDoNotSave() {
         config.set(PATH + "attack_speed", Double.NaN);
-        listener.onClick(click(22, false, true));
+        listener.onClick(click(37, false, true));
         assertEquals(1.9D, config.getDouble(PATH + "attack_speed"), 1.0E-8);
-        listener.onClick(click(22, false, false));
-        listener.onClick(click(23, false, true));
-        listener.onClick(click(5, false, true));
+        listener.onClick(click(37, false, false));
+        listener.onClick(click(6, false, false));
+        listener.onClick(click(41, false, true));
+        listener.onClick(click(1, false, true));
+        listener.onClick(click(31, false, true));
         verify(plugin).saveConfig();
     }
 
@@ -187,11 +217,11 @@ class RapierConfigTest {
 
     static Stream<Arguments> settings() {
         return Stream.of(
-                Arguments.of(19, "damage.iron", 5D, 1D, 1D, 40D),
-                Arguments.of(20, "damage.diamond", 6D, 1D, 1D, 40D),
-                Arguments.of(21, "damage.netherite", 7D, 1D, 1D, 40D),
-                Arguments.of(22, "attack_speed", 1.8D, 0.1D, 0.5D, 4D),
-                Arguments.of(24, "frontal_bonus_percent", 20D, 1D, 0D, 100D),
-                Arguments.of(25, "frontal_cone_degrees", 120D, 1D, 1D, 180D));
+                Arguments.of(6, "damage.iron", 5D, 1D, 1D, 40D),
+                Arguments.of(15, "damage.diamond", 6D, 1D, 1D, 40D),
+                Arguments.of(24, "damage.netherite", 7D, 1D, 1D, 40D),
+                Arguments.of(37, "attack_speed", 1.8D, 0.1D, 0.5D, 4D),
+                Arguments.of(39, "frontal_bonus_percent", 20D, 1D, 0D, 100D),
+                Arguments.of(40, "frontal_cone_degrees", 120D, 1D, 1D, 180D));
     }
 }

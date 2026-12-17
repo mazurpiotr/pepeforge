@@ -83,7 +83,7 @@ public final class ConfigMenuListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
         Inventory inventory = event.getView().getTopInventory();
-        if (!ConfigMenu.isConfigMenu(inventory) && !ItemConfigMenu.isItemConfigMenu(inventory)) {
+        if (!isManagedMenu(inventory)) {
             return;
         }
         event.setCancelled(true);
@@ -99,13 +99,20 @@ public final class ConfigMenuListener implements Listener {
             handleConfigMenuClick(event);
         } else if (ItemConfigMenu.isItemConfigMenu(event.getView().getTopInventory())) {
             handleItemConfigMenuClick(event);
+        } else if (FamilyConfigMenu.isFamilyConfigMenu(event.getView().getTopInventory())) {
+            handleFamilyConfigMenuClick(event);
         }
+    }
+
+    private static boolean isManagedMenu(Inventory inventory) {
+        return ConfigMenu.isConfigMenu(inventory)
+                || ItemConfigMenu.isItemConfigMenu(inventory)
+                || FamilyConfigMenu.isFamilyConfigMenu(inventory);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
-        if (ConfigMenu.isConfigMenu(event.getView().getTopInventory())
-                || ItemConfigMenu.isItemConfigMenu(event.getView().getTopInventory())) {
+        if (isManagedMenu(event.getView().getTopInventory())) {
             event.setCancelled(true);
         }
     }
@@ -315,7 +322,14 @@ public final class ConfigMenuListener implements Listener {
         }
 
         String itemId = itemIdentification.getItemId(clicked);
-        if (itemId != null) {
+        if (itemId == null) {
+            return;
+        }
+        ItemFamily family = ItemFamily.of(itemId).orElse(null);
+        if (family != null) {
+            defer(player, event.getView().getTopInventory(), session -> show(session,
+                    FamilyConfigMenu.create(family, itemFactory, itemAvailability, plugin, lang)));
+        } else {
             defer(player, event.getView().getTopInventory(), session ->
                     show(session, ItemConfigMenu.create(itemId, itemAvailability, plugin, lang)));
         }
@@ -335,39 +349,20 @@ public final class ConfigMenuListener implements Listener {
             return;
         }
 
-        String configPath = "items." + itemId;
         boolean refresh = false;
 
         if (event.getSlot() == 11) {
-            boolean current = plugin.getConfig().getBoolean(configPath + ".enabled", true);
-            plugin.getConfig().set(configPath + ".enabled", !current);
-            plugin.saveConfig();
+            toggleEnabled(itemId);
             refresh = true;
         } else if (event.getSlot() == 15 && ItemConfigMenu.hasRecipeToggle(itemId)) {
-            boolean current = plugin.getConfig().contains(configPath + ".recipe_enabled")
-                    ? plugin.getConfig().getBoolean(configPath + ".recipe_enabled")
-                    : true;
-            plugin.getConfig().set(configPath + ".recipe_enabled", !current);
-            plugin.saveConfig();
+            toggleRecipe(itemId);
             refresh = true;
         } else if ("anchor".equals(itemId)) {
             if (anchorConfigListener.handleClick(event)) {
                 refresh = true;
             }
-        } else if (ItemConfigMenu.isWindBlade(itemId)) {
-            if (windBladeConfigListener.handleClick(event)) {
-                refresh = true;
-            }
         } else if (ItemIds.ICE_RAPIER.equals(itemId)) {
             if (iceRapierConfigListener.handleClick(event)) {
-                refresh = true;
-            }
-        } else if (ItemConfigMenu.isRapier(itemId)) {
-            if (rapierConfigListener.handleClick(event)) {
-                refresh = true;
-            }
-        } else if (ItemConfigMenu.isGreatsword(itemId)) {
-            if (greatswordConfigListener.handleClick(event)) {
                 refresh = true;
             }
         } else if ("stormcleaver".equals(itemId)) {
@@ -387,7 +382,7 @@ public final class ConfigMenuListener implements Listener {
                 refresh = true;
             }
         } else if (SimpleOptionsConfig.has(itemId)) {
-            refresh = SimpleOptionsConfig.handleClick(itemId, plugin, event);
+            refresh = SimpleOptionsConfig.handleClick(itemId, plugin, event, event.getSlot());
         }
 
         if (event.getSlot() == 26) {
@@ -399,6 +394,65 @@ public final class ConfigMenuListener implements Listener {
             markDirty(player);
             ItemConfigMenu.refresh(event.getView().getTopInventory(), itemAvailability, plugin, lang);
         }
+    }
+
+    private void handleFamilyConfigMenuClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)
+                || event.getClickedInventory() != event.getView().getTopInventory()) {
+            return;
+        }
+        Inventory inventory = event.getView().getTopInventory();
+        ItemFamily family = FamilyConfigMenu.getFamily(inventory);
+        if (family == null) {
+            return;
+        }
+
+        int slot = event.getSlot();
+        if (slot == FamilyConfigMenu.BACK_SLOT) {
+            defer(player, inventory, session ->
+                    show(session, ConfigMenu.create(itemRegistry, itemFactory, itemAvailability, plugin, lang)));
+            return;
+        }
+
+        boolean refresh = false;
+        String tierId = FamilyConfigMenu.tierAt(family, slot);
+        if (tierId != null) {
+            int column = slot % 9;
+            if (column == FamilyConfigMenu.ENABLED_COLUMN) {
+                toggleEnabled(tierId);
+                refresh = true;
+            } else if (column == FamilyConfigMenu.RECIPE_COLUMN && ItemConfigMenu.hasRecipeToggle(tierId)) {
+                toggleRecipe(tierId);
+                refresh = true;
+            } else if (column == FamilyConfigMenu.TIER_SETTING_COLUMN && family == ItemFamily.RAPIER) {
+                refresh = rapierConfigListener.handleDamageClick(event, tierId);
+            }
+        } else if (slot >= FamilyConfigMenu.SHARED_FIRST_SLOT && slot <= FamilyConfigMenu.SHARED_LAST_SLOT) {
+            int sectionSlot = slot - FamilyConfigMenu.SHARED_OFFSET;
+            refresh = switch (family) {
+                case RAPIER -> rapierConfigListener.handleClick(event, sectionSlot);
+                case WIND_BLADE -> windBladeConfigListener.handleClick(event, sectionSlot);
+                case GREATSWORD -> greatswordConfigListener.handleClick(event, sectionSlot);
+                case SCYTHE -> SimpleOptionsConfig.handleClick(family.iconItemId(), plugin, event, sectionSlot);
+            };
+        }
+
+        if (refresh) {
+            markDirty(player);
+            FamilyConfigMenu.refresh(inventory, itemFactory, itemAvailability, plugin, lang);
+        }
+    }
+
+    private void toggleEnabled(String itemId) {
+        String path = "items." + itemId + ".enabled";
+        plugin.getConfig().set(path, !plugin.getConfig().getBoolean(path, true));
+        plugin.saveConfig();
+    }
+
+    private void toggleRecipe(String itemId) {
+        String path = "items." + itemId + ".recipe_enabled";
+        plugin.getConfig().set(path, !plugin.getConfig().getBoolean(path, true));
+        plugin.saveConfig();
     }
 
     private final class Navigation implements Runnable {

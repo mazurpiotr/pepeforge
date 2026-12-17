@@ -14,9 +14,10 @@ public class WindBladeConfigListener {
         this.plugin = plugin;
     }
 
-    public boolean handleClick(InventoryClickEvent event) {
+    /** Handles a click on the shared section; {@code slot} is relative to the section offset. */
+    public boolean handleClick(InventoryClickEvent event, int slot) {
         FileConfiguration config = plugin.getConfig();
-        switch (event.getSlot()) {
+        switch (slot) {
             case 18 -> {
                 WindBlade.DASH_COOLDOWN.reset(config);
                 WindBlade.DASH_STRENGTH.reset(config);

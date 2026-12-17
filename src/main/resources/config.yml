@@ -141,6 +141,7 @@ mechanics:
 # Item availability settings
 # enabled: hard on/off switch for the item itself
 # recipe_enabled: controls custom crafting-table recipes separately; a missing key means enabled.
+#                 For netherite tiers it controls the smithing upgrade from the diamond tier.
 #                 A disabled item also disables its recipes.
 items:
   ice_rapier:
@@ -178,6 +179,7 @@ items:
     recipe_enabled: true
   netherite_wind_blade:
     enabled: true
+    recipe_enabled: true
   iron_greatsword:
     enabled: true
     recipe_enabled: true
@@ -186,6 +188,7 @@ items:
     recipe_enabled: true
   netherite_greatsword:
     enabled: true
+    recipe_enabled: true
   iron_scythe:
     enabled: true
     recipe_enabled: true
@@ -194,6 +197,7 @@ items:
     recipe_enabled: true
   netherite_scythe:
     enabled: true
+    recipe_enabled: true
   crimson_sword:
     enabled: true
   solar_shield:
