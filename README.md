@@ -8,7 +8,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Spigot%20%7C%20Folia-fuchsia?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active_Development-yellow?style=for-the-badge)
 
-A Paper, Spigot, Purpur, and Folia plugin adding custom weapons and tools to Minecraft servers.
+A Paper, Purpur, Spigot and Folia plugin adding custom weapons and tools to Minecraft servers.
 
 ---
 </div>
@@ -27,7 +27,7 @@ See [ITEMS.md](ITEMS.md) for the full item and recipe list.
 
 ## Resource Pack Installation
 
-Since 1.2.0 Pepe's Forge uses Minecraft's modern `item_model` system. The plugin supports **Paper**, **Purpur**, **Spigot**, and **Folia** on Minecraft 1.21.11+.
+Since 1.2.0 Pepe's Forge uses Minecraft's modern `item_model` system. The plugin supports **Paper**, **Purpur**, **Spigot** and **Folia** on Minecraft 1.21.11+.
 
 The matching Resource Pack is required for custom item models and complete item presentation. Download it from [GitHub Releases](https://github.com/mazurpiotr/pepeforge/releases).
 
@@ -40,7 +40,7 @@ resource_pack:
   mode: MANAGER
 ```
 
-In `GITHUB` mode, PepeForge sends the Resource Pack directly from GitHub Releases:
+In `GITHUB` mode, Pepe's Forge sends the Resource Pack directly from GitHub Releases:
 
 ```yaml
 resource_pack:
@@ -53,7 +53,7 @@ On first startup in `GITHUB` mode, Pepe's Forge creates `plugins/PepeForge/resou
 
 English (`en_us`), Polish (`pl_pl`) and German (`de_de`) are bundled. Set `language` for plugin messages and `translations.server_language` for fallback item text in `config.yml`. Unknown languages fall back to `en_us`.
 
-On Paper, Purpur, and Folia, item names and descriptions can follow each player's Minecraft client language when client-side translations are enabled. The Resource Pack must be loaded for this feature; otherwise, players may see raw translation keys such as `item.pepeforge.katana.name`.
+On Paper, Purpur and Folia, item names and descriptions can follow each player's Minecraft client language when client-side translations are enabled. The Resource Pack must be loaded for this feature; otherwise, players may see raw translation keys such as `item.pepeforge.katana.name`.
 
 Spigot and CraftBukkit use the server-side language fallback configured by the administrator and do not provide client-side translations.
 
