@@ -197,11 +197,6 @@ Switch between a precise thrust and a sweeping cut.
 **Crafting** (shaped recipe):
 
 ![Rapier](media/receipes/pepeforge_rapier.gif)
-
-The Diamond Rapier uses Diamonds in place of the Iron Ingots.
-
-The Ice Rapier uses Packed Ice in place of the Stick and Ice in place of the Iron Ingots:
-
 ![Ice Rapier](media/receipes/pepeforge_ice_rapier.png)
 
 Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
