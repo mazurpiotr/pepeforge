@@ -152,7 +152,7 @@ Suggestions, feedback and feature requests are always appreciated.
 ## Compatibility
 
 - Minecraft 1.21.11 and 26.1+
-- Two JARs: `mc1.21.11` (Java 21) for Minecraft 1.21.11 and `mc26.x` (Java 25) for Minecraft 26.1 and newer (checked against the Paper 26.1.2–26.3 APIs)
+- Two JARs: `mc1.21.11` (Java 21) for Minecraft 1.21.11 and `mc26.x` (Java 25) for Minecraft 26.1 and newer (checked against the Paper 26.1.2–26.4 APIs)
 - Paper, Purpur, Spigot and Folia
 
 Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path. Plain CraftBukkit does not show action-bar progress or cooldown messages.
