@@ -51,6 +51,8 @@ mechanics:
     max_durability: 128
     # Native freeze meter on Thrust and Cut hits (1-600); naturally decays, not a duration.
     freeze_ticks: 200
+    # Ice-cracking sound when a hit freezes a target.
+    hit_sound: true
   wind_blade:
     # Dash cooldown in milliseconds (500-30000) and dash strength (0.1-5).
     dash_cooldown: 5000

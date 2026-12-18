@@ -274,6 +274,9 @@ messages:
         freeze_ticks:
           name: "Frostanzeige"
           description: "&7Gilt für beide Modi; klingt von selbst ab, ist keine Dauer"
+        hit_sound:
+          name: "Treffergeräusch"
+          description: "&7Eis knackt, wenn ein Treffer ein Ziel einfriert"
     crescent_khopesh:
       reset:
         title: "&cHalbmond-Khopesh-Standardwerte zurücksetzen"

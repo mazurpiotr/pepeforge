@@ -44,6 +44,7 @@ public final class ConfigSpec {
         public static final NumberSetting MAX_DAMAGE = NumberSetting.decimal(PATH + "max_damage", 8.0D, 1.0D, 40.0D, 1.0D);
         public static final NumberSetting MAX_DURABILITY = NumberSetting.whole(PATH + "max_durability", 128, 1, 250, 1);
         public static final NumberSetting FREEZE_TICKS = NumberSetting.whole(PATH + "freeze_ticks", 200, 1, 600, 1);
+        public static final BooleanSetting HIT_SOUND = new BooleanSetting(PATH + "hit_sound", true);
 
         private IceRapier() {
         }
@@ -196,6 +197,7 @@ public final class ConfigSpec {
             Rapier.IRON_DAMAGE, Rapier.DIAMOND_DAMAGE, Rapier.NETHERITE_DAMAGE, Rapier.ATTACK_SPEED,
             Rapier.FRONTAL_BONUS_ENABLED, Rapier.FRONTAL_BONUS_PERCENT, Rapier.FRONTAL_CONE_DEGREES,
             IceRapier.MIN_DAMAGE, IceRapier.MAX_DAMAGE, IceRapier.MAX_DURABILITY, IceRapier.FREEZE_TICKS,
+            IceRapier.HIT_SOUND,
             WindBlade.DASH_COOLDOWN, WindBlade.DASH_STRENGTH, WindBlade.DASH_WHILE_GLIDING,
             Anchor.ABILITY_COOLDOWN, Anchor.SNARE_DURATION, Anchor.SNARE_COOLDOWN, Anchor.ABILITY_RANGE,
             Anchor.SNARE_ENABLED, Anchor.HOOK_ENABLED,

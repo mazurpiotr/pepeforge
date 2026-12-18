@@ -278,6 +278,9 @@ messages:
         freeze_ticks:
           name: "Freeze Meter"
           description: "&7Both modes; naturally decays, not a duration"
+        hit_sound:
+          name: "Hit Sound"
+          description: "&7Ice cracks when a hit freezes a target"
     crescent_khopesh:
       reset:
         title: "&cReset Crescent Khopesh Defaults"

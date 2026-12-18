@@ -1,7 +1,11 @@
 package pepin.pepeforge.weapons.rapier;
 
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -18,6 +22,9 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.HorseInventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -29,6 +36,8 @@ import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -252,6 +261,61 @@ class IceRapierListenerTest {
     }
 
     @Test
+    void renamedFreezeImmunityTagIsPreferredAndLegacyNameIsTheFallback() {
+        @SuppressWarnings("unchecked")
+        Tag<EntityType> renamed = mock(Tag.class);
+        @SuppressWarnings("unchecked")
+        Tag<EntityType> legacy = mock(Tag.class);
+        List<NamespacedKey> requested = new ArrayList<>();
+        Map<NamespacedKey, Tag<EntityType>> modern = Map.of(
+                NamespacedKey.minecraft(IceRapierListener.IMMUNE_ENTITY_TAG), renamed,
+                NamespacedKey.minecraft(IceRapierListener.LEGACY_IMMUNE_ENTITY_TAG), legacy);
+        assertSame(renamed, IceRapierListener.firstAvailable(key -> {
+            requested.add(key);
+            return modern.get(key);
+        }, IceRapierListener.IMMUNE_ENTITY_TAG, IceRapierListener.LEGACY_IMMUNE_ENTITY_TAG));
+        assertEquals(List.of(NamespacedKey.minecraft("immune_to_freezing")), requested);
+
+        Map<NamespacedKey, Tag<EntityType>> older = Map.of(
+                NamespacedKey.minecraft("freeze_immune_entity_types"), legacy);
+        assertSame(legacy, IceRapierListener.firstAvailable(older::get,
+                IceRapierListener.IMMUNE_ENTITY_TAG, IceRapierListener.LEGACY_IMMUNE_ENTITY_TAG));
+        assertNull(IceRapierListener.firstAvailable(key -> null,
+                IceRapierListener.IMMUNE_ENTITY_TAG, IceRapierListener.LEGACY_IMMUNE_ENTITY_TAG));
+    }
+
+    @Test
+    void freezingHitPlaysTheIceSoundAtTheTarget() {
+        try (Fixture fixture = new Fixture()) {
+            fixture.listener.onDamage(fixture.damage(DamageCause.ENTITY_ATTACK));
+            verify(fixture.world).playSound(eq(fixture.location), same(fixture.sound), eq(SoundCategory.PLAYERS),
+                    anyFloat(), anyFloat());
+        }
+    }
+
+    @Test
+    void disabledMissingOrImmuneHitPlaysNoSound() {
+        try (Fixture disabled = new Fixture(200, true, false)) {
+            disabled.listener.onDamage(disabled.damage(DamageCause.ENTITY_ATTACK));
+            verify(disabled.victim).setFreezeTicks(200);
+            verify(disabled.world, never()).playSound(any(Location.class), any(Sound.class), any(SoundCategory.class),
+                    anyFloat(), anyFloat());
+        }
+        try (Fixture missing = new Fixture(200, false, true)) {
+            missing.listener.onDamage(missing.damage(DamageCause.ENTITY_ATTACK));
+            verify(missing.victim).setFreezeTicks(200);
+            verify(missing.world, never()).playSound(any(Location.class), any(Sound.class), any(SoundCategory.class),
+                    anyFloat(), anyFloat());
+        }
+        try (Fixture immune = new Fixture()) {
+            when(immune.immuneTypes.isTagged(EntityType.ZOMBIE)).thenReturn(true);
+            immune.listener.onDamage(immune.damage(DamageCause.ENTITY_ATTACK));
+            verify(immune.world, never()).playSound(any(Location.class), any(Sound.class), any(SoundCategory.class),
+                    anyFloat(), anyFloat());
+        }
+    }
+
+    @Test
     void stopPreventsNewFreezeAndRestartUsesConfiguredTicks() {
         try (Fixture fixture = new Fixture(320)) {
             fixture.listener.stop();
@@ -267,6 +331,8 @@ class IceRapierListenerTest {
         private final Player player = mock(Player.class);
         private final LivingEntity victim = mock(LivingEntity.class);
         private final World world = mock(World.class);
+        private final Location location = new Location(world, 0.0D, 64.0D, 0.0D);
+        private final Sound sound = mock(Sound.class);
         private final ItemStack item = new ItemStack(Material.IRON_SWORD);
         private final ItemIdentificationService identification = mock(ItemIdentificationService.class);
         private final ItemAvailabilityService availability = mock(ItemAvailabilityService.class);
@@ -283,6 +349,10 @@ class IceRapierListenerTest {
         }
 
         private Fixture(int freezeTicks) {
+            this(freezeTicks, true, true);
+        }
+
+        private Fixture(int freezeTicks, boolean soundAvailable, boolean hitSound) {
             PlayerInventory inventory = mock(PlayerInventory.class);
             when(player.isOnline()).thenReturn(true);
             when(player.isValid()).thenReturn(true);
@@ -297,14 +367,17 @@ class IceRapierListenerTest {
             configureVictim(victim);
             YamlConfiguration config = new YamlConfiguration();
             config.set("mechanics.ice_rapier.freeze_ticks", freezeTicks);
+            config.set("mechanics.ice_rapier.hit_sound", hitSound);
             listener = new IceRapierListener(identification, availability, factory,
-                    IceRapierSettings.fromConfig(config), immuneTypes, immuneWearables);
+                    IceRapierSettings.fromConfig(config), immuneTypes, immuneWearables,
+                    soundAvailable ? sound : null);
             listener.start();
         }
 
         private void configureVictim(LivingEntity entity) {
             when(entity.isValid()).thenReturn(true);
             when(entity.getWorld()).thenReturn(world);
+            when(entity.getLocation()).thenReturn(location);
             when(entity.getType()).thenReturn(EntityType.ZOMBIE);
         }
 

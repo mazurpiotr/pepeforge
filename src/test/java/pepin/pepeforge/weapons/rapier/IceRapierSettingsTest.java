@@ -4,6 +4,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IceRapierSettingsTest {
 
@@ -36,6 +38,14 @@ class IceRapierSettingsTest {
     }
 
     @Test
+    void hitSoundIsOnByDefaultAndCanBeDisabled() {
+        YamlConfiguration config = new YamlConfiguration();
+        assertTrue(IceRapierSettings.fromConfig(config).hitSound());
+        config.set("mechanics.ice_rapier.hit_sound", false);
+        assertFalse(IceRapierSettings.fromConfig(config).hitSound());
+    }
+
+    @Test
     void changedValuesAndBothBoundsRemainStableUntilRebuilt() {
         YamlConfiguration config = new YamlConfiguration();
         config.set("mechanics.ice_rapier.min_damage", 5.25);
@@ -46,11 +56,11 @@ class IceRapierSettingsTest {
         for (String key : new String[]{"min_damage", "max_damage", "max_durability", "freeze_ticks"}) {
             config.set("mechanics.ice_rapier." + key, -100);
         }
-        assertEquals(new IceRapierSettings(5.25, 9.75, 40, 150), captured);
-        assertEquals(new IceRapierSettings(1, 1, 1, 1), IceRapierSettings.fromConfig(config));
+        assertEquals(new IceRapierSettings(5.25, 9.75, 40, 150, true), captured);
+        assertEquals(new IceRapierSettings(1, 1, 1, 1, true), IceRapierSettings.fromConfig(config));
         for (String key : new String[]{"min_damage", "max_damage", "max_durability", "freeze_ticks"}) {
             config.set("mechanics.ice_rapier." + key, 1000);
         }
-        assertEquals(new IceRapierSettings(40, 40, 250, 600), IceRapierSettings.fromConfig(config));
+        assertEquals(new IceRapierSettings(40, 40, 250, 600, true), IceRapierSettings.fromConfig(config));
     }
 }

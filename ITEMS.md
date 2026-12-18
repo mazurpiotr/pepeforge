@@ -190,7 +190,7 @@ Switch between a precise thrust and a sweeping cut.
 | Thrust | The starting mode; hits one target. |
 | Cut | Sweeps nearby targets. |
 
-**Ice Rapier:** Both modes apply freezing (freeze meter **200**). The blade has **128 durability points**; its damage falls as it wears.
+**Ice Rapier:** Both modes apply freezing (freeze meter **200**), and ice cracks audibly on each frozen target. The blade has **128 durability points**; its damage falls as it wears.
 
 **Optional frontal bonus:** If the server enables it, Thrust deals **20%** more damage at **90%** or greater attack charge while you are within the target's front **120-degree** cone.
 
@@ -214,6 +214,7 @@ Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
 | Ice Rapier Maximum / Minimum Damage | 8 / 4 HP |
 | Ice Rapier Maximum Durability | 128 |
 | Ice Rapier Freeze Meter | 200 |
+| Ice Rapier Hit Sound | On |
 
 </details>
 
