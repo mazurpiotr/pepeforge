@@ -2,7 +2,7 @@
 
 # Pepe's Forge
 ![License](https://img.shields.io/github/license/mazurpiotr/pepeforge?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.5.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.5.1-blue?style=for-the-badge)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11+-brightgreen?style=for-the-badge)
 ![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Spigot%20%7C%20Folia-fuchsia?style=for-the-badge)
@@ -47,7 +47,7 @@ resource_pack:
   mode: GITHUB
 ```
 
-On first startup in `GITHUB` mode, Pepe's Forge creates `plugins/PepeForge/resource-pack.properties` with the release URL and SHA-1. Edit this file to use a different Resource Pack URL.
+On first startup in `GITHUB` mode, Pepe's Forge creates `plugins/PepeForge/resource-pack.properties` with the release URL and SHA-1. After an upgrade, a file with the standard release URL is updated automatically and the old one is saved as `.backup-<version>`. Edit this file to use a different Resource Pack URL; a custom URL is never replaced.
 
 ### Language Support
 
