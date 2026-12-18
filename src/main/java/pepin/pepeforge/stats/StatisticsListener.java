@@ -1,36 +1,50 @@
 package pepin.pepeforge.stats;
 
+import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.inventory.ItemStack;
-import pepin.pepeforge.item.ItemFactory;
+import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
+/**
+ * Counts craft operations, not produced items: a recipe that yields four knives counts once per craft.
+ */
 public class StatisticsListener implements Listener {
 
+    private final JavaPlugin plugin;
     private final StatisticsManager statsManager;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService itemIdentification;
 
-    public StatisticsListener(StatisticsManager statsManager, ItemFactory itemFactory) {
+    public StatisticsListener(JavaPlugin plugin, StatisticsManager statsManager,
+            ItemIdentificationService itemIdentification) {
+        this.plugin = plugin;
         this.statsManager = statsManager;
-        this.itemFactory = itemFactory;
+        this.itemIdentification = itemIdentification;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onCraftItem(CraftItemEvent event) {
-        if (event.getRecipe() == null) return;
-        ItemStack result = event.getRecipe().getResult();
-        if (result != null) {
-            String itemId = itemFactory.getItemId(result);
-            if (itemId != null) {
-                // Determine how many operations happen roughly. 
-                // A shift click can craft multiple. However calculating the exact number 
-                // is complex due to inventory space. For simplicity, we just count the operation 
-                // or assume 1 weapon/tool crafted at a time as PepeForge items are unstackable.
-                statsManager.incrementCrafted(itemId);
-            }
+        ItemStack result = event.getCurrentItem();
+        if (result == null || result.getType().isAir()) {
+            return;
+        }
+        String itemId = itemIdentification.getItemId(result);
+        if (itemId == null) {
+            return;
+        }
+        if (event.isShiftClick() && event.getWhoClicked() instanceof Player player) {
+            countShiftCraft(player, itemId, result.getAmount());
+            return;
+        }
+        if (canTakeResult(event, result)) {
+            statsManager.incrementCrafted(itemId);
         }
     }
 
@@ -43,10 +57,56 @@ public class StatisticsListener implements Listener {
             }
         }
         if (result != null) {
-            String itemId = itemFactory.getItemId(result);
+            String itemId = itemIdentification.getItemId(result);
             if (itemId != null) {
                 statsManager.incrementCrafted(itemId);
             }
         }
+    }
+
+    /**
+     * A shift-click crafts as often as the ingredients and free inventory space allow, which is only known after
+     * the server applied it, so the crafts are derived from the inventory change on the next tick.
+     */
+    private void countShiftCraft(Player player, String itemId, int resultAmount) {
+        int before = countInInventory(player, itemId);
+        int perCraft = Math.max(1, resultAmount);
+        Runnable count = () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            int crafts = (countInInventory(player, itemId) - before) / perCraft;
+            if (crafts > 0) {
+                statsManager.incrementCrafted(itemId, crafts);
+            }
+        };
+        SchedulerCompat.runLaterForPlayer(player, plugin, count, 1L);
+    }
+
+    private int countInInventory(HumanEntity player, String itemId) {
+        int amount = 0;
+        for (ItemStack stack : player.getInventory().getStorageContents()) {
+            if (stack != null && !stack.getType().isAir() && itemId.equals(itemIdentification.getItemId(stack))) {
+                amount += stack.getAmount();
+            }
+        }
+        return amount;
+    }
+
+    /** Whether vanilla moves the result for a click that is not a shift-click. */
+    private static boolean canTakeResult(CraftItemEvent event, ItemStack result) {
+        ClickType click = event.getClick();
+        if (click == ClickType.NUMBER_KEY) {
+            ItemStack target = event.getWhoClicked().getInventory().getItem(event.getHotbarButton());
+            return target == null || target.getType().isAir();
+        }
+        if (click != ClickType.LEFT && click != ClickType.RIGHT) {
+            return true;
+        }
+        ItemStack cursor = event.getCursor();
+        if (cursor == null || cursor.getType().isAir()) {
+            return true;
+        }
+        return cursor.isSimilar(result) && cursor.getAmount() + result.getAmount() <= cursor.getMaxStackSize();
     }
 }

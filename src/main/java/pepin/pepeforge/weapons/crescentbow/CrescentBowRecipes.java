@@ -5,6 +5,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class CrescentBowRecipes {
@@ -15,25 +16,27 @@ public final class CrescentBowRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public CrescentBowRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public CrescentBowRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
 
         NamespacedKey key = CrescentBowRecipeKeys.CRESCENT_BOW;
-        NamespacedKey keyMirrored = CrescentBowRecipeKeys.CRESCENT_BOW_MIRRORED;
+        NamespacedKey legacyMirroredKey = CrescentBowRecipeKeys.CRESCENT_BOW_MIRRORED;
 
         RecipeRegistrar.remove(plugin, key);
-        RecipeRegistrar.remove(plugin, keyMirrored);
+        RecipeRegistrar.remove(plugin, legacyMirroredKey);
 
-        if (!itemFactory.isRecipeEnabled(CrescentBowDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(CrescentBowDefinition.ITEM_ID)) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.createCrescentBow());
+        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.create(CrescentBowDefinition.ITEM_ID));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [P][A][S]
@@ -45,19 +48,6 @@ public final class CrescentBowRecipes {
         recipe.setIngredient('A', CORE_MATERIAL);
         recipe.setIngredient('S', HANDLE_MATERIAL);
         RecipeRegistrar.add(plugin, key, recipe);
-
-        ShapedRecipe mirroredRecipe = new ShapedRecipe(keyMirrored, itemFactory.createCrescentBow());
-        mirroredRecipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
-        /*
-         * [S][A][P]
-         * [A][ ][P]
-         * [S][A][P]
-         */
-        mirroredRecipe.shape("SAP", "A P", "SAP");
-        mirroredRecipe.setIngredient('P', CURVE_MATERIAL);
-        mirroredRecipe.setIngredient('A', CORE_MATERIAL);
-        mirroredRecipe.setIngredient('S', HANDLE_MATERIAL);
-        RecipeRegistrar.add(plugin, keyMirrored, mirroredRecipe);
     }
 
     public void unregisterAll() {

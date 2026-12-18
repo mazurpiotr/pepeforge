@@ -5,93 +5,94 @@ import java.util.Objects;
 import org.jspecify.annotations.NonNull;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.gui.itemconfig.SimpleOptionsConfig;
 import pepin.pepeforge.gui.itemconfig.anchor.AnchorConfig;
+import pepin.pepeforge.gui.itemconfig.rapier.IceRapierConfig;
+import pepin.pepeforge.gui.itemconfig.crescentkhopesh.CrescentKhopeshConfig;
 import pepin.pepeforge.gui.itemconfig.emberfang.EmberfangConfig;
-import pepin.pepeforge.gui.itemconfig.greatsword.GreatswordConfig;
+import pepin.pepeforge.gui.itemconfig.obsidianglaive.ObsidianGlaiveConfig;
 import pepin.pepeforge.gui.itemconfig.stormcleaver.StormcleaverConfig;
-import pepin.pepeforge.gui.itemconfig.windblade.WindBladeConfig;
-import pepin.pepeforge.item.ItemFactory;
 import pepin.pepeforge.item.ItemIds;
-import pepin.pepeforge.util.ColorUtil;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.lang.PluginLang;
 
 public final class ItemConfigMenu {
 
     private ItemConfigMenu() {
     }
 
-    public static @NonNull Inventory create(String itemId, ItemFactory itemFactory, PepeForgePlugin plugin) {
+    public static @NonNull Inventory create(String itemId, ItemAvailabilityService itemAvailability,
+                                            PepeForgePlugin plugin, PluginLang lang) {
+        if (ItemFamily.of(itemId).isPresent()) {
+            throw new IllegalArgumentException("Item " + itemId + " is configured in its family menu");
+        }
         Inventory inventory = Objects.requireNonNull(Bukkit.createInventory(
                 new Holder(itemId),
                 27,
-                ColorUtil.DARK_GRAY + "Config: " + itemId));
+                new ConfigText(lang).common("item_menu_title", "item", itemId)));
 
-        buildCommonButtons(itemId, itemFactory, inventory);
+        refresh(inventory, itemAvailability, plugin, lang);
+        return inventory;
+    }
+
+    public static void refresh(Inventory inventory, ItemAvailabilityService itemAvailability,
+                               PepeForgePlugin plugin, PluginLang lang) {
+        String itemId = getItemId(inventory);
+        if (itemId == null) {
+            throw new IllegalArgumentException("Expected an item configuration inventory");
+        }
+        inventory.clear();
+        ConfigText text = new ConfigText(lang);
+        buildCommonButtons(itemId, itemAvailability, inventory, text);
 
         if ("anchor".equals(itemId)) {
-            AnchorConfig anchorConfig = new AnchorConfig(plugin);
+            AnchorConfig anchorConfig = new AnchorConfig(plugin, text);
             anchorConfig.build(inventory);
         }
 
-        if (isWindBlade(itemId)) {
-            WindBladeConfig windBladeConfig = new WindBladeConfig(plugin);
-            windBladeConfig.build(inventory);
-        }
-
-        if (isGreatsword(itemId)) {
-            GreatswordConfig greatswordConfig = new GreatswordConfig(plugin);
-            greatswordConfig.build(inventory);
+        if (ItemIds.ICE_RAPIER.equals(itemId)) {
+            new IceRapierConfig(plugin, text).build(inventory);
         }
 
         if ("stormcleaver".equals(itemId)) {
-            StormcleaverConfig stormcleaverConfig = new StormcleaverConfig(plugin);
+            StormcleaverConfig stormcleaverConfig = new StormcleaverConfig(plugin, text);
             stormcleaverConfig.build(inventory);
         }
 
         if (ItemIds.EMBERFANG.equals(itemId)) {
-            EmberfangConfig emberfangConfig = new EmberfangConfig(plugin);
+            EmberfangConfig emberfangConfig = new EmberfangConfig(plugin, text);
             emberfangConfig.build(inventory);
         }
 
-        return inventory;
+        if (ItemIds.OBSIDIAN_GLAIVE.equals(itemId)) {
+            new ObsidianGlaiveConfig(plugin, text).build(inventory);
+        }
+
+        if (ItemIds.CRESCENT_KHOPESH.equals(itemId)) {
+            new CrescentKhopeshConfig(plugin, text).build(inventory);
+        }
+
+        SimpleOptionsConfig.build(itemId, plugin, text, inventory, 0);
+
     }
 
-    private static void buildCommonButtons(String itemId, ItemFactory itemFactory, Inventory inventory) {
-        boolean isEnabled = itemFactory.isItemEnabled(itemId);
-        boolean isRecipeEnabled = itemFactory.isRecipeEnabled(itemId);
+    private static void buildCommonButtons(String itemId, ItemAvailabilityService itemAvailability,
+                                           Inventory inventory, ConfigText text) {
+        boolean isEnabled = itemAvailability.isEnabled(itemId);
+        boolean isRecipeEnabled = itemAvailability.isRecipeEnabled(itemId);
 
-        ItemStack enabledBtn = new ItemStack(isEnabled ? ConfigIconography.ENABLED : ConfigIconography.DISABLED);
-        ItemMeta enabledMeta = enabledBtn.getItemMeta();
-        if (enabledMeta != null) {
-            enabledMeta.setDisplayName(ColorUtil.WHITE + "Item Enabled: "
-                    + (isEnabled ? ColorUtil.GREEN + "TRUE" : ColorUtil.RED + "FALSE"));
-            enabledBtn.setItemMeta(enabledMeta);
-        }
-        inventory.setItem(11, enabledBtn);
+        inventory.setItem(11, ConfigIconography.createStateButton(isEnabled,
+                text.common("item_enabled", "state", text.state(isEnabled))));
 
         if (hasRecipeToggle(itemId)) {
-            ItemStack recipeBtn = new ItemStack(isRecipeEnabled ? ConfigIconography.ENABLED : ConfigIconography.DISABLED);
-            ItemMeta recipeMeta = recipeBtn.getItemMeta();
-            if (recipeMeta != null) {
-                recipeMeta.setDisplayName(ColorUtil.WHITE + "Crafting Recipe Enabled: "
-                        + (isRecipeEnabled ? ColorUtil.GREEN + "TRUE" : ColorUtil.RED + "FALSE"));
-                recipeBtn.setItemMeta(recipeMeta);
-            }
-            inventory.setItem(15, recipeBtn);
+            inventory.setItem(15, ConfigIconography.createStateButton(isRecipeEnabled,
+                    text.common("recipe_enabled", "state", text.state(isRecipeEnabled))));
         }
 
-        ItemStack backBtn = new ItemStack(Material.ARROW);
-        ItemMeta backMeta = backBtn.getItemMeta();
-        if (backMeta != null) {
-            backMeta.setDisplayName(ColorUtil.YELLOW + "Back");
-            backBtn.setItemMeta(backMeta);
-        }
-        inventory.setItem(26, backBtn);
+        inventory.setItem(26, ConfigIconography.createBackButton(text.common("back")));
     }
 
     public static boolean isItemConfigMenu(Inventory inventory) {
@@ -107,35 +108,32 @@ public final class ItemConfigMenu {
 
     public static boolean hasRecipeToggle(String itemId) {
         return switch (itemId) {
-            case ItemIds.CRESCENT_BOW,
+            case ItemIds.ICE_RAPIER,
+                    ItemIds.IRON_RAPIER,
+                    ItemIds.DIAMOND_RAPIER,
+                    ItemIds.NETHERITE_RAPIER,
+                    ItemIds.CRESCENT_BOW,
                     ItemIds.CRESCENT_SPEAR,
+                    ItemIds.CRESCENT_KHOPESH,
                     ItemIds.CHISEL,
                     ItemIds.KATANA,
                     ItemIds.IRON_WIND_BLADE,
                     ItemIds.DIAMOND_WIND_BLADE,
+                    ItemIds.NETHERITE_WIND_BLADE,
                     ItemIds.IRON_GREATSWORD,
                     ItemIds.DIAMOND_GREATSWORD,
+                    ItemIds.NETHERITE_GREATSWORD,
                     ItemIds.IRON_SCYTHE,
                     ItemIds.DIAMOND_SCYTHE,
+                    ItemIds.NETHERITE_SCYTHE,
                     ItemIds.SOLAR_SHIELD,
                     ItemIds.ANCHOR,
                     ItemIds.THROWING_KNIFE,
                     ItemIds.STORMCLEAVER,
-                    ItemIds.EMBERFANG -> true;
+                    ItemIds.EMBERFANG,
+                    ItemIds.OBSIDIAN_GLAIVE -> true;
             default -> false;
         };
-    }
-
-    public static boolean isWindBlade(String itemId) {
-        return "iron_wind_blade".equals(itemId)
-                || "diamond_wind_blade".equals(itemId)
-                || "netherite_wind_blade".equals(itemId);
-    }
-
-    public static boolean isGreatsword(String itemId) {
-        return "iron_greatsword".equals(itemId)
-                || "diamond_greatsword".equals(itemId)
-                || "netherite_greatsword".equals(itemId);
     }
 
     private static final class Holder implements InventoryHolder {

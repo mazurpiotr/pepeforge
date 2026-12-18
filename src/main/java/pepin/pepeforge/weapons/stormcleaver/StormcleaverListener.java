@@ -14,19 +14,24 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.config.setting.ConfigSpec;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.util.ui.ActionBarHelper;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.Map;
 import java.util.Set;
@@ -35,16 +40,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class StormcleaverListener implements Listener {
 
-    private static final String CHARGES_CONFIG_PATH = "mechanics.stormcleaver.charges_required";
-    private static final String JUMP_MULTIPLIER_CONFIG_PATH = "mechanics.stormcleaver.jump_velocity_multiplier";
-    private static final String CHARGE_DECAY_INTERVAL_CONFIG_PATH = "mechanics.stormcleaver.charge_decay_interval";
     private static final int STATUS_INTERVAL_TICKS = 5;
     private static final int MAX_LEAP_TICKS = 80;
     private static final int LEAP_ARMING_TICKS = 2;
     private static final int MAX_LEAP_CLEARANCE_BLOCKS = 8;
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final ChargeManager chargeManager;
     private final Map<UUID, LeapState> activeLeaps = new ConcurrentHashMap<>();
@@ -52,24 +55,32 @@ public final class StormcleaverListener implements Listener {
     private final Map<UUID, Long> fallDamageSuppression = new ConcurrentHashMap<>();
     private final Set<UUID> suppressedChargePlayers = ConcurrentHashMap.newKeySet();
     private ScheduledTaskCompat statusTask;
+    // Per-player tasks queued before stop() still run; this instance is never restarted after a reload.
+    private volatile boolean running;
 
-    public StormcleaverListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang) {
+    public StormcleaverListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.chargeManager = new ChargeManager(
             new org.bukkit.NamespacedKey(plugin, StormcleaverDefinition.CHARGES_KEY_STRING));
     }
 
     public void startStatusTask() {
+        running = true;
         statusTask = SchedulerCompat.runTimer(plugin, () -> {
-            for (Player player : plugin.getServer().getOnlinePlayers()) {
-                SchedulerCompat.runForPlayer(player, plugin, () -> updateChargeState(player));
-            }
+            SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                if (running) {
+                    updateChargeState(player);
+                }
+            });
         }, 1L, STATUS_INTERVAL_TICKS);
     }
 
     public void stop() {
+        running = false;
         if (statusTask != null) {
             statusTask.cancel();
             statusTask = null;
@@ -77,12 +88,18 @@ public final class StormcleaverListener implements Listener {
         chargeManager.clear();
     }
 
+    private boolean isStormcleaver(ItemStack item) {
+        return availability.isEnabled(StormcleaverDefinition.ITEM_ID)
+                && identification.matches(item, StormcleaverDefinition.ITEM_ID);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player)
                 || !(event.getEntity() instanceof LivingEntity target)
                 || target == player
-                || !itemFactory.isStormcleaver(player.getInventory().getItemInMainHand())
+                || !CombatUtils.isProgressionTarget(target)
+                || !isStormcleaver(player.getInventory().getItemInMainHand())
                 || DamageFlow.isSecondaryDamage(event)
                 || suppressedChargePlayers.contains(player.getUniqueId())) {
             return;
@@ -104,7 +121,7 @@ public final class StormcleaverListener implements Listener {
             return;
         }
         ItemStack item = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isStormcleaver(item) || !player.isOnGround()) {
+        if (!isStormcleaver(item) || !player.isOnGround()) {
             return;
         }
 
@@ -140,6 +157,12 @@ public final class StormcleaverListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         cleanupPlayer(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        // The last charge tick uses the previous world's clock, which may be ahead of the new one.
+        chargeManager.clearTransientState(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
@@ -194,7 +217,7 @@ public final class StormcleaverListener implements Listener {
         long currentTick = player.getWorld().getGameTime();
         charges = chargeManager.decay(player, currentTick, getChargeDecayInterval(), 1, requiredCharges);
 
-        if (itemFactory.isStormcleaver(player.getInventory().getItemInMainHand())) {
+        if (isStormcleaver(player.getInventory().getItemInMainHand())) {
             if (charges >= requiredCharges) {
                 showReadyCharge(player);
             } else if (charges > 0) {
@@ -307,7 +330,7 @@ public final class StormcleaverListener implements Listener {
             if (push.lengthSquared() < 0.001D) {
                 push = player.getLocation().getDirection().clone();
             }
-            target.setVelocity(push.normalize().multiply(StormcleaverDefinition.SHOCKWAVE_KNOCKBACK)
+            CombatEffects.knockback(player, target, push.normalize().multiply(StormcleaverDefinition.SHOCKWAVE_KNOCKBACK)
                     .setY(StormcleaverDefinition.SHOCKWAVE_LIFT));
         }
 
@@ -338,18 +361,15 @@ public final class StormcleaverListener implements Listener {
     }
 
     private int getRequiredCharges() {
-        return Math.max(1, Math.min(10, plugin.getConfig().getInt(CHARGES_CONFIG_PATH,
-                StormcleaverDefinition.DEFAULT_CHARGES_REQUIRED)));
+        return ConfigSpec.Stormcleaver.CHARGES_REQUIRED.readInt(plugin.getConfig());
     }
 
     private double getJumpVelocityMultiplier() {
-        return Math.max(0.1D, Math.min(5.0D, plugin.getConfig().getDouble(JUMP_MULTIPLIER_CONFIG_PATH,
-                StormcleaverDefinition.DEFAULT_JUMP_VELOCITY_MULTIPLIER)));
+        return ConfigSpec.Stormcleaver.JUMP_VELOCITY_MULTIPLIER.read(plugin.getConfig());
     }
 
     private int getChargeDecayInterval() {
-        return Math.max(1, Math.min(1200, plugin.getConfig().getInt(CHARGE_DECAY_INTERVAL_CONFIG_PATH,
-                StormcleaverDefinition.DEFAULT_CHARGE_DECAY_INTERVAL)));
+        return ConfigSpec.Stormcleaver.CHARGE_DECAY_INTERVAL.readInt(plugin.getConfig());
     }
 
     private void denyInteraction(PlayerInteractEvent event) {

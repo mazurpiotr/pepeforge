@@ -1,8 +1,10 @@
 package pepin.pepeforge.gui.itemconfig.greatsword;
 
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import pepin.pepeforge.PepeForgePlugin;
-import pepin.pepeforge.weapons.greatsword.GreatswordDefinition;
+import pepin.pepeforge.config.setting.ConfigSpec.Greatsword;
+import pepin.pepeforge.weapons.greatsword.GreatswordMomentumMode;
 
 public final class GreatswordConfigListener {
 
@@ -12,33 +14,32 @@ public final class GreatswordConfigListener {
         this.plugin = plugin;
     }
 
-    public boolean handleClick(InventoryClickEvent event) {
-        String path = "mechanics.greatsword.";
-        switch (event.getSlot()) {
+    /** Handles a click on the shared section; {@code slot} is relative to the section offset. */
+    public boolean handleClick(InventoryClickEvent event, int slot) {
+        FileConfiguration config = plugin.getConfig();
+        switch (slot) {
             case 18 -> {
-                plugin.getConfig().set(path + "projectile_knockback_immunity",
-                        GreatswordDefinition.DEFAULT_PROJECTILE_KNOCKBACK_IMMUNITY);
-                plugin.getConfig().set(path + "micro_dash_enabled",
-                        GreatswordDefinition.DEFAULT_MICRO_DASH_ENABLED);
-                plugin.getConfig().set(path + "micro_dash_strength",
-                        GreatswordDefinition.DEFAULT_MICRO_DASH_STRENGTH);
+                Greatsword.PROJECTILE_KNOCKBACK_IMMUNITY.reset(config);
+                Greatsword.MICRO_DASH_ENABLED.reset(config);
+                Greatsword.MICRO_DASH_STRENGTH.reset(config);
+                Greatsword.MOMENTUM_MODE.reset(config);
+                Greatsword.MOMENTUM_IDLE_TICKS.reset(config);
+                Greatsword.MOMENTUM_CUE_ENABLED.reset(config);
+                Greatsword.TWO_HANDED.reset(config);
             }
-            case 19 -> plugin.getConfig().set(path + "projectile_knockback_immunity",
-                    !plugin.getConfig().getBoolean(path + "projectile_knockback_immunity",
-                            GreatswordDefinition.DEFAULT_PROJECTILE_KNOCKBACK_IMMUNITY));
-            case 20 -> plugin.getConfig().set(path + "micro_dash_enabled",
-                    !plugin.getConfig().getBoolean(path + "micro_dash_enabled",
-                            GreatswordDefinition.DEFAULT_MICRO_DASH_ENABLED));
-            case 21 -> {
-                double current = plugin.getConfig().getDouble(path + "micro_dash_strength",
-                        GreatswordDefinition.DEFAULT_MICRO_DASH_STRENGTH);
-                double change = event.isLeftClick()
-                        ? -GreatswordDefinition.MICRO_DASH_STRENGTH_STEP
-                        : GreatswordDefinition.MICRO_DASH_STRENGTH_STEP;
-                double next = Math.max(GreatswordDefinition.MIN_MICRO_DASH_STRENGTH,
-                        Math.min(GreatswordDefinition.MAX_MICRO_DASH_STRENGTH, current + change));
-                plugin.getConfig().set(path + "micro_dash_strength", next);
+            case 19 -> Greatsword.PROJECTILE_KNOCKBACK_IMMUNITY.toggle(config);
+            case 20 -> Greatsword.MICRO_DASH_ENABLED.toggle(config);
+            case 21 -> Greatsword.MICRO_DASH_STRENGTH.adjust(config, event.isLeftClick());
+            case 22 -> config.set(Greatsword.MOMENTUM_MODE.path(),
+                    GreatswordConfig.configuredMode(config).next().name());
+            case 23 -> {
+                if (GreatswordConfig.configuredMode(config) != GreatswordMomentumMode.CONTINUOUS) {
+                    return false;
+                }
+                Greatsword.MOMENTUM_IDLE_TICKS.adjust(config, event.isLeftClick());
             }
+            case 24 -> Greatsword.MOMENTUM_CUE_ENABLED.toggle(config);
+            case 25 -> Greatsword.TWO_HANDED.toggle(config);
             default -> {
                 return false;
             }

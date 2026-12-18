@@ -1,27 +1,34 @@
 package pepin.pepeforge.tools.scythe;
 
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jspecify.annotations.NonNull;
 
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.config.setting.ConfigSpec;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
+import pepin.pepeforge.util.itemmeta.ItemDurabilityCompat;
+import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -50,10 +57,15 @@ public final class ScytheListener implements Listener {
 
     private static final ThreadLocal<Boolean> PROTECTION_CHECK = ThreadLocal.withInitial(() -> false);
 
-    private final ItemFactory itemFactory;
+    private final JavaPlugin plugin;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
 
-    public ScytheListener(ItemFactory itemFactory) {
-        this.itemFactory = itemFactory;
+    public ScytheListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability) {
+        this.plugin = plugin;
+        this.identification = identification;
+        this.availability = availability;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -64,7 +76,8 @@ public final class ScytheListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack tool = player.getInventory().getItemInMainHand();
-        ScytheTier tier = itemFactory.getScytheTier(tool);
+        String itemId = identification.getItemId(tool);
+        ScytheTier tier = availability.isEnabled(itemId) ? ScytheTier.fromItemId(itemId) : null;
         if (tier == null) {
             return;
         }
@@ -80,14 +93,22 @@ public final class ScytheListener implements Listener {
         List<HarvestEntry> harvestedBlocks = new ArrayList<>();
         for (int x = -tier.radius(); x <= tier.radius(); x++) {
             for (int z = -tier.radius(); z <= tier.radius(); z++) {
-                Block block = world.getBlockAt(center.getX() + x, center.getY(), center.getZ() + z);
+                int blockX = center.getX() + x;
+                int blockZ = center.getZ() + z;
+                // Near a Folia region border, neighbouring crops can belong to another region's thread.
+                if (!SchedulerCompat.isOwnedByCurrentRegion(world, blockX >> 4, blockZ >> 4, blockX >> 4,
+                        blockZ >> 4)) {
+                    continue;
+                }
+                Block block = world.getBlockAt(blockX, center.getY(), blockZ);
                 if (!isRipeSupportedCrop(block)) {
                     continue;
                 }
-                if (!canBreakBlock(player, block)) {
+                BlockBreakEvent breakEvent = callBreakEvent(player, block);
+                if (breakEvent == null) {
                     continue;
                 }
-                HarvestEntry entry = prepareHarvest(block, player, tool);
+                HarvestEntry entry = prepareHarvest(block, player, tool, breakEvent.isDropItems());
                 if (entry != null) {
                     harvestedBlocks.add(entry);
                 }
@@ -100,24 +121,22 @@ public final class ScytheListener implements Listener {
             return;
         }
 
-        Map<@NonNull Material, Integer> pooledDrops = collectDrops(harvestedBlocks);
-        executeHarvest(harvestedBlocks, pooledDrops, player);
+        executeHarvest(harvestedBlocks, player);
 
         world.playSound(center.getLocation(), Sound.BLOCK_GRASS_BREAK, 1.0f, 1.15f);
         world.playSound(center.getLocation(), Sound.ITEM_HOE_TILL, 0.55f, 1.35f);
         world.spawnParticle(Particle.SWEEP_ATTACK, player.getLocation().add(0.0, 1.0, 0.0), 3, 0.25, 0.2, 0.25, 0.0);
 
-        if (player.getGameMode() != GameMode.CREATIVE) {
-            damageTool(tool, harvestedBlocks.size());
-        }
+        ItemDurabilityCompat.damage(player, EquipmentSlot.HAND, harvestedBlocks.size());
     }
 
-    private HarvestEntry prepareHarvest(Block block, Player player, ItemStack tool) {
+    private HarvestEntry prepareHarvest(Block block, Player player, ItemStack tool, boolean dropItems) {
         if (!isRipeSupportedCrop(block)) {
             return null;
         }
 
-        return new HarvestEntry(block, block.getType(), cloneDrops(block.getDrops(tool, player)));
+        List<ItemStack> drops = dropItems ? cloneDrops(block.getDrops(tool, player)) : List.of();
+        return new HarvestEntry(block, block.getType(), block.getState(), dropItems, drops);
     }
 
     private @NonNull EnumMap<@NonNull Material, Integer> collectDrops(List<HarvestEntry> harvestedBlocks) {
@@ -126,7 +145,7 @@ public final class ScytheListener implements Listener {
 
         for (HarvestEntry entry : harvestedBlocks) {
             for (ItemStack drop : entry.drops) {
-                if (drop.getAmount() <= 0) {
+                if (drop == null || drop.getType().isAir() || drop.getAmount() <= 0) {
                     continue;
                 }
 
@@ -143,8 +162,8 @@ public final class ScytheListener implements Listener {
         return pooledDrops;
     }
 
-    private void executeHarvest(List<HarvestEntry> harvestedBlocks, Map<@NonNull Material, Integer> pooledDrops,
-            Player player) {
+    private void executeHarvest(List<HarvestEntry> harvestedBlocks, Player player) {
+        List<HarvestEntry> harvested = new ArrayList<>(harvestedBlocks.size());
         for (HarvestEntry entry : harvestedBlocks) {
             entry.block.setType(Material.AIR, false);
             entry.block.getWorld().spawnParticle(
@@ -154,8 +173,14 @@ public final class ScytheListener implements Listener {
                     0.3, 0.3, 0.3,
                     0.0,
                     entry.cropType.createBlockData());
+            harvested.add(entry.withDrops(callDropEvent(entry, player)));
+        }
 
-            replant(entry, pooledDrops, player);
+        Map<@NonNull Material, Integer> pooledDrops = collectDrops(harvested);
+        if (ConfigSpec.Scythe.REPLANT_ENABLED.read(plugin.getConfig())) {
+            for (HarvestEntry entry : harvested) {
+                replant(entry, pooledDrops, player);
+            }
         }
 
         for (Map.Entry<@NonNull Material, Integer> pooledDrop : pooledDrops.entrySet()) {
@@ -184,22 +209,18 @@ public final class ScytheListener implements Listener {
             return;
         }
 
-        if (!canPlaceBlock(player, entry.block, replantItem)) {
-            return;
-        }
-
-        if (usePooledDrop) {
-            if (!consumeOne(pooledDrops, replantItem)) {
-                return;
-            }
-        } else if (useInventory && !removeOneFromInventory(player, replantItem)) {
-            return;
-        }
-
+        BlockState replaced = entry.block.getState();
         entry.block.setType(entry.cropType, false);
         if (entry.block.getBlockData() instanceof Ageable ageable) {
             ageable.setAge(0);
             entry.block.setBlockData(ageable, false);
+        }
+        boolean paid = canPlaceBlock(player, entry.block, replaced, replantItem)
+                && (creative
+                        || (usePooledDrop ? consumeOne(pooledDrops, replantItem)
+                                : removeOneFromInventory(player, replantItem)));
+        if (!paid) {
+            replaced.update(true, false);
         }
     }
 
@@ -262,29 +283,57 @@ public final class ScytheListener implements Listener {
         return REQUIRED_SOIL.getOrDefault(cropType, Material.FARMLAND);
     }
 
-    private boolean canBreakBlock(Player player, Block block) {
-        if (block == null || player == null) {
-            return false;
-        }
-
+    /** Returns the accepted break event, or {@code null} when a listener refused the break. */
+    private BlockBreakEvent callBreakEvent(Player player, Block block) {
         PROTECTION_CHECK.set(true);
         try {
             BlockBreakEvent breakEvent = new BlockBreakEvent(block, player);
             Bukkit.getPluginManager().callEvent(breakEvent);
-            return !breakEvent.isCancelled();
+            return breakEvent.isCancelled() ? null : breakEvent;
         } finally {
             PROTECTION_CHECK.set(false);
         }
     }
 
-    private boolean canPlaceBlock(Player player, Block block, Material material) {
-        if (block == null || player == null) {
-            return false;
+    /**
+     * Fires the drop event vanilla fires after a block breaks, with item entities that are never added to the
+     * world, and returns the stacks listeners left. The Scythe then delivers them to the inventory.
+     */
+    private List<ItemStack> callDropEvent(HarvestEntry entry, Player player) {
+        if (!entry.dropItems) {
+            return List.of();
         }
+        World world = entry.block.getWorld();
+        Location location = entry.block.getLocation().add(0.5, 0.5, 0.5);
+        List<Item> items = new ArrayList<>(entry.drops.size());
+        for (ItemStack drop : entry.drops) {
+            if (drop.getType().isAir() || drop.getAmount() <= 0) {
+                continue;
+            }
+            Item item = world.createEntity(location, Item.class);
+            item.setItemStack(drop);
+            items.add(item);
+        }
+        if (items.isEmpty()) {
+            return List.of();
+        }
+        BlockDropItemEvent dropEvent = new BlockDropItemEvent(entry.block, entry.stateBefore, player, items);
+        Bukkit.getPluginManager().callEvent(dropEvent);
+        if (dropEvent.isCancelled()) {
+            return List.of();
+        }
+        List<ItemStack> kept = new ArrayList<>(dropEvent.getItems().size());
+        for (Item item : dropEvent.getItems()) {
+            kept.add(item.getItemStack().clone());
+        }
+        return kept;
+    }
 
+    /** Fires the place event for the crop already planted in {@code block}, which replaced {@code replaced}. */
+    private boolean canPlaceBlock(Player player, Block block, BlockState replaced, Material material) {
         BlockPlaceEvent placeEvent = new BlockPlaceEvent(
                 block,
-                block.getState(),
+                replaced,
                 block.getRelative(BlockFace.DOWN),
                 new ItemStack(material),
                 player,
@@ -294,32 +343,25 @@ public final class ScytheListener implements Listener {
         return !placeEvent.isCancelled() && placeEvent.canBuild();
     }
 
-    private void damageTool(ItemStack tool, int amount) {
-        ItemMeta meta = tool.getItemMeta();
-        if (!(meta instanceof Damageable damageable)) {
-            return;
-        }
-
-        int maxDamage = tool.getType().getMaxDurability();
-        int nextDamage = damageable.getDamage() + amount;
-        if (nextDamage >= maxDamage) {
-            tool.setAmount(0);
-            return;
-        }
-
-        damageable.setDamage(nextDamage);
-        tool.setItemMeta(meta);
-    }
 
     private static final class HarvestEntry {
         private final Block block;
         private final Material cropType;
+        private final BlockState stateBefore;
+        private final boolean dropItems;
         private final List<ItemStack> drops;
 
-        private HarvestEntry(Block block, Material cropType, List<ItemStack> drops) {
+        private HarvestEntry(Block block, Material cropType, BlockState stateBefore, boolean dropItems,
+                List<ItemStack> drops) {
             this.block = block;
             this.cropType = cropType;
+            this.stateBefore = stateBefore;
+            this.dropItems = dropItems;
             this.drops = drops;
+        }
+
+        private HarvestEntry withDrops(List<ItemStack> delivered) {
+            return new HarvestEntry(block, cropType, stateBefore, dropItems, delivered);
         }
     }
 }

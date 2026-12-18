@@ -8,6 +8,8 @@ import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.SmithingTransformRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 import pepin.pepeforge.util.recipe.RecipeChoiceCompat;
 
@@ -15,10 +17,12 @@ public final class ScytheRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public ScytheRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public ScytheRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
    public void registerAll() {
@@ -37,11 +41,11 @@ public final class ScytheRecipes {
         NamespacedKey key = ScytheRecipeKeys.forTier(tier);
         RecipeRegistrar.remove(plugin, key);
 
-        if (!itemFactory.isRecipeEnabled(tier.itemId())) {
+        if (!availability.isRecipeEnabled(tier.itemId())) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.createScythe(tier));
+        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.create(tier.itemId()));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [B][B][B]
@@ -55,19 +59,18 @@ public final class ScytheRecipes {
     }
 
     private void registerNetheriteUpgrade() {
-        if (!itemFactory.isItemEnabled(ScytheTier.NETHERITE.itemId())) {
+        NamespacedKey key = ScytheRecipeKeys.NETHERITE_SCYTHE;
+        RecipeRegistrar.remove(plugin, key);
+        if (!availability.isUpgradeAvailable(ScytheTier.DIAMOND.itemId(), ScytheTier.NETHERITE.itemId())) {
             return;
         }
 
-        NamespacedKey key = ScytheRecipeKeys.NETHERITE_SCYTHE;
-        RecipeRegistrar.remove(plugin, key);
-
-        ItemStack result = itemFactory.createScythe(ScytheTier.NETHERITE);
+        ItemStack result = itemFactory.create(ItemIds.NETHERITE_SCYTHE);
         SmithingTransformRecipe recipe = new SmithingTransformRecipe(
                 key,
                 result,
                 new RecipeChoice.MaterialChoice(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
-                RecipeChoiceCompat.exactChoice(itemFactory.createScythe(ScytheTier.DIAMOND)),
+                RecipeChoiceCompat.exactChoice(itemFactory.create(ItemIds.DIAMOND_SCYTHE)),
                 new RecipeChoice.MaterialChoice(Material.NETHERITE_INGOT)
         );
         RecipeRegistrar.add(plugin, key, recipe);

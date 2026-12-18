@@ -1,6 +1,5 @@
 package pepin.pepeforge.weapons.anchor;
 
-import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,6 +10,7 @@ import org.bukkit.World;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.util.ui.ActionBarHelper;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -32,14 +33,19 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
+import pepin.pepeforge.util.persistence.PersistentDataCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -50,12 +56,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class AnchorListener implements Listener {
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final CooldownManager cooldownManager;
     private final PluginLang lang;
     private final @NonNull NamespacedKey cooldownKey;
     private final Set<ItemDisplay> activeDisplays = ConcurrentHashMap.newKeySet();
     private final Map<UUID, ItemStack> activeThrows = new ConcurrentHashMap<>();
+    /** Anchors added to a death event's drops, until the event's outcome is known at MONITOR. */
+    private final Map<UUID, ItemStack> deathDrops = new ConcurrentHashMap<>();
     private final Map<UUID, Location> throwOrigins = new ConcurrentHashMap<>();
     private final Map<UUID, ItemDisplay> flightDisplays = new ConcurrentHashMap<>();
     private final Map<UUID, ScheduledTaskCompat> flightTasks = new ConcurrentHashMap<>();
@@ -63,45 +72,45 @@ public final class AnchorListener implements Listener {
     private final Set<ScheduledTaskCompat> activeTasks = ConcurrentHashMap.newKeySet();
 
     private static final String ABILITY_COOLDOWN_KEY = "anchor:hook";
-    private static final String CONFIG_PATH = "mechanics.anchor";
 
-    public AnchorListener(JavaPlugin plugin, ItemFactory itemFactory, CooldownManager cooldownManager,
+    public AnchorListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, CooldownManager cooldownManager,
             PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.cooldownManager = cooldownManager;
         this.lang = lang;
         this.cooldownKey = new NamespacedKey(plugin, "anchor_snare_cooldown");
     }
 
     private long getAbilityCooldownMillis() {
-        return Math.max(500L, Math.min(30_000L, plugin.getConfig().getLong(
-                CONFIG_PATH + ".ability_cooldown", AnchorDefinition.DEFAULT_ABILITY_COOLDOWN_MILLIS)));
+        return ConfigSpec.Anchor.ABILITY_COOLDOWN.readLong(plugin.getConfig());
+    }
+
+    private boolean isAnchor(ItemStack item) {
+        return availability.isEnabled(AnchorDefinition.ITEM_ID)
+                && identification.matches(item, AnchorDefinition.ITEM_ID);
     }
 
     private int getSnareDurationTicks() {
-        return Math.max(1, Math.min(200, plugin.getConfig().getInt(
-                CONFIG_PATH + ".snare_duration", AnchorDefinition.DEFAULT_SNARE_DURATION_TICKS)));
+        return ConfigSpec.Anchor.SNARE_DURATION.readInt(plugin.getConfig());
     }
 
     private long getSnareCooldownMillis() {
-        return Math.max(1_000L, Math.min(60_000L, plugin.getConfig().getLong(
-                CONFIG_PATH + ".snare_cooldown", AnchorDefinition.DEFAULT_SNARE_COOLDOWN_MILLIS)));
+        return ConfigSpec.Anchor.SNARE_COOLDOWN.readLong(plugin.getConfig());
     }
 
     private double getAbilityRange() {
-        double configured = plugin.getConfig().getDouble(
-                CONFIG_PATH + ".ability_range", AnchorDefinition.DEFAULT_ABILITY_RANGE);
-        return Double.isFinite(configured) ? Math.max(5.0D, Math.min(50.0D, configured))
-                : AnchorDefinition.DEFAULT_ABILITY_RANGE;
+        return ConfigSpec.Anchor.ABILITY_RANGE.read(plugin.getConfig());
     }
 
     private boolean isSnareEnabled() {
-        return plugin.getConfig().getBoolean(CONFIG_PATH + ".snare_enabled", AnchorDefinition.DEFAULT_SNARE_ENABLED);
+        return ConfigSpec.Anchor.SNARE_ENABLED.read(plugin.getConfig());
     }
 
     private boolean isHookEnabled() {
-        return plugin.getConfig().getBoolean(CONFIG_PATH + ".hook_enabled", AnchorDefinition.DEFAULT_HOOK_ENABLED);
+        return ConfigSpec.Anchor.HOOK_ENABLED.read(plugin.getConfig());
     }
 
     public void cleanup() {
@@ -109,6 +118,7 @@ public final class AnchorListener implements Listener {
             task.cancel();
         }
         activeTasks.clear();
+        deathDrops.clear();
         flightTasks.clear();
         pullTasks.clear();
 
@@ -123,32 +133,57 @@ public final class AnchorListener implements Listener {
         for (UUID uuid : activeThrows.keySet()) {
             Player player = plugin.getServer().getPlayer(uuid);
             if (player == null) {
-                ItemStack stored = takeStoredAnchor(uuid);
-                Location origin = throwOrigins.remove(uuid);
-                if (stored != null && origin != null) {
-                    dropAtLocation(origin, stored);
-                }
+                dropStoredAnchorAtOrigin(uuid);
                 continue;
             }
 
-            SchedulerCompat.runForPlayer(player, plugin, () -> {
+            // During onDisable the plugin is already disabled and schedulers reject it,
+            // so the owning thread must return the item synchronously.
+            if (SchedulerCompat.isOwnedByCurrentRegion(player)) {
+                returnStoredAnchor(player, uuid);
+            } else if (plugin.isEnabled()) {
+                SchedulerCompat.runForPlayer(player, plugin,
+                        () -> returnStoredAnchor(player, uuid),
+                        () -> dropStoredAnchorAtOrigin(uuid));
+            } else {
                 ItemStack stored = takeStoredAnchor(uuid);
+                throwOrigins.remove(uuid);
                 if (stored != null) {
-                    throwOrigins.remove(uuid);
-                    returnItemToPlayer(player, stored, player.getLocation());
+                    warnUnrecoverableAnchor(uuid, stored,
+                            "the plugin is disabled and the current thread does not own the player's region");
                 }
-            }, () -> {
-                ItemStack stored = takeStoredAnchor(uuid);
-                Location origin = throwOrigins.remove(uuid);
-                if (stored != null && origin != null) {
-                    dropAtLocation(origin, stored);
-                }
-            });
+            }
         }
     }
 
     private ItemStack takeStoredAnchor(UUID uuid) {
         return activeThrows.remove(uuid);
+    }
+
+    private void returnStoredAnchor(Player player, UUID uuid) {
+        ItemStack stored = takeStoredAnchor(uuid);
+        if (stored != null) {
+            throwOrigins.remove(uuid);
+            returnItemToPlayer(player, stored, player.getLocation());
+        }
+    }
+
+    private void dropStoredAnchorAtOrigin(UUID uuid) {
+        ItemStack stored = takeStoredAnchor(uuid);
+        Location origin = throwOrigins.remove(uuid);
+        if (stored == null) {
+            return;
+        }
+        if (origin == null) {
+            warnUnrecoverableAnchor(uuid, stored, "its throw origin is unknown");
+            return;
+        }
+        dropAtLocation(origin, stored);
+    }
+
+    private void warnUnrecoverableAnchor(UUID ownerId, ItemStack item, String reason) {
+        plugin.getLogger().warning("Could not return an in-flight " + AnchorDefinition.ITEM_ID
+                + " (" + item.getType() + ") to player " + ownerId + " because " + reason + ".");
     }
 
     private void removeDisplay(ItemDisplay display) {
@@ -160,19 +195,29 @@ public final class AnchorListener implements Listener {
         };
         if (SchedulerCompat.isOwnedByCurrentRegion(display)) {
             remove.run();
-        } else {
+        } else if (plugin.isEnabled()) {
             SchedulerCompat.runForEntity(display, plugin, remove);
         }
     }
 
     private void dropAtLocation(Location location, ItemStack item) {
         Location dropLocation = location.clone();
-        SchedulerCompat.runAtLocation(dropLocation, plugin, () -> {
-            World world = dropLocation.getWorld();
-            if (world != null) {
-                world.dropItemNaturally(dropLocation, item);
-            }
-        });
+        World world = dropLocation.getWorld();
+        if (world == null) {
+            return;
+        }
+        Runnable drop = () -> world.dropItemNaturally(dropLocation, item);
+        int chunkX = dropLocation.getBlockX() >> 4;
+        int chunkZ = dropLocation.getBlockZ() >> 4;
+        if (SchedulerCompat.isOwnedByCurrentRegion(world, chunkX, chunkZ, chunkX, chunkZ)) {
+            drop.run();
+        } else if (plugin.isEnabled()) {
+            SchedulerCompat.runAtLocation(dropLocation, plugin, drop);
+        } else {
+            plugin.getLogger().warning("Could not drop " + AnchorDefinition.ITEM_ID + " (" + item.getType()
+                    + ") at " + dropLocation + " because the plugin is disabled and the current thread"
+                    + " does not own that region.");
+        }
     }
 
     private void cancelPlayerTasks(UUID uuid) {
@@ -211,7 +256,7 @@ public final class AnchorListener implements Listener {
             return;
         }
 
-        if (!itemFactory.isAnchor(player.getInventory().getItemInMainHand())) {
+        if (!isAnchor(player.getInventory().getItemInMainHand())) {
             return;
         }
 
@@ -222,7 +267,7 @@ public final class AnchorListener implements Listener {
         PersistentDataContainer pdc = target.getPersistentDataContainer();
         long now = System.currentTimeMillis();
         @NonNull PersistentDataType<Long, Long> longType = Objects.requireNonNull(PersistentDataType.LONG);
-        Long cooldownUntil = pdc.get(cooldownKey, longType);
+        Long cooldownUntil = PersistentDataCompat.get(pdc, cooldownKey, longType);
 
         if (cooldownUntil == null || now >= cooldownUntil) {
             // Apply Snare (SLOWNESS 10) for the configured duration
@@ -278,7 +323,10 @@ public final class AnchorListener implements Listener {
             }
 
             SnareEffectTask snareTask = new SnareEffectTask();
-            ScheduledTaskCompat task = SchedulerCompat.runTimerForEntity(target, plugin, snareTask, 1L, 1L);
+            // On Folia the timer stops without another run when the target leaves the server or is removed;
+            // the retired callback removes the coral then.
+            ScheduledTaskCompat task = SchedulerCompat.runTimerForEntity(target, plugin, snareTask,
+                    snareTask::cleanup, 1L, 1L);
             snareTask.taskRef = task;
             activeTasks.add(task);
         }
@@ -296,7 +344,7 @@ public final class AnchorListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack mainHandItem = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isAnchor(mainHandItem)) {
+        if (!isAnchor(mainHandItem)) {
             return;
         }
 
@@ -393,8 +441,8 @@ public final class AnchorListener implements Listener {
                 velocity.setY(velocity.getY() - 0.05D); // gravity (0.05 blocks/tick²)
                 velocity.multiply(0.99D); // drag (0.99 multiplier)
 
-                if (SchedulerCompat.isRegionized() && (!Bukkit.isOwnedByCurrentRegion(oldLoc, 1)
-                        || !Bukkit.isOwnedByCurrentRegion(currentLoc, 1))) {
+                if (!SchedulerCompat.isOwnedByCurrentRegion(oldLoc, 1)
+                        || !SchedulerCompat.isOwnedByCurrentRegion(currentLoc, 1)) {
                     cleanup();
                     return;
                 }
@@ -580,7 +628,7 @@ public final class AnchorListener implements Listener {
             }
             if (SchedulerCompat.isOwnedByCurrentRegion(target) && target.isValid() && !target.isDead()
                     && target.getWorld() == targetLocation.getWorld()) {
-                target.setVelocity(direction.clone().multiply(-speed).setY(AnchorDefinition.PULL_LIFT));
+                CombatEffects.knockback(player, target, direction.clone().multiply(-speed).setY(AnchorDefinition.PULL_LIFT));
             }
         }
         impactLoc.getWorld().playSound(impactLoc, Sound.BLOCK_CHAIN_PLACE, 1.0f, 1.2f);
@@ -667,7 +715,50 @@ public final class AnchorListener implements Listener {
         ItemStack stored = takeStoredAnchor(uuid);
         if (stored != null) {
             throwOrigins.remove(uuid);
+            // Added as a drop so plugins handling death drops see the Anchor like any other carried item.
             event.getDrops().add(stored);
+            deathDrops.put(uuid, stored);
         }
+    }
+
+    /**
+     * Returns the Anchor added to the death drops when the death keeps the inventory or was cancelled; in both
+     * cases the drop would otherwise lie on the ground or be discarded. An Anchor that another plugin removed
+     * from the drops is left to that plugin, like any other item.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerDeathResult(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        ItemStack anchor = deathDrops.remove(player.getUniqueId());
+        if (anchor == null) {
+            return;
+        }
+        boolean cancelled = event instanceof Cancellable cancellable && cancellable.isCancelled();
+        if (!cancelled && !event.getKeepInventory()) {
+            return;
+        }
+        if (!removeSameStack(event.getDrops(), anchor)) {
+            return;
+        }
+        Map<Integer, ItemStack> remaining = player.getInventory().addItem(anchor);
+        if (cancelled) {
+            for (ItemStack rest : remaining.values()) {
+                dropAtLocation(player.getLocation(), rest);
+            }
+        } else {
+            // A kept inventory without room: the Anchor drops where the player died.
+            event.getDrops().addAll(remaining.values());
+        }
+    }
+
+    private static boolean removeSameStack(List<ItemStack> drops, ItemStack stack) {
+        Iterator<ItemStack> iterator = drops.iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next() == stack) {
+                iterator.remove();
+                return true;
+            }
+        }
+        return false;
     }
 }

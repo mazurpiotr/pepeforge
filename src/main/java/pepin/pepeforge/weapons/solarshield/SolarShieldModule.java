@@ -3,6 +3,8 @@ package pepin.pepeforge.weapons.solarshield;
 import org.bukkit.entity.Player;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.module.ItemModule;
 import pepin.pepeforge.util.ui.BossBarManager;
@@ -13,29 +15,36 @@ public class SolarShieldModule implements ItemModule {
     private final ItemFactory itemFactory;
     private final PluginLang lang;
     private final BossBarManager bossBarManager;
+    private final ItemAvailabilityService availability;
+    private final ItemIdentificationService identification;
+    private final SolarShieldVisualUpdater visualUpdater;
 
     private SolarShieldRecipes recipes;
     private SolarShieldListener listener;
-    private SolarShieldRecipeDiscoveryListener discoveryListener;
+    private SolarShieldRecipeDiscovery recipeDiscovery;
 
-    public SolarShieldModule(PepeForgePlugin plugin, ItemFactory itemFactory, PluginLang lang, BossBarManager bossBarManager) {
+    public SolarShieldModule(PepeForgePlugin plugin, ItemFactory itemFactory, PluginLang lang, BossBarManager bossBarManager,
+            ItemIdentificationService identification, ItemAvailabilityService availability,
+            SolarShieldVisualUpdater visualUpdater) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
         this.lang = lang;
         this.bossBarManager = bossBarManager;
+        this.identification = identification;
+        this.availability = availability;
+        this.visualUpdater = visualUpdater;
     }
 
     @Override
     public void onEnable() {
-        this.recipes = new SolarShieldRecipes(plugin, itemFactory);
+        this.recipes = new SolarShieldRecipes(plugin, itemFactory, availability);
         this.recipes.registerAll();
 
-        this.listener = new SolarShieldListener(plugin, itemFactory, lang, bossBarManager);
+        this.listener = new SolarShieldListener(plugin, identification, availability, visualUpdater, lang, bossBarManager);
         this.listener.startStatusTask();
         plugin.getServer().getPluginManager().registerEvents(this.listener, plugin);
         
-        this.discoveryListener = new SolarShieldRecipeDiscoveryListener(plugin);
-        plugin.getServer().getPluginManager().registerEvents(this.discoveryListener, plugin);
+        this.recipeDiscovery = new SolarShieldRecipeDiscovery(plugin, availability);
     }
 
     @Override
@@ -50,8 +59,8 @@ public class SolarShieldModule implements ItemModule {
 
     @Override
     public void discoverRecipesFor(Player player) {
-        if (this.discoveryListener != null) {
-            this.discoveryListener.discoverFor(player);
+        if (this.recipeDiscovery != null) {
+            this.recipeDiscovery.discoverFor(player);
         }
     }
 }

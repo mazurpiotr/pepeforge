@@ -13,18 +13,23 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.config.setting.ConfigSpec;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.charge.ChargeManager;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.util.ui.ActionBarHelper;
 import pepin.pepeforge.weapons.crescent.CrescentMoonPower;
+import pepin.pepeforge.util.combat.CombatEffects;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -35,32 +40,32 @@ import java.util.UUID;
 public final class CrescentSpearListener implements Listener {
 
     private static final double ACTIVE_FRONT_ARC_DOT = 0.5D;
-    private static final String CONFIG_PATH = "mechanics.crescent_spear";
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final ChargeManager chargeManager;
     private final Map<UUID, Long> specialAttackUntilTick = new ConcurrentHashMap<>();
     private final Object taskLock = new Object();
     private final Map<UUID, Set<ScheduledTaskCompat>> activeSkillTasks = new ConcurrentHashMap<>();
 
-    public CrescentSpearListener(JavaPlugin plugin, ItemFactory itemFactory, PluginLang lang) {
+    public CrescentSpearListener(JavaPlugin plugin, ItemIdentificationService identification,
+            ItemAvailabilityService availability, PluginLang lang) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.chargeManager = new ChargeManager(
             new NamespacedKey(plugin, CrescentSpearDefinition.CHARGES_KEY_STRING));
     }
 
     private int getChargesRequired() {
-        return Math.max(1, Math.min(100, plugin.getConfig().getInt(
-                CONFIG_PATH + ".charges_required", CrescentSpearDefinition.DEFAULT_CHARGES_REQUIRED)));
+        return ConfigSpec.CrescentSpear.CHARGES_REQUIRED.readInt(plugin.getConfig());
     }
 
     private int getActiveHitCount() {
-        return Math.max(1, Math.min(20, plugin.getConfig().getInt(
-                CONFIG_PATH + ".active_hit_count", CrescentSpearDefinition.DEFAULT_ACTIVE_HIT_COUNT)));
+        return ConfigSpec.CrescentSpear.ACTIVE_HIT_COUNT.readInt(plugin.getConfig());
     }
 
     private ScheduledTaskCompat statusTask;
@@ -77,34 +82,29 @@ public final class CrescentSpearListener implements Listener {
                 if (!isRunning(generation)) {
                     return;
                 }
-                for (Player player : plugin.getServer().getOnlinePlayers()) {
-                    if (!isRunning(generation)) {
+                SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                    if (!isRunning(generation) || !player.isOnline()) {
                         return;
                     }
-                    SchedulerCompat.runForPlayer(player, plugin, () -> {
-                        if (!isRunning(generation) || !player.isOnline()) {
-                            return;
+                    UUID playerId = player.getUniqueId();
+                    int currentCharge = chargeManager.getCharges(player);
+                    int chargesRequired = getChargesRequired();
+                    if (currentCharge > 0 && currentCharge < chargesRequired) {
+                        long currentTick = player.getWorld().getGameTime();
+                        currentCharge = chargeManager.decay(player, currentTick,
+                                CrescentSpearDefinition.CHARGE_DECAY_DELAY_TICKS,
+                                CrescentSpearDefinition.CHARGE_DECAY_PER_INTERVAL,
+                                chargesRequired);
+                    }
+                    boolean holdingSpear = isCrescentSpear(player.getInventory().getItemInMainHand());
+                    if (holdingSpear) {
+                        if (currentCharge >= chargesRequired) {
+                            showReadyActionBar(player);
+                        } else if (currentCharge > 0) {
+                            showChargeActionBar(player, currentCharge);
                         }
-                        UUID playerId = player.getUniqueId();
-                        int currentCharge = chargeManager.getCharges(player);
-                        int chargesRequired = getChargesRequired();
-                        if (currentCharge > 0 && currentCharge < chargesRequired) {
-                            long currentTick = player.getWorld().getGameTime();
-                            currentCharge = chargeManager.decay(player, currentTick,
-                                    CrescentSpearDefinition.CHARGE_DECAY_DELAY_TICKS,
-                                    CrescentSpearDefinition.CHARGE_DECAY_PER_INTERVAL,
-                                    chargesRequired);
-                        }
-                        boolean holdingSpear = itemFactory.isCrescentSpear(player.getInventory().getItemInMainHand());
-                        if (holdingSpear) {
-                            if (currentCharge >= chargesRequired) {
-                                showReadyActionBar(player);
-                            } else if (currentCharge > 0) {
-                                showChargeActionBar(player, currentCharge);
-                            }
-                        }
-                    });
-                }
+                    }
+                });
             }, 1L, CrescentSpearDefinition.STATUS_INTERVAL_TICKS);
             lifecycleGeneration = generation;
             running = true;
@@ -170,7 +170,7 @@ public final class CrescentSpearListener implements Listener {
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrescentSpear(weapon)) {
+        if (!isCrescentSpear(weapon)) {
             return;
         }
 
@@ -189,12 +189,12 @@ public final class CrescentSpearListener implements Listener {
         }
 
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        if (!itemFactory.isCrescentSpear(weapon)) {
+        if (!isCrescentSpear(weapon)) {
             return;
         }
 
         Entity target = event.getEntity();
-        if (!(target instanceof LivingEntity) || target == player) {
+        if (!(target instanceof LivingEntity) || target == player || !CombatUtils.isProgressionTarget(target)) {
             return;
         }
 
@@ -233,6 +233,14 @@ public final class CrescentSpearListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
         cancelPlayerTasks(playerId);
+        chargeManager.clearTransientState(playerId);
+        specialAttackUntilTick.remove(playerId);
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        // Tick windows use the previous world's clock, which may be ahead of the new one.
+        UUID playerId = event.getPlayer().getUniqueId();
         chargeManager.clearTransientState(playerId);
         specialAttackUntilTick.remove(playerId);
     }
@@ -315,7 +323,7 @@ public final class CrescentSpearListener implements Listener {
         Vector velocity = target.getVelocity().add(push.normalize().multiply(
                 CrescentSpearDefinition.ACTIVE_LAST_HIT_KNOCKBACK));
         velocity.setY(Math.max(velocity.getY(), CrescentSpearDefinition.ACTIVE_LAST_HIT_LIFT));
-        target.setVelocity(velocity);
+        CombatEffects.knockback(player, target, velocity);
     }
 
     private LivingEntity findActiveTarget(Player player) {
@@ -414,6 +422,11 @@ public final class CrescentSpearListener implements Listener {
         String message = lang.text("messages.crescent_spear.ready")
                 .replace("{bar}", ActionBarHelper.buildProgressBar(1.0D));
         ActionBarHelper.showActionBar(player, message);
+    }
+
+    private boolean isCrescentSpear(ItemStack item) {
+        return availability.isEnabled(CrescentSpearDefinition.ITEM_ID)
+                && identification.matches(item, CrescentSpearDefinition.ITEM_ID);
     }
 
 }

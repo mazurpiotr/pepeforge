@@ -5,6 +5,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class SolarShieldRecipes {
@@ -13,20 +14,22 @@ public final class SolarShieldRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public SolarShieldRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public SolarShieldRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
         RecipeRegistrar.remove(plugin, KEY);
 
-        if (!itemFactory.isRecipeEnabled(SolarShieldDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(SolarShieldDefinition.ITEM_ID)) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(KEY, itemFactory.createSolarShield());
+        ShapedRecipe recipe = new ShapedRecipe(KEY, itemFactory.create(SolarShieldDefinition.ITEM_ID));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [G][I][G]

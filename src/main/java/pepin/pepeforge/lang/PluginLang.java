@@ -2,16 +2,20 @@ package pepin.pepeforge.lang;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.config.ConfigLoadException;
+import pepin.pepeforge.config.StrictYamlLoader;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.List;
 import java.util.ArrayList;
@@ -24,6 +28,7 @@ public final class PluginLang {
     private final YamlConfiguration messages;
     private final Map<String, YamlConfiguration> langFiles = new HashMap<>();
     private final Map<String, YamlConfiguration> bundledLangFiles = new HashMap<>();
+    private final Set<String> invalidLanguages = new HashSet<>();
     private final String language;
 
     public PluginLang(JavaPlugin plugin) {
@@ -35,9 +40,15 @@ public final class PluginLang {
         refreshBundledLanguageFiles(plugin, langDir);
         loadAllLanguages(plugin, langDir);
 
-        String configuredLanguage = plugin.getConfig().getString("language", "en_us");
+        String configuredLanguage = plugin.getConfig().getString("language", BundledLanguages.DEFAULT);
         language = selectLanguage(configuredLanguage, langFiles.keySet());
-        if (configuredLanguage == null || !language.equalsIgnoreCase(configuredLanguage.trim())) {
+        String requestedLanguage = configuredLanguage == null ? null : configuredLanguage.trim();
+        if (requestedLanguage != null && !language.equalsIgnoreCase(requestedLanguage)
+                && invalidLanguages.contains(requestedLanguage.toLowerCase(Locale.ROOT))) {
+            // Keep the setting so the language returns once the administrator fixes the file.
+            plugin.getLogger().warning("Language file '" + requestedLanguage
+                    + ".yml' could not be parsed; using en_us until it is fixed.");
+        } else if (requestedLanguage == null || !language.equalsIgnoreCase(requestedLanguage)) {
             plugin.getLogger().warning("Unsupported language '" + configuredLanguage + "'; using en_us instead.");
             plugin.getConfig().set("language", language);
             plugin.saveConfig();
@@ -49,18 +60,22 @@ public final class PluginLang {
         }
 
         YamlConfiguration bundledLanguage = bundledLangFiles.get(language);
+        YamlConfiguration loadedLanguage = langFiles.get(language);
         messages = bundledLanguage != null
                 ? bundledLanguage
-                : YamlConfiguration.loadConfiguration(targetFile);
+                : loadedLanguage != null ? loadedLanguage : new YamlConfiguration();
 
-        try (InputStream fallbackStream = plugin.getResource("lang/en_us.yml")) {
+        try (InputStream fallbackStream = plugin.getResource("lang/" + BundledLanguages.DEFAULT + ".yml")) {
             if (fallbackStream != null) {
                 YamlConfiguration fallback = YamlConfiguration.loadConfiguration(
                         new InputStreamReader(fallbackStream, StandardCharsets.UTF_8)
                 );
                 messages.setDefaults(fallback);
                 messages.options().copyDefaults(true);
-                messages.save(targetFile);
+                // Bundled files must stay byte-identical to the JAR copy, or the next start backs them up again.
+                if (bundledLanguage == null) {
+                    messages.save(targetFile);
+                }
             }
         } catch (IOException exception) {
             plugin.getLogger().warning("Could not update language defaults in " + targetFile.getName() + ": "
@@ -75,13 +90,13 @@ public final class PluginLang {
                 return normalizedLanguage;
             }
         }
-        return "en_us";
+        return BundledLanguages.DEFAULT;
     }
 
     private void loadAllLanguages(JavaPlugin plugin, File langDir) {
-        // Load en_us and pl_pl from resources
-        loadLanguageFromResource(plugin, "en_us");
-        loadLanguageFromResource(plugin, "pl_pl");
+        for (String bundled : BundledLanguages.ids()) {
+            loadLanguageFromResource(plugin, bundled);
+        }
 
         // Load from langDir if files exist
         File[] files = langDir.listFiles();
@@ -92,15 +107,23 @@ public final class PluginLang {
             if (file.getName().endsWith(".yml")) {
                 String lang = file.getName().replace(".yml", "");
                 if (!bundledLangFiles.containsKey(lang)) {
-                    langFiles.put(lang, YamlConfiguration.loadConfiguration(file));
+                    try {
+                        langFiles.put(lang, StrictYamlLoader.load(file.toPath()));
+                    } catch (ConfigLoadException exception) {
+                        invalidLanguages.add(lang.toLowerCase(Locale.ROOT));
+                        plugin.getLogger().severe("Could not load language file " + file
+                                + ". The file was left unchanged and this language is unavailable until it is fixed.\n"
+                                + exception.describe());
+                    }
                 }
             }
         }
     }
 
     private void refreshBundledLanguageFiles(JavaPlugin plugin, File langDir) {
-        refreshBundledLanguageFile(plugin, langDir, "en_us");
-        refreshBundledLanguageFile(plugin, langDir, "pl_pl");
+        for (String bundled : BundledLanguages.ids()) {
+            refreshBundledLanguageFile(plugin, langDir, bundled);
+        }
     }
 
     private void refreshBundledLanguageFile(JavaPlugin plugin, File langDir, String language) {
@@ -159,6 +182,21 @@ public final class PluginLang {
 
     public String text(String path) {
         return color(resolveText(path, path));
+    }
+
+    /** The active plugin-message language, such as {@code en_us}. */
+    public String language() {
+        return language;
+    }
+
+    /**
+     * Returns the plural form of {@code path} that matches the displayed number in the active language. The
+     * entry may be a plain string or a section of CLDR forms; see {@link PluralForms}.
+     */
+    public String pluralText(String path, BigDecimal count) {
+        PluralCategory category = PluralRules.select(language, count);
+        String value = PluralForms.find(messages, path, category);
+        return color(value != null ? value : resolveText(path + "." + PluralCategory.OTHER.key(), path));
     }
 
     public String message(String path, Map<String, String> placeholders) {
@@ -232,7 +270,7 @@ public final class PluginLang {
             }
         }
 
-        YamlConfiguration bundledEnglish = bundledLangFiles.get("en_us");
+        YamlConfiguration bundledEnglish = bundledLangFiles.get(BundledLanguages.DEFAULT);
         if (bundledEnglish != null) {
             value = bundledEnglish.getString(path);
             if (value != null) {
@@ -252,7 +290,7 @@ public final class PluginLang {
             }
         }
 
-        YamlConfiguration bundledEnglish = bundledLangFiles.get("en_us");
+        YamlConfiguration bundledEnglish = bundledLangFiles.get(BundledLanguages.DEFAULT);
         if (bundledEnglish != null) {
             String value = bundledEnglish.getString(path);
             if (value != null) {
@@ -284,7 +322,7 @@ public final class PluginLang {
             }
         }
 
-        YamlConfiguration bundledEnglish = bundledLangFiles.get("en_us");
+        YamlConfiguration bundledEnglish = bundledLangFiles.get(BundledLanguages.DEFAULT);
         if (bundledEnglish != null) {
             values = bundledEnglish.getStringList(path);
             if (!values.isEmpty()) {

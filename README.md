@@ -2,20 +2,18 @@
 
 # Pepe's Forge
 ![License](https://img.shields.io/github/license/mazurpiotr/pepeforge?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.4.1-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.5.0-blue?style=for-the-badge)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11+-brightgreen?style=for-the-badge)
 ![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Spigot%20%7C%20Folia-fuchsia?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active_Development-yellow?style=for-the-badge)
 
-A Paper, Spigot, Purpur, and Folia plugin adding custom weapons and tools to Minecraft servers.
+A Paper, Purpur, Spigot and Folia plugin adding custom weapons and tools to Minecraft servers.
 
 ---
 </div>
 
 ## Features
-
-Pepe's Forge adds custom weapons, tools to Minecraft servers.
 
 See [ITEMS.md](ITEMS.md) for the full item and recipe list.
 
@@ -23,13 +21,13 @@ See [ITEMS.md](ITEMS.md) for the full item and recipe list.
 
 1. Download the JAR matching your server's Minecraft release from [Releases](../../releases).
 2. Make sure the server uses the Java runtime required by that release.
-3. Place `pepeforge-X.Y.Z.jar` in your server's `plugins/` folder and start the server once.
+3. Place the JAR in your server's `plugins/` folder and start the server once: `pepeforge-X.Y.Z-mc1.21.11.jar` for Minecraft 1.21.11, or `pepeforge-X.Y.Z-mc26.x.jar` for Minecraft 26.1 and newer.
 4. Configure Resource Pack delivery as described below.
 5. Restart the server or run `/pepeforge reload` after changing the configuration.
 
 ## Resource Pack Installation
 
-Since 1.2.0 Pepe's Forge uses Minecraft's modern `item_model` system. The plugin supports **Paper**, **Purpur**, **Spigot**, and **Folia** on Minecraft 1.21.11+.
+Since 1.2.0 Pepe's Forge uses Minecraft's modern `item_model` system. The plugin supports **Paper**, **Purpur**, **Spigot** and **Folia** on Minecraft 1.21.11+.
 
 The matching Resource Pack is required for custom item models and complete item presentation. Download it from [GitHub Releases](https://github.com/mazurpiotr/pepeforge/releases).
 
@@ -42,20 +40,24 @@ resource_pack:
   mode: MANAGER
 ```
 
-In `GITHUB` mode, PepeForge sends the Resource Pack directly from GitHub Releases:
+In `GITHUB` mode, Pepe's Forge sends the Resource Pack directly from GitHub Releases:
 
 ```yaml
 resource_pack:
   mode: GITHUB
 ```
 
-On first startup in `GITHUB` mode, Pepe's Forge copies the build's default release URL and SHA-1 into `plugins/PepeForge/resource-pack.properties`. Edit this file to use a different Resource Pack URL. At startup, Pepe's Forge checks the URL's `.sha1` sidecar and updates `sha1` if the sidecar matches the downloaded pack. If the sidecar is unavailable, a matching local SHA-1 can still be used.
+On first startup in `GITHUB` mode, Pepe's Forge creates `plugins/PepeForge/resource-pack.properties` with the release URL and SHA-1. Edit this file to use a different Resource Pack URL.
 
 ### Language Support
 
-On Paper, Purpur, and Folia, item names and descriptions can follow each player's Minecraft client language when client-side translations are enabled. The Resource Pack must be loaded for this feature; otherwise, players may see raw translation keys such as `item.pepeforge.katana.name`.
+English (`en_us`), Polish (`pl_pl`) and German (`de_de`) are bundled. Set `language` for plugin messages and `translations.server_language` for fallback item text in `config.yml`. Unknown languages fall back to `en_us`.
+
+On Paper, Purpur and Folia, item names and descriptions can follow each player's Minecraft client language when client-side translations are enabled. The Resource Pack must be loaded for this feature; otherwise, players may see raw translation keys such as `item.pepeforge.katana.name`.
 
 Spigot and CraftBukkit use the server-side language fallback configured by the administrator and do not provide client-side translations.
+
+Bundled files in `plugins/PepeForge/lang` are refreshed on startup, with changed files backed up as `.backup-*`. Use a separate language code for custom translations; custom language files remain untouched.
 
 ## Migration Guide (From 1.0 or 1.1)
 
@@ -80,29 +82,55 @@ A: The pack keeps custom models in the `pepeforge` namespace and does not replac
 
 ## Configuration
 
-Edit `plugins/PepeForge/config.yml` to configure item availability, crafting recipes, selected mechanics, language and translation behavior, resource-pack delivery, and anonymous metrics.
+Use `/pepeforge config` to enable items, manage recipes and adjust supported mechanics, or edit `plugins/PepeForge/config.yml`. Menu changes are saved automatically. Run `/pepeforge reload` after changing settings; some changes only take effect after a reload.
 
-Use `/pepeforge config` for the supported in-game item and recipe settings. Custom crafting recipes and smithing upgrades may be controlled separately where applicable.
+Disabling an item also disables its recipes. Enabled items can have their recipes disabled separately; for netherite tiers this switch, shown as the upgrade, controls the smithing upgrade. The menu shows setting defaults and allowed ranges; `config.yml` lists the available options. See [ITEMS.md](ITEMS.md) for item mechanics, configurable values and recipes.
 
-The generated `config.yml` contains the current settings and defaults for the installed plugin version. Missing default settings are added automatically while existing values are preserved. Run `/pepeforge reload` after making manual changes.
-
-If `language` does not match a bundled or local language file, the plugin falls back to `en_us` and saves that value in the config.
-
-Bundled `en_us.yml` and `pl_pl.yml` files in `plugins/PepeForge/lang` are refreshed from the installed plugin version at startup. When an existing file differs, PepeForge saves a versioned `.backup-*` copy before replacing it. Custom language files that are not bundled remain untouched.
+Updates add missing default settings while preserving existing values. Invalid setting values are reported in the console. If YAML is malformed or a reload fails, check the console, correct the configuration and run `/pepeforge reload` again. Invalid YAML files are left untouched; `config.default.yml` and `config.last-good.yml` are available beside `config.yml` for recovery.
 
 ### Statistics (bStats)
 
-Pepe's Forge uses [bStats](https://bstats.org/) to collect anonymous usage data, including crafting and give counts and which items are disabled in the server configuration.
-This helps guide the future development of the plugin. You can opt-out at any time by setting `metrics.enabled: false` in `config.yml`.
+Pepe's Forge uses [bStats](https://bstats.org/) for anonymous usage statistics, including crafting and give counts and disabled items. Opt out with the **bStats metrics** button in `/pepeforge config`, or set `metrics.enabled: false` in `config.yml` and run `/pepeforge reload`.
 
 ## Commands
 
-- `/pepeforge items` - Opens a menu to preview all items
-- `/pepeforge config` - Opens an in-game GUI menu to toggle items and recipes
+- `/pepeforge items` - Opens a menu of all enabled items; clicking an item gives it to you
+- `/pepeforge config` - Opens an in-game menu for items, recipes and supported mechanics
 - `/pepeforge reload` - Reloads the plugin configuration
 - `/pepeforge migration <on|pause|disable>` - Controls lazy legacy-item migration
-- `/pepeforge give <item> <player>` - Gives an item to an online player when their inventory has room; failed deliveries are not counted in item-given statistics
+- `/pepeforge give <item> <player>` - Gives an item to an online player when their inventory has room
 - `/pepeforge setlevel <level>` - Sets the level of the Crimson Sword in your main hand (for debugging / testing)
+
+<details>
+<summary>Available item IDs for /pepeforge give</summary>
+
+- `crescent_bow`
+- `crescent_spear`
+- `crescent_khopesh`
+- `chisel`
+- `katana`
+- `iron_wind_blade`
+- `diamond_wind_blade`
+- `netherite_wind_blade`
+- `iron_greatsword`
+- `diamond_greatsword`
+- `netherite_greatsword`
+- `iron_rapier`
+- `diamond_rapier`
+- `netherite_rapier`
+- `ice_rapier`
+- `iron_scythe`
+- `diamond_scythe`
+- `netherite_scythe`
+- `crimson_sword`
+- `solar_shield`
+- `anchor`
+- `throwing_knife`
+- `stormcleaver`
+- `emberfang`
+- `obsidian_glaive`
+
+</details>
 
 ## Permissions
 
@@ -123,11 +151,11 @@ Suggestions, feedback and feature requests are always appreciated.
 
 ## Compatibility
 
-- Minecraft 1.21.11+
-- Java 21 for Minecraft 1.21.11; Java 25 for the 26.x builds
+- Minecraft 1.21.11 and 26.1+
+- Two JARs: `mc1.21.11` (Java 21) for Minecraft 1.21.11 and `mc26.x` (Java 25) for Minecraft 26.1 and newer (checked against the Paper 26.1.2–26.3 APIs)
 - Paper, Purpur, Spigot and Folia
 
-Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path.
+Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path. Plain CraftBukkit does not show action-bar progress or cooldown messages.
 
 ## Protection and Anti-Griefing
 

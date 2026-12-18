@@ -1,8 +1,9 @@
 package pepin.pepeforge.gui.itemconfig.emberfang;
 
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import pepin.pepeforge.PepeForgePlugin;
-import pepin.pepeforge.weapons.emberfang.EmberfangDefinition;
+import pepin.pepeforge.config.setting.ConfigSpec.Emberfang;
 
 public final class EmberfangConfigListener {
 
@@ -13,30 +14,20 @@ public final class EmberfangConfigListener {
     }
 
     public boolean handleClick(InventoryClickEvent event) {
-        if (event.getSlot() == 18) {
-            plugin.getConfig().set(
-                    EmberfangDefinition.FIRE_DAMAGE_CONFIG_PATH,
-                    EmberfangDefinition.FIRE_DAMAGE);
-        } else if (event.getSlot() == 19) {
-            double current = plugin.getConfig().getDouble(
-                    EmberfangDefinition.FIRE_DAMAGE_CONFIG_PATH,
-                    EmberfangDefinition.FIRE_DAMAGE);
-            if (!Double.isFinite(current)) {
-                current = EmberfangDefinition.FIRE_DAMAGE;
+        FileConfiguration config = plugin.getConfig();
+        switch (event.getSlot()) {
+            case 18 -> {
+                Emberfang.FIRE_DAMAGE.reset(config);
+                Emberfang.IGNITE_CHANCE.reset(config);
+                Emberfang.TWO_HANDED.reset(config);
             }
-            double change = event.isLeftClick()
-                    ? -EmberfangDefinition.FIRE_DAMAGE_STEP
-                    : EmberfangDefinition.FIRE_DAMAGE_STEP;
-            double next = Math.max(
-                    EmberfangDefinition.MIN_FIRE_DAMAGE,
-                    Math.min(EmberfangDefinition.MAX_FIRE_DAMAGE, current + change));
-            next = Math.round(next / EmberfangDefinition.FIRE_DAMAGE_STEP)
-                    * EmberfangDefinition.FIRE_DAMAGE_STEP;
-            plugin.getConfig().set(EmberfangDefinition.FIRE_DAMAGE_CONFIG_PATH, next);
-        } else {
-            return false;
+            case 19 -> Emberfang.FIRE_DAMAGE.adjust(config, event.isLeftClick());
+            case 20 -> Emberfang.IGNITE_CHANCE.adjust(config, event.isLeftClick());
+            case 21 -> Emberfang.TWO_HANDED.toggle(config);
+            default -> {
+                return false;
+            }
         }
-
         plugin.saveConfig();
         return true;
     }

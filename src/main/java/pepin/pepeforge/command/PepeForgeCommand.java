@@ -7,11 +7,14 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
+import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.gui.CustomItemsMenu;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemRegistry;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.lang.PluginLang;
-import pepin.pepeforge.util.ColorUtil;
+import pepin.pepeforge.util.combat.TwoHandedEquipmentObserver;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordDefinition;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordManager;
@@ -23,23 +26,34 @@ import java.util.stream.Collectors;
 
 public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
 
-    private final JavaPlugin plugin;
+    private final PepeForgePlugin plugin;
     private final PluginLang lang;
     private final ItemFactory itemFactory;
+    private final ItemRegistry itemRegistry;
+    private final ItemIdentificationService itemIdentification;
+    private final ItemAvailabilityService itemAvailability;
     private final CrimsonSwordManager crimsonSwordManager;
     private final pepin.pepeforge.stats.StatisticsManager statsManager;
     private final pepin.pepeforge.item.ItemMigrator itemMigrator;
     private final OnlinePlayerNames onlinePlayerNames;
+    private final TwoHandedEquipmentObserver equipmentObserver;
 
-    public PepeForgeCommand(JavaPlugin plugin, PluginLang lang, ItemFactory itemFactory,
+    public PepeForgeCommand(PepeForgePlugin plugin, PluginLang lang, ItemFactory itemFactory,
+            ItemRegistry itemRegistry, ItemIdentificationService itemIdentification,
+            ItemAvailabilityService itemAvailability,
             CrimsonSwordManager crimsonSwordManager,
-            pepin.pepeforge.stats.StatisticsManager statsManager, pepin.pepeforge.item.ItemMigrator itemMigrator) {
+            pepin.pepeforge.stats.StatisticsManager statsManager, pepin.pepeforge.item.ItemMigrator itemMigrator,
+            TwoHandedEquipmentObserver equipmentObserver) {
         this.plugin = plugin;
         this.lang = lang;
         this.itemFactory = itemFactory;
+        this.itemRegistry = itemRegistry;
+        this.itemIdentification = itemIdentification;
+        this.itemAvailability = itemAvailability;
         this.crimsonSwordManager = crimsonSwordManager;
         this.statsManager = statsManager;
         this.itemMigrator = itemMigrator;
+        this.equipmentObserver = equipmentObserver;
         this.onlinePlayerNames = new OnlinePlayerNames();
     }
 
@@ -59,7 +73,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(lang.message("messages.command.players_only"));
                 return true;
             }
-            player.openInventory(CustomItemsMenu.create(lang, itemFactory));
+            player.openInventory(CustomItemsMenu.create(lang, itemRegistry, itemFactory, itemAvailability));
             return true;
         }
 
@@ -72,7 +86,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(lang.message("messages.command.players_only"));
                 return true;
             }
-            player.openInventory(pepin.pepeforge.gui.ConfigMenu.create(itemFactory));
+            plugin.openConfigMenu(player);
             return true;
         }
 
@@ -81,11 +95,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(lang.message("messages.command.no_permission"));
                 return true;
             }
-            org.bukkit.plugin.Plugin plugin = Bukkit.getPluginManager().getPlugin("PepeForge");
-            if (plugin instanceof pepin.pepeforge.PepeForgePlugin pepePlugin) {
-                pepePlugin.reloadPlugin();
-                sender.sendMessage(lang.message("messages.config.reloaded"));
-            }
+            sender.sendMessage(lang.message(plugin.reloadPlugin().messageKey()));
             return true;
         }
 
@@ -103,7 +113,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             ItemStack item = player.getInventory().getItemInMainHand();
-            if (!CrimsonSwordDefinition.ITEM_ID.equals(itemFactory.getItemId(item))) {
+            if (!CrimsonSwordDefinition.ITEM_ID.equals(itemIdentification.getItemId(item))) {
                 sender.sendMessage(lang.message("messages.command.crimson_sword_only"));
                 return true;
             }
@@ -124,28 +134,25 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (args.length != 2) {
-                sender.sendMessage(ColorUtil.RED + "Usage: /pepeforge migration <on|pause|disable>");
+                sender.sendMessage(lang.message("messages.command.migration.usage"));
                 return true;
             }
             String action = args[1].toLowerCase(java.util.Locale.ROOT);
-            org.bukkit.plugin.Plugin plugin = Bukkit.getPluginManager().getPlugin("PepeForge");
-            if (plugin != null) {
-                if ("on".equals(action)) {
-                    itemMigrator.setActive(true);
-                    plugin.getConfig().set("migration.enabled", true);
-                    plugin.saveConfig();
-                    sender.sendMessage(ColorUtil.GREEN + "Lazy Item Migration enabled completely.");
-                } else if ("pause".equals(action)) {
-                    itemMigrator.setActive(false);
-                    sender.sendMessage(ColorUtil.YELLOW + "Lazy Item Migration paused until restart.");
-                } else if ("disable".equals(action) || "off".equals(action)) {
-                    itemMigrator.setActive(false);
-                    plugin.getConfig().set("migration.enabled", false);
-                    plugin.saveConfig();
-                    sender.sendMessage(ColorUtil.RED + "Lazy Item Migration disabled completely.");
-                } else {
-                    sender.sendMessage(ColorUtil.RED + "Invalid state. Use on, pause, or disable.");
-                }
+            if ("on".equals(action)) {
+                itemMigrator.setActive(true);
+                plugin.getConfig().set("migration.enabled", true);
+                plugin.saveConfig();
+                sender.sendMessage(lang.message("messages.command.migration.enabled"));
+            } else if ("pause".equals(action)) {
+                itemMigrator.setActive(false);
+                sender.sendMessage(lang.message("messages.command.migration.paused"));
+            } else if ("disable".equals(action) || "off".equals(action)) {
+                itemMigrator.setActive(false);
+                plugin.getConfig().set("migration.enabled", false);
+                plugin.saveConfig();
+                sender.sendMessage(lang.message("messages.command.migration.disabled"));
+            } else {
+                sender.sendMessage(lang.message("messages.command.migration.invalid"));
             }
             return true;
         }
@@ -161,16 +168,17 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!itemFactory.isKnownItemName(args[1])) {
+        String itemId = itemRegistry.resolveId(args[1]).orElse(null);
+        if (itemId == null) {
             sender.sendMessage(lang.message("messages.command.unknown_item", Map.of("item", args[1])));
             return true;
         }
-        if (!itemFactory.isItemEnabledByName(args[1])) {
+        if (!itemAvailability.isEnabled(itemId)) {
             sender.sendMessage(lang.message("messages.command.item_disabled", Map.of("item", args[1])));
             return true;
         }
 
-        ItemStack item = itemFactory.createByName(args[1]);
+        ItemStack item = itemFactory.createGrant(itemId);
 
         Player target = Bukkit.getPlayerExact(args[2]);
         if (target == null) {
@@ -178,8 +186,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        String itemName = itemFactory.getBestName(item);
-        String itemId = itemFactory.getItemId(item);
+        String itemName = itemIdentification.getBestName(item);
         String targetName = args[2];
         SchedulerCompat.runForPlayer(target, plugin, () -> {
             if (!target.isOnline()) {
@@ -193,6 +200,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
             }
 
             Map<Integer, ItemStack> remaining = target.getInventory().addItem(item.clone());
+            equipmentObserver.requestRefresh(target);
             if (!remaining.isEmpty()) {
                 sendGiveFailure(sender, itemName, targetName);
                 return;
@@ -267,7 +275,7 @@ public final class PepeForgeCommand implements CommandExecutor, TabCompleter {
                     .collect(Collectors.toList());
         }
         if (args.length == 2 && "give".equalsIgnoreCase(args[0])) {
-            return itemFactory.knownGiveNames().stream()
+            return itemAvailability.enabledItemIds().stream()
                     .filter(name -> name.startsWith(args[1].toLowerCase()))
                     .collect(Collectors.toList());
         }

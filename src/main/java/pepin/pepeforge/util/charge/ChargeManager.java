@@ -56,6 +56,11 @@ public final class ChargeManager {
         }
 
         long lastGainTick = lastChargeGainTick.computeIfAbsent(player.getUniqueId(), ignored -> currentTick);
+        if (currentTick < lastGainTick) {
+            // The world clock moved backwards (another world); restart the decay window.
+            lastChargeGainTick.put(player.getUniqueId(), currentTick);
+            return currentCharges;
+        }
         if (currentTick - lastGainTick < intervalTicks) {
             return currentCharges;
         }

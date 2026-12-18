@@ -60,9 +60,14 @@ public class StatisticsManager {
     }
 
     public void incrementCrafted(String itemId) {
-        if (itemId == null || itemId.isEmpty())
+        incrementCrafted(itemId, 1);
+    }
+
+    /** Adds the given number of craft operations; a non-positive count is ignored. */
+    public void incrementCrafted(String itemId, int crafts) {
+        if (itemId == null || itemId.isEmpty() || crafts <= 0)
             return;
-        craftedCounts.merge(itemId, 1, (Integer a, Integer b) -> Integer.sum(a, b));
+        craftedCounts.merge(itemId, crafts, (Integer a, Integer b) -> Integer.sum(a, b));
         markDirty();
     }
 

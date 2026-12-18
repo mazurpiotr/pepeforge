@@ -8,6 +8,8 @@ import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.SmithingTransformRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.ItemIds;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 import pepin.pepeforge.util.recipe.RecipeChoiceCompat;
 
@@ -15,10 +17,12 @@ public final class WindBladeRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public WindBladeRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public WindBladeRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
@@ -37,11 +41,11 @@ public final class WindBladeRecipes {
         NamespacedKey key = WindBladeRecipeKeys.forTier(tier);
         RecipeRegistrar.remove(plugin, key);
 
-        if (!itemFactory.isRecipeEnabled(tier.itemId())) {
+        if (!availability.isRecipeEnabled(tier.itemId())) {
             return;
         }
 
-        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.createWindBlade(tier));
+        ShapedRecipe recipe = new ShapedRecipe(key, itemFactory.create(tier.itemId()));
         recipe.setCategory(org.bukkit.inventory.recipe.CraftingBookCategory.EQUIPMENT);
         /*
          * [ ][M][ ]
@@ -55,19 +59,18 @@ public final class WindBladeRecipes {
     }
 
     private void registerNetheriteUpgrade() {
-        if (!itemFactory.isItemEnabled(WindBladeTier.NETHERITE.itemId())) {
+        NamespacedKey key = WindBladeRecipeKeys.NETHERITE_WIND_BLADE;
+        RecipeRegistrar.remove(plugin, key);
+        if (!availability.isUpgradeAvailable(WindBladeTier.DIAMOND.itemId(), WindBladeTier.NETHERITE.itemId())) {
             return;
         }
 
-        NamespacedKey key = WindBladeRecipeKeys.NETHERITE_WIND_BLADE;
-        RecipeRegistrar.remove(plugin, key);
-
-        ItemStack result = itemFactory.createWindBlade(WindBladeTier.NETHERITE);
+        ItemStack result = itemFactory.create(ItemIds.NETHERITE_WIND_BLADE);
         SmithingTransformRecipe recipe = new SmithingTransformRecipe(
                 key,
                 result,
                 new RecipeChoice.MaterialChoice(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
-                RecipeChoiceCompat.exactChoice(itemFactory.createWindBlade(WindBladeTier.DIAMOND)),
+                RecipeChoiceCompat.exactChoice(itemFactory.create(ItemIds.DIAMOND_WIND_BLADE)),
                 new RecipeChoice.MaterialChoice(Material.NETHERITE_INGOT)
         );
         RecipeRegistrar.add(plugin, key, recipe);

@@ -1,5 +1,7 @@
 package pepin.pepeforge.util.combat;
 
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
@@ -18,6 +20,17 @@ public final class CombatUtils {
     public static boolean hasEmptyOffHand(Player player) {
         ItemStack offHandItem = player.getInventory().getItemInOffHand();
         return offHandItem == null || offHandItem.getType().isAir();
+    }
+
+    /**
+     * Checks whether a damaged entity may feed combat progression such as XP, lifesteal, charges or shields.
+     * Only mobs and players qualify; armor stands and other non-combat living entities do not.
+     *
+     * @param entity the damaged entity
+     * @return true if hits on the entity may grant progression, false otherwise
+     */
+    public static boolean isProgressionTarget(Entity entity) {
+        return entity instanceof Mob || entity instanceof Player;
     }
 
     /**

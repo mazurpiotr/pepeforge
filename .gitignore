@@ -1,8 +1,9 @@
 target/
 dist/
 .m2/
-scripts/
-.jqwik-database
+scripts/*
+!scripts/generate_client_translations.py
+!scripts/test_generate_client_translations.py
 PepeForge-ResourcePack.zip
 PepeForge-ResourcePack.zip.sha1
 resource-pack.properties

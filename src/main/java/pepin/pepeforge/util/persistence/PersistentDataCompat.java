@@ -6,9 +6,8 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.persistence.PersistentDataHolder;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.Objects;
 
 public final class PersistentDataCompat {
@@ -31,21 +30,25 @@ public final class PersistentDataCompat {
         getWritableContainer(player).set(nonNullKey, integerType, value);
     }
 
+    /**
+     * Reads a value, or returns {@code null} when the key is missing or holds another type. Tags in the
+     * {@code pepeforge} namespace can be written by commands such as {@code /give}, so a wrong type must not
+     * make every handler that inspects the item throw.
+     */
+    public static <P, C> @Nullable C get(PersistentDataContainer container, NamespacedKey key,
+            PersistentDataType<P, C> type) {
+        return container.has(key, type) ? container.get(key, type) : null;
+    }
+
+    /** Like {@link #get}, but returns {@code defaultValue} when the key is missing or holds another type. */
+    public static <P, C> C getOrDefault(PersistentDataContainer container, NamespacedKey key,
+            PersistentDataType<P, C> type, C defaultValue) {
+        C value = get(container, key, type);
+        return value == null ? defaultValue : value;
+    }
+
     private static PersistentDataContainer getWritableContainer(Player player) {
-        for (Method method : PersistentDataHolder.class.getMethods()) {
-            if (!method.getName().equals("getPersistentDataContainer")
-                    || method.getParameterCount() != 0
-                    || method.getReturnType() != PersistentDataContainer.class) {
-                continue;
-            }
-
-            try {
-                return (PersistentDataContainer) method.invoke(player);
-            } catch (IllegalAccessException | InvocationTargetException exception) {
-                throw new IllegalStateException("Unable to access writable persistent data", exception);
-            }
-        }
-
-        throw new IllegalStateException("Writable persistent data is unavailable");
+        // Select Bukkit's writable getter rather than Paper's OfflinePlayer read-only view.
+        return ((PersistentDataHolder) player).getPersistentDataContainer();
     }
 }

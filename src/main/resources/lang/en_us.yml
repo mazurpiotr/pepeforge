@@ -3,7 +3,7 @@ messages:
   command:
     players_only: "&cOnly players can use this command."
     no_permission: "&cYou do not have permission to use this command."
-    usage: "&eUsage: /pepeforge give <crescent_bow|crescent_spear|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|anchor|throwing_knife|stormcleaver|emberfang> <player> or /pepeforge items"
+    usage: "&eUsage: /pepeforge give <crescent_bow|crescent_spear|crescent_khopesh|obsidian_glaive|iron_rapier|diamond_rapier|netherite_rapier|ice_rapier|chisel|katana|iron_wind_blade|diamond_wind_blade|netherite_wind_blade|iron_greatsword|diamond_greatsword|netherite_greatsword|iron_scythe|diamond_scythe|netherite_scythe|crimson_sword|solar_shield|anchor|throwing_knife|stormcleaver|emberfang> <player> or /pepeforge items"
     unknown_subcommand: "&cUnknown subcommand."
     unknown_item: "&cUnknown item: {item}"
     item_disabled: "&cThat item is currently disabled: {item}"
@@ -11,14 +11,25 @@ messages:
     give_success_sender: "&aGave {item} to {player}."
     give_success_target: "&aYou received {item}&a."
     give_inventory_full: "&cCould not give {item} to {player}: their inventory is full."
-    crimson_sword_only: "&cOnly Crimson Sword is supported."
+    crimson_sword_only: "&cThis command only supports the Crimson Sword."
     setlevel_success: "&aCrimson Sword level set to {level}."
     invalid_level: "&cInvalid level."
+    migration:
+      usage: "&cUsage: /pepeforge migration <on|pause|disable>"
+      enabled: "&aLazy Item Migration enabled completely."
+      paused: "&eLazy Item Migration paused until restart."
+      disabled: "&cLazy Item Migration disabled completely."
+      invalid: "&cInvalid state. Use on, pause, or disable."
   menu:
     title: "&8Pepe Items"
     item_received: "&aItem added to your inventory."
   two_handed:
     offhand_required: "&cThis weapon requires an empty off-hand."
+  rapier:
+    mode_changed: "&eRapier mode: &f{mode}"
+    modes:
+      thrust: "Thrust"
+      cut: "Cut"
   katana:
     cooldown: "&cKatana recharging... {bar} &7{seconds}s"
   wind_blade:
@@ -27,20 +38,418 @@ messages:
     charge: "&e☀ Solar charge {bar} &6[{charges}/3]"
     ready: "&6☀ Solar charge ready! {bar} &6[3/3]"
     discharging: "&8☽ Discharging {bar} &6[{charges}/3]"
+  temporary_shield:
+    bar: "&b{name} &7· &f{current} / {limit} HP &7· &f{seconds} s"
+    sources:
+      moonshield: "Moonshield"
   crescent_spear:
     charge: "&dMoon charge {bar}"
     ready: "&dMoon charge ready! &fNext strike empowered {bar}"
   greatsword:
-    rhythm: "&6Rhythm {bar} &f{stage}/{max_stage}"
+    momentum: "&6Momentum {bar} &f{stage}/{max_stage}"
   anchor:
     cooldown: "&cAnchor hook recharging... {bar} &7{seconds}s"
   stormcleaver:
     charge: "&bStatic Charge {bar} &7[{charges}/{required}]"
     ready: "&bStatic Charge ready! &fRight-click to unleash {bar}"
   config:
+    metrics:
+      title: "&6bStats metrics"
+      description: "&7Anonymous usage reporting for PepeForge."
+      enabled: "&aEnabled"
+      disabled: "&cDisabled"
+      disable: "&eClick to disable."
+      enable: "&eClick to enable."
+      immediate: "&7Applies immediately."
     reloaded: "&aPepeForge reloaded successfully."
+    reload_in_progress: "&ePepeForge is already reloading. Please try again shortly."
+    reload_failed: "&cReload aborted: config.yml contains invalid YAML. The previous configuration is still active; see the server console for details."
+    config_invalid: "&cThe configuration menu is unavailable because config.yml contains invalid YAML. Fix the file and run &6/pepeforge reload&c."
+    reload_validation_failed: "&cReload aborted: the new configuration or a language file could not be loaded. Nothing was changed; see the server console for details."
+    reload_rolled_back: "&cReload failed while starting the new configuration. The previous configuration was restored; see the server console for details."
+    reload_runtime_failed: "&cReload failed and the previous configuration could not be restored. PepeForge is inactive; fix the problem shown in the console and run &6/pepeforge reload&c."
+    config_rejected: "&cThe configuration menu is unavailable because the last reload failed. Fix the problem shown in the console and run &6/pepeforge reload&c."
+    runtime_inactive: "&cPepeForge is inactive after a failed reload. Fix the problem shown in the console and run &6/pepeforge reload&c."
     reload_reminder: "&eConfiguration saved. Use the &6Reload Plugin &ebutton or &6/pepeforge reload &eto apply changes."
+    common:
+      menu_title: "&8Configuration"
+      item_menu_title: "&8Config: {item}"
+      reload_plugin: "&eReload Plugin"
+      item_disabled: "&cDISABLED"
+      item_enabled: "&fItem: {state}"
+      recipe_enabled: "&fCrafting Recipe: {state}"
+      upgrade_enabled: "&fNetherite Upgrade: {state}"
+      back: "&eBack"
+      next: "&eNext"
+      click_configure: "&eClick to configure"
+      family_tile: "&6{family}"
+      family_tier: "&7{tier}: {state}"
+      family_shared:
+        title: "&6Shared Settings"
+        lore: "&7Apply to all three tiers"
+      state:
+        enabled: "&aENABLED"
+        disabled: "&cDISABLED"
+      setting: "&6{name}: &a{value}"
+      toggle: "&6{name}: {state}"
+      range: "&7Range: {min} - {max}"
+      decrease: "&7Left-Click: -{step}"
+      increase: "&7Right-Click: +{step}"
+      click_toggle: "&7Click to toggle"
+      click_switch: "&7Click to switch"
+      reload_to_apply: "&7Reload the plugin to apply changes"
+      default: "&8Default: {value}"
+      two_handed:
+        name: "Two-Handed Rule"
+        description: "&7On: abilities need an empty off hand"
+        balance: "&7Off: a shield or totem can be held alongside it"
+      units:
+        seconds: "{value}s"
+        ticks:
+          one: "{value} tick"
+          other: "{value} ticks"
+        seconds_ticks:
+          one: "{seconds}s ({ticks} tick)"
+          other: "{seconds}s ({ticks} ticks)"
+        blocks:
+          one: "{value} block"
+          other: "{value} blocks"
+        blocks_per_tick:
+          one: "{value} block/tick"
+          other: "{value} blocks/tick"
+        hp: "{value} HP"
+        hearts:
+          one: "{value} heart"
+          other: "{value} hearts"
+        points:
+          one: "{value} point"
+          other: "{value} points"
+        hits:
+          one: "{value} hit"
+          other: "{value} hits"
+        degrees:
+          one: "{value} degree"
+          other: "{value} degrees"
+        percent: "{value} %"
+        attacks_per_second:
+          one: "{value} attack/s"
+          other: "{value} attacks/s"
+        multiplier: "x{value}"
+        milliseconds: "{value} ms"
+    families:
+      rapier:
+        name: "Rapiers"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+      wind_blade:
+        name: "Wind Blades"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+      greatsword:
+        name: "Greatswords"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+      scythe:
+        name: "Scythes"
+        enabled: "&aenabled"
+        disabled: "&cdisabled"
+        tiers:
+          iron: "Iron"
+          diamond: "Diamond"
+          netherite: "Netherite"
+    anchor:
+      reset:
+        title: "&cReset Anchor Defaults"
+        lore: "&7Reset all settings to default values"
+      settings:
+        hook:
+          name: "Hook Ability"
+          description: "&7Click to toggle active ability"
+        hook_cooldown:
+          name: "Hook Cooldown"
+        range:
+          name: "Range"
+        snare:
+          name: "Snare Passive"
+          description: "&7Click to toggle basic hit snare"
+        snare_duration:
+          name: "Snare Duration"
+        snare_cooldown:
+          name: "Snare Cooldown"
+    greatsword:
+      reset:
+        title: "&cReset Greatsword Defaults"
+        lore: "&7Reset shared momentum effects"
+      settings:
+        projectile_immunity:
+          name: "Projectile Knockback Immunity"
+        micro_dash:
+          name: "Swing Micro Dash"
+        micro_dash_strength:
+          name: "Micro Dash Strength"
+        momentum_mode:
+          name: "Momentum Mode"
+          window: "&7WINDOW: swing inside the window after the cue"
+          continuous: "&7CONTINUOUS: any charged swing keeps Momentum"
+        momentum_idle:
+          name: "Momentum Idle Limit"
+        momentum_cue:
+          name: "Momentum Cue Sound"
+          description: "&7A quiet sound telling you when to swing next"
+    emberfang:
+      reset:
+        title: "&cReset Emberfang Defaults"
+        lore: "&7Reset bonus fire damage"
+      settings:
+        fire_damage:
+          name: "Bonus Fire Damage"
+        ignite_chance:
+          name: "Ignite Chance"
+          description: "&7Chance to set the target on fire on hit"
+    wind_blade:
+      reset:
+        title: "&cReset Wind Blade Defaults"
+        lore: "&7Reset shared dash settings"
+      settings:
+        dash_cooldown:
+          name: "Dash Cooldown"
+        dash_strength:
+          name: "Dash Strength"
+        dash_while_gliding:
+          name: "Dash While Gliding"
+          description: "&7Click to toggle Elytra dashing"
+    stormcleaver:
+      reset:
+        title: "&cReset Stormcleaver Defaults"
+        lore: "&7Reset shared dive settings"
+      settings:
+        charges_required:
+          name: "Required Charges"
+        jump_multiplier:
+          name: "Jump Multiplier"
+        charge_decay:
+          name: "Charge Decay"
+    rapier:
+      reset:
+        title: "&cReset Rapier Defaults"
+        lore: "&7Reset damage and shared settings for all three tiers"
+      settings:
+        frontal_bonus:
+          name: "Frontal Bonus"
+          description: "&7Click to toggle the optional frontal damage bonus"
+        iron_damage:
+          name: "Iron Damage"
+        diamond_damage:
+          name: "Diamond Damage"
+        netherite_damage:
+          name: "Netherite Damage"
+        attack_speed:
+          name: "Attack Speed"
+        frontal_bonus_percent:
+          name: "Frontal Damage Bonus"
+        frontal_cone:
+          name: "Frontal Cone"
+    ice_rapier:
+      reset:
+        title: "&cReset Ice Rapier Defaults"
+        lore: "&7Reset only Ice Rapier settings"
+      settings:
+        min_damage:
+          name: "Minimum Damage"
+          description: "&7Damage near the end of the blade's durability"
+        max_damage:
+          name: "Maximum Damage"
+          description: "&7Damage when the blade is fully repaired"
+        max_durability:
+          name: "Maximum Durability"
+          description: "&7Custom maximum blade durability"
+        freeze_ticks:
+          name: "Freeze Meter"
+          description: "&7Both modes; naturally decays, not a duration"
+    crescent_khopesh:
+      reset:
+        title: "&cReset Crescent Khopesh Defaults"
+        lore: "&7Reset Moonstrike settings"
+      settings:
+        hits_required:
+          name: "Required Hits"
+        shield_absorption:
+          name: "Shield Limit"
+          grant: "&7Each target grants 0.5 shield HP (0.25 hearts)"
+          expiry: "&7Expires 4 seconds after the last grant"
+        wave_range:
+          name: "Wave Range"
+        wave_width:
+          name: "Wave Width"
+        wave_speed:
+          name: "Wave Speed"
+        sweep_range:
+          name: "Sweep Forward Reach"
+        sweep_width:
+          name: "Sweep Width"
+        mode:
+          name: "Moonstrike Mode"
+          switch: "&7Click to switch between SWEEP and WAVE"
+          dimensions: "&7Each variant keeps its own dimensions"
+    obsidian_glaive:
+      reset:
+        title: "&cReset Obsidian Glaive Defaults"
+        lore: "&7Reset damage and attack options."
+      settings:
+        damage:
+          name: "Damage"
+        stab:
+          name: "Thrust Attack"
+          description: "&7Use the Thrust attack on the third accepted hit."
+        stab_lift:
+          name: "Thrust Lift"
+          description: "&7Lift targets on accepted Thrust hits."
+    crimson_sword:
+      reset:
+        title: "&cReset Crimson Sword Defaults"
+        lore: "&7Reset the experience multiplier"
+      settings:
+        xp_multiplier:
+          name: "Experience Multiplier"
+          description: "&7Scales the experience each level requires"
+    katana:
+      reset:
+        title: "&cReset Katana Defaults"
+        lore: "&7Reset parry and two-handed settings"
+      settings:
+        parry_cooldown:
+          name: "Parry Cooldown"
+          description: "&7Time before the next parry"
+    solar_shield:
+      reset:
+        title: "&cReset Solar Shield Defaults"
+        lore: "&7Reset charging and retaliation settings"
+      settings:
+        charge_seconds:
+          name: "Charge Time"
+          description: "&7Seconds in full sunlight to gain one charge"
+        retaliation_fire_seconds:
+          name: "Retaliation Fire"
+          description: "&7Seconds an attacker burns after a charged block"
+    throwing_knife:
+      reset:
+        title: "&cReset Throwing Knife Defaults"
+        lore: "&7Reset damage and cooldown"
+      settings:
+        damage:
+          name: "Damage"
+          description: "&7Damage of one knife hit"
+        cooldown:
+          name: "Throw Cooldown"
+          description: "&7Time between throws"
+    crescent_bow:
+      reset:
+        title: "&cReset Crescent Bow Defaults"
+        lore: "&7Reset the volley spread"
+      settings:
+        side_arrow_spread:
+          name: "Side Arrow Spread"
+          description: "&7Angle between the middle arrow and each side arrow"
+    scythe:
+      reset:
+        title: "&cReset Scythe Defaults"
+        lore: "&7Reset shared settings for all three tiers"
+      settings:
+        replant:
+          name: "Automatic Replanting"
+          description: "&7Replant harvested crops from drops or inventory"
+
 items:
+  ice_rapier:
+    fallback_name: "Ice Rapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "{freeze}"
+      - "&3Dulls with use: damage {max_damage} → {min_damage}."
+      - "&3Repairing with ice restores the edge."
+      - "&7Sneak + right-click switches mode."
+      - "Rare"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
+      freeze_1: "&3Hits freeze enemies, slowing them"
+      freeze_2: "&3and dealing frost damage."
+      freeze_slow: "&3Hits freeze and slow enemies."
+  iron_rapier:
+    fallback_name: "Iron Rapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Sneak + right-click switches mode."
+      - "Common"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
+  diamond_rapier:
+    fallback_name: "Diamond Rapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Sneak + right-click switches mode."
+      - "Rare"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
+  netherite_rapier:
+    fallback_name: "Netherite Rapier"
+    lore:
+      - "&6---------------"
+      - "{mode_title}"
+      - "{mode}"
+      - "&7Sneak + right-click switches mode."
+      - "Epic"
+      - "&6---------------"
+    dynamic_text:
+      mode_title_thrust: "&eMode: &fThrust"
+      mode_title_cut: "&eMode: &fCut"
+      thrust_1: "&3Longer reach (3.75 blocks), but only"
+      thrust_2: "&3a single target."
+      cut_1: "&3Sweeps hit several enemies at once,"
+      cut_2: "&3but with normal sword reach."
+      frontal_1: "&3A full thrust deals +{percent}% damage"
+      frontal_2: "&3to enemies facing you."
   crescent_bow:
     fallback_name: "Crescent Bow"
     lore:
@@ -56,17 +465,36 @@ items:
     lore:
       - "&6---------------"
       - "&eAbility: &dMoonlit Flurry"
-      - "&3Hits charge an empowered strike. A charged attack unleashes 3 rapid slashes."
+      - "&3Hits charge an empowered strike. A charged attack unleashes {slashes} rapid slashes."
       - "&3Deals 1 less damage by day, but 2 bonus damage under moonlight."
       - "Epic"
       - "&6---------------"
+  crescent_khopesh:
+    fallback_name: "Crescent Khopesh"
+    lore:
+      - "&6---------------"
+      - "&eAbility: &dMoonstrike"
+      - "{strike_1}"
+      - "{strike_2}"
+      - "&3Each enemy struck grants 0.25 &c❤&3 of shield,"
+      - "&3up to {shield_hearts} &c❤&3, for 4 s."
+      - "&3-1 damage by day, +2 under moonlight."
+      - "Epic"
+      - "&6---------------"
+    dynamic_text:
+      strike_sweep_1: "&3Every {hits} hits, a crescent slash"
+      strike_sweep_every_hit_1: "&3Every hit, a crescent slash"
+      strike_sweep_2: "&3cuts the enemies in front of you."
+      strike_wave_1: "&3Every {hits} hits, a moonlit wave"
+      strike_wave_every_hit_1: "&3Every hit, a moonlit wave"
+      strike_wave_2: "&3strikes enemies in its path."
   chisel:
     fallback_name: "Chisel"
     lore:
       - "&6---------------"
       - "&eAbility: &bCarve"
       - "&3Right-click cycles decorative block variants."
-      - "&3Sneak and right-click cycles backward."
+      - "&3Sneak + right-click cycles backward."
       - "Common"
       - "&6---------------"
   katana:
@@ -76,9 +504,12 @@ items:
       - "&eAbility: &bParry"
       - "&3Right-click to enter a brief parry stance."
       - "&3Blocks melee and reflects projectiles."
-      - "&7Two-Handed"
+      - "{handedness}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   iron_wind_blade:
     fallback_name: "Iron Wind Blade"
     lore:
@@ -111,59 +542,74 @@ items:
     fallback_name: "Iron Greatsword"
     lore:
       - "&6---------------"
-      - "&eAbility: &6Rhythm Cleave"
-      - "&3Timed swings release area cuts."
-      - "&3Rhythm widens the attack arc."
-      - "&7Two-Handed"
+      - "&eAbility: &6Momentum Cleave"
+      - "&3Charged swings release area cuts."
+      - "&3Momentum widens the attack arc."
+      - "{handedness}"
       - "Common"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   diamond_greatsword:
     fallback_name: "Diamond Greatsword"
     lore:
       - "&6---------------"
-      - "&eAbility: &6Rhythm Cleave"
-      - "&3Timed swings release area cuts."
-      - "&3Rhythm widens the attack arc."
-      - "&7Two-Handed"
+      - "&eAbility: &6Momentum Cleave"
+      - "&3Charged swings release area cuts."
+      - "&3Momentum widens the attack arc."
+      - "{handedness}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   netherite_greatsword:
     fallback_name: "Netherite Greatsword"
     lore:
       - "&6---------------"
-      - "&eAbility: &6Rhythm Cleave"
-      - "&3Timed swings release area cuts."
-      - "&3Rhythm widens the attack arc."
-      - "&7Two-Handed"
+      - "&eAbility: &6Momentum Cleave"
+      - "&3Charged swings release area cuts."
+      - "&3Momentum widens the attack arc."
+      - "{handedness}"
       - "Epic"
       - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
   iron_scythe:
     fallback_name: "Iron Scythe"
     lore:
       - "&6---------------"
       - "&eAbility: &aHarvest"
       - "&3Harvests ripe crops in a 3x3 area."
-      - "&3Automatically replants using drops or inventory."
+      - "{replant}"
       - "Common"
       - "&6---------------"
+    dynamic_text:
+      replant: "&3Automatically replants using drops or inventory."
   diamond_scythe:
     fallback_name: "Diamond Scythe"
     lore:
       - "&6---------------"
       - "&eAbility: &aHarvest"
       - "&3Harvests ripe crops in a 5x5 area."
-      - "&3Automatically replants using drops or inventory."
+      - "{replant}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      replant: "&3Automatically replants using drops or inventory."
   netherite_scythe:
     fallback_name: "Netherite Scythe"
     lore:
       - "&6---------------"
       - "&eAbility: &aHarvest"
       - "&3Harvests ripe crops in a 7x7 area."
-      - "&3Automatically replants using drops or inventory."
+      - "{replant}"
       - "Epic"
       - "&6---------------"
+    dynamic_text:
+      replant: "&3Automatically replants using drops or inventory."
   crimson_sword:
     fallback_name: "Crimson Sword"
     lore:
@@ -178,7 +624,7 @@ items:
     features:
       edge: "&cCrimson Edge: +{percent}% damage"
       lifesteal: "&cLifesteal: +{percent}%"
-      lifesteal_next: "&cLifesteal: +{percent}% (next level: Lv {next_level}, +{next_percent}%)"
+      lifesteal_next: "&cLifesteal: +{percent}% (next at Lv {next_level}: +{next_percent}%)"
       lifesteal_locked: "&8Lifesteal: Unlocks at level 5"
       aura: "&4Crimson Aura ({seconds}s): {drain} HP/s within {radius} blocks"
       aura_next: "&4Crimson Aura ({seconds}s): {drain} HP/s within {radius} blocks (next at Lv {next_level}: {next_seconds}s, {next_drain} HP/s)"
@@ -200,13 +646,17 @@ items:
     fallback_name: "Anchor"
     lore:
       - "&6---------------"
-      - "&eBasic Attack: &9Snare"
-      - "&3Hits slow and immobilize targets for a short time."
-      - "&eAbility: &9Anchor Throw"
-      - "&3Right-click throws the anchor. A block hit"
-      - "&3pulls you to it; an entity hit brings you together."
+      - "{snare}"
+      - "{hook}"
       - "Rare"
       - "&6---------------"
+    dynamic_text:
+      snare_title: "&eBasic Attack: &9Snare"
+      snare_text: "&3Hits pin the enemy in place for {snare_seconds} s."
+      hook_title: "&eAbility: &9Anchor Throw"
+      hook_text_1: "&3Right-click to throw the anchor:"
+      hook_text_2: "&3hooked on a block, it pulls you there;"
+      hook_text_3: "&3a struck enemy and you fly toward each other."
   throwing_knife:
     fallback_name: "Throwing Knife"
     lore:
@@ -221,7 +671,7 @@ items:
     lore:
       - "&6---------------"
       - "&eAbility: &bThunder Slam"
-      - "&3Melee hits gathers Charges."
+      - "&3Melee hits gather charges."
       - "&3At full charge, right-click on the ground to leap skyward."
       - "&3Landing unleashes a lightning shockwave."
       - "Legendary"
@@ -231,7 +681,36 @@ items:
     lore:
       - "&6---------------"
       - "&ePassive: &cEmber Strike"
-      - "&3Trades some melee damage for {fire_damage} fire damage on hit; defenses can reduce the bonus."
-      - "&3Strikes can briefly set targets ablaze."
-      - "&cBurns its wielder unless they wear armor enchanted with Fire Protection."
+      - "{ember}"
+      - "{ignite}"
+      - "&cBurns its wielder (½ ❤/s) unless they wear"
+      - "&can armor piece enchanted with Fire Protection."
+      - "{handedness}"
       - "Epic"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
+      ember: "&3Each hit deals +{fire_damage} fire damage."
+      ignite: "&3Chance to set the target ablaze: {ignite_chance}%."
+  obsidian_glaive:
+    fallback_name: "Obsidian Glaive"
+    lore:
+      - "&6---------------"
+      - "{combo}"
+      - "&3Cuts reach 4 blocks and also catch"
+      - "&3enemies next to your target."
+      - "&3Keep your distance: up close you deal 30%"
+      - "&3damage, but knock the enemy back."
+      - "{thrust}"
+      - "{handedness}"
+      - "Rare"
+      - "&6---------------"
+    dynamic_text:
+      two_handed: "&7Two-Handed"
+      one_handed: "&7One-Handed"
+      combo_thrust: "&eCombo: &bCut > Cut > Thrust"
+      combo_cut: "&eAttack: &bCut"
+      thrust_1: "&3Every third strike is a thrust that pierces"
+      thrust_2: "&3all enemies in a line up to 4.5 blocks."
+      lift: "&3Pierced enemies are briefly lifted."

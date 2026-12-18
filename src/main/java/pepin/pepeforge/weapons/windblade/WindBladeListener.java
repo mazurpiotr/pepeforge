@@ -20,7 +20,9 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
-import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.config.setting.ConfigSpec;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
+import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.combat.DamageFlow;
 import pepin.pepeforge.lang.PluginLang;
 import pepin.pepeforge.util.aura.AuraManager;
@@ -36,9 +38,6 @@ public final class WindBladeListener implements Listener {
 
     private static final int HOLDING_SPEED_DURATION_TICKS = 200;
     private static final String DASH_COOLDOWN_KEY = "wind_blade:dash";
-    private static final String DASH_COOLDOWN_CONFIG_PATH = "mechanics.wind_blade.dash_cooldown";
-    private static final String DASH_STRENGTH_CONFIG_PATH = "mechanics.wind_blade.dash_strength";
-    private static final String DASH_WHILE_GLIDING_CONFIG_PATH = "mechanics.wind_blade.dash_while_gliding";
     private static final double DASH_LIFT = 0.3D;
     private static final PotionEffect HOLDING_SPEED_EFFECT = new PotionEffect(
             PotionEffectType.SPEED,
@@ -49,48 +48,50 @@ public final class WindBladeListener implements Listener {
             true);
 
     private final JavaPlugin plugin;
-    private final ItemFactory itemFactory;
+    private final ItemIdentificationService identification;
+    private final ItemAvailabilityService availability;
     private final PluginLang lang;
     private final CooldownManager cooldownManager;
     private final AuraManager auraManager;
 
     public WindBladeListener(
             JavaPlugin plugin,
-            ItemFactory itemFactory,
+            ItemIdentificationService identification,
+            ItemAvailabilityService availability,
             PluginLang lang,
             CooldownManager cooldownManager,
             AuraManager auraManager) {
         this.plugin = plugin;
-        this.itemFactory = itemFactory;
+        this.identification = identification;
+        this.availability = availability;
         this.lang = lang;
         this.cooldownManager = cooldownManager;
         this.auraManager = auraManager;
     }
 
     private ScheduledTaskCompat holdingTask;
+    // Per-player tasks queued before stop() still run; this instance is never restarted after a reload.
+    private volatile boolean running;
 
     public void startHoldingTask() {
+        running = true;
         holdingTask = SchedulerCompat.runTimer(plugin, () -> {
-            for (Player player : plugin.getServer().getOnlinePlayers()) {
-                if (player == null) {
-                    continue;
+            SchedulerCompat.forEachOnlinePlayer(plugin, player -> {
+                if (!running || !player.isOnline()) {
+                    return;
                 }
-                SchedulerCompat.runForPlayer(player, plugin, () -> {
-                    if (!player.isOnline()) {
-                        return;
-                    }
-                    ItemStack held = player.getInventory().getItemInMainHand();
-                    WindBladeTier tier = itemFactory.getWindBladeTier(held);
-                    if (tier == null || !tier.grantsHoldingSpeed()) {
-                        return;
-                    }
-                    applySpeedEffectIfBetter(player, HOLDING_SPEED_EFFECT);
-                });
-            }
+                ItemStack held = player.getInventory().getItemInMainHand();
+                WindBladeTier tier = getEnabledTier(held);
+                if (tier == null || !tier.grantsHoldingSpeed()) {
+                    return;
+                }
+                applySpeedEffectIfBetter(player, HOLDING_SPEED_EFFECT);
+            });
         }, 1L, 20L);
     }
 
     public void stop() {
+        running = false;
         if (holdingTask != null) {
             holdingTask.cancel();
             holdingTask = null;
@@ -109,7 +110,7 @@ public final class WindBladeListener implements Listener {
 
         Player player = event.getPlayer();
         ItemStack mainHandItem = player.getInventory().getItemInMainHand();
-        if (itemFactory.getWindBladeTier(mainHandItem) == null) {
+        if (getEnabledTier(mainHandItem) == null) {
             return;
         }
 
@@ -153,7 +154,7 @@ public final class WindBladeListener implements Listener {
             return;
         }
 
-        WindBladeTier tier = itemFactory.getWindBladeTier(player.getInventory().getItemInMainHand());
+        WindBladeTier tier = getEnabledTier(player.getInventory().getItemInMainHand());
         if (tier == null || tier.hitSpeedDurationTicks() <= 0) {
             return;
         }
@@ -203,7 +204,7 @@ public final class WindBladeListener implements Listener {
             }
         }
         player.addPotionEffect(candidate);
-        auraManager.addOrExtendActiveAura(player, new WindAuraEffect(itemFactory), candidate.getDuration());
+        auraManager.addOrExtendActiveAura(player, new WindAuraEffect(identification, availability), candidate.getDuration());
     }
 
     private void denyInteraction(PlayerInteractEvent event) {
@@ -224,21 +225,20 @@ public final class WindBladeListener implements Listener {
     }
 
     private long getDashCooldownMillis() {
-        return Math.max(500L, Math.min(30_000L,
-            plugin.getConfig().getLong(DASH_COOLDOWN_CONFIG_PATH,
-                WindBladeTier.DEFAULT_DASH_COOLDOWN_MILLIS)));
+        return ConfigSpec.WindBlade.DASH_COOLDOWN.readLong(plugin.getConfig());
     }
 
     private double getDashStrength() {
-        double configured = plugin.getConfig().getDouble(DASH_STRENGTH_CONFIG_PATH,
-            WindBladeTier.DEFAULT_DASH_STRENGTH);
-        return Double.isFinite(configured) ? Math.max(0.1D, Math.min(5.0D, configured))
-            : WindBladeTier.DEFAULT_DASH_STRENGTH;
+        return ConfigSpec.WindBlade.DASH_STRENGTH.read(plugin.getConfig());
     }
 
     private boolean isDashWhileGlidingEnabled() {
-        return plugin.getConfig().getBoolean(DASH_WHILE_GLIDING_CONFIG_PATH,
-            WindBladeTier.DEFAULT_DASH_WHILE_GLIDING);
+        return ConfigSpec.WindBlade.DASH_WHILE_GLIDING.read(plugin.getConfig());
+    }
+
+    private WindBladeTier getEnabledTier(ItemStack item) {
+        String itemId = identification.getItemId(item);
+        return availability.isEnabled(itemId) ? WindBladeTier.fromItemId(itemId) : null;
     }
 
 }

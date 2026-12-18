@@ -7,6 +7,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import pepin.pepeforge.util.aura.TimedAuraEffect;
+import pepin.pepeforge.util.combat.CombatUtils;
 import pepin.pepeforge.util.combat.DamageFlow;
 
 
@@ -75,7 +76,8 @@ public final class CrimsonAuraEffect implements TimedAuraEffect {
         listener.setAuraDraining(playerId, true);
         try {
             for (Entity entity : player.getWorld().getNearbyEntities(base, radius, radius, radius)) {
-                if (!(entity instanceof LivingEntity target) || target == player || target.isDead() || !target.isValid()) {
+                if (!(entity instanceof LivingEntity target) || target == player || target.isDead() || !target.isValid()
+                        || !CombatUtils.isProgressionTarget(target)) {
                     continue;
                 }
                 DamageFlow.Result result = DamageFlow.damage(target, drainAmount, player);

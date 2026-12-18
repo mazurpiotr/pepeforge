@@ -1,13 +1,20 @@
 package pepin.pepeforge.util.itemmeta;
 
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import pepin.pepeforge.util.env.AdventureReflect;
+import pepin.pepeforge.util.env.PlatformAdapters;
 import pepin.pepeforge.util.env.ServerEnv;
+import pepin.pepeforge.util.itemmeta.spigot.SpigotItemMetaAdapter;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 public final class ItemMetaCompat {
 
@@ -36,6 +43,11 @@ public final class ItemMetaCompat {
     }
 
 
+    /** Copies a name the player gave the item, keeping all formatting the platform supports. */
+    public static boolean copyCustomName(ItemMeta source, ItemMeta target) {
+        return ADAPTER.copyCustomName(source, target);
+    }
+
     public static void setLore(ItemMeta meta, List<String> lore) {
         ADAPTER.setLore(meta, lore);
     }
@@ -47,13 +59,6 @@ public final class ItemMetaCompat {
         meta.setCustomModelDataComponent(component);
     }
 
-    public static String readCustomModelData(ItemMeta meta) {
-        if (!meta.hasCustomModelDataComponent()) {
-            return "-";
-        }
-        return String.valueOf(meta.getCustomModelDataComponent().getFloats());
-    }
-
     public static boolean hasCustomModelData(ItemMeta meta, int targetData) {
         if (!meta.hasCustomModelDataComponent()) {
             return false;
@@ -62,34 +67,50 @@ public final class ItemMetaCompat {
         return !floats.isEmpty() && floats.get(0) == (float) targetData;
     }
 
-    public static String readItemModel(ItemMeta meta) {
-        if (!meta.hasItemModel()) {
-            return "-";
-        }
-        NamespacedKey key = meta.getItemModel();
-        return key == null ? "-" : key.toString();
-    }
-
     public static void addMainHandAttribute(ItemMeta meta, Attribute attribute, String name, double amount) {
+        NamespacedKey key = new NamespacedKey("pepeforge", name.toLowerCase(Locale.ROOT).replace(' ', '_'));
         meta.addAttributeModifier(
                 attribute,
-                AttributeModifierCompat.createMainHandAttributeModifier(name, amount)
+                new AttributeModifier(key, amount, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)
         );
     }
 
-    public static void setItemModelIfSupported(ItemMeta meta, NamespacedKey itemModelKey) {
+    /**
+     * Removes the modifiers of {@code attribute} identified by {@code key}.
+     *
+     * <p>CraftBukkit's {@code getAttributeModifiers(Attribute)} throws when the meta has no modifiers at all, so
+     * the lookup is guarded by {@link ItemMeta#hasAttributeModifiers()}.
+     *
+     * @return whether any modifier was removed
+     */
+    public static boolean removeAttributeModifier(ItemMeta meta, Attribute attribute, NamespacedKey key) {
+        if (!meta.hasAttributeModifiers()) {
+            return false;
+        }
+        Collection<AttributeModifier> modifiers = meta.getAttributeModifiers(attribute);
+        if (modifiers == null) {
+            return false;
+        }
+        boolean removed = false;
+        for (AttributeModifier modifier : new ArrayList<>(modifiers)) {
+            if (key.equals(modifier.getKey())) {
+                removed |= meta.removeAttributeModifier(attribute, modifier);
+            }
+        }
+        return removed;
+    }
+
+    public static void setItemModel(ItemMeta meta, NamespacedKey itemModelKey) {
         meta.setItemModel(itemModelKey);
     }
 
     private static ItemMetaAdapter createAdapter() {
         if (ServerEnv.hasDataComponentApi() && AdventureReflect.isSupported()) {
-            try {
-                return (ItemMetaAdapter) Class.forName(
-                        "pepin.pepeforge.util.itemmeta.paper.PaperItemMetaAdapter"
-                ).getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException | LinkageError ignored) {
-            }
+            return PlatformAdapters.load(ItemMetaAdapter.class,
+                    "pepin.pepeforge.util.itemmeta.paper.PaperItemMetaAdapter",
+                    "Could not initialize Paper item text; using the Spigot implementation.",
+                    SpigotItemMetaAdapter::new);
         }
-        return new pepin.pepeforge.util.itemmeta.spigot.SpigotItemMetaAdapter();
+        return new SpigotItemMetaAdapter();
     }
 }

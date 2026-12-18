@@ -6,27 +6,30 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 import pepin.pepeforge.item.ItemFactory;
+import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.recipe.RecipeRegistrar;
 
 public final class ThrowingKnifeRecipes {
 
     private final JavaPlugin plugin;
     private final ItemFactory itemFactory;
+    private final ItemAvailabilityService availability;
 
-    public ThrowingKnifeRecipes(JavaPlugin plugin, ItemFactory itemFactory) {
+    public ThrowingKnifeRecipes(JavaPlugin plugin, ItemFactory itemFactory, ItemAvailabilityService availability) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
+        this.availability = availability;
     }
 
     public void registerAll() {
         NamespacedKey key = ThrowingKnifeRecipeKeys.THROWING_KNIFE;
         RecipeRegistrar.remove(plugin, key);
 
-        if (!itemFactory.isRecipeEnabled(ThrowingKnifeDefinition.ITEM_ID)) {
+        if (!availability.isRecipeEnabled(ThrowingKnifeDefinition.ITEM_ID)) {
             return;
         }
 
-        ItemStack result = itemFactory.createThrowingKnife();
+        ItemStack result = itemFactory.create(ThrowingKnifeDefinition.ITEM_ID);
         result.setAmount(4);
 
         ShapedRecipe recipe = new ShapedRecipe(key, result);

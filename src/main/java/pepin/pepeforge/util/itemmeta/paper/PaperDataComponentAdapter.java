@@ -12,8 +12,37 @@ import pepin.pepeforge.util.itemmeta.DataComponentAdapter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Locale;
+import pepin.pepeforge.item.text.RenderedItemText;
 
 public final class PaperDataComponentAdapter implements DataComponentAdapter {
+
+    @Override
+    public boolean applyItemText(ItemStack item, RenderedItemText text) {
+        Component name = null;
+        if (!text.name().isEmpty()) {
+            name = toComponent(text.name().getFirst());
+            for (int index = 1; index < text.name().size(); index++) {
+                name = name.append(toComponent(text.name().get(index)));
+            }
+        }
+        List<Component> lore = text.lore().stream().map(PaperDataComponentAdapter::toComponent).toList();
+        applyRawComponents(item, name, lore);
+        return true;
+    }
+
+    public static Component toComponent(RenderedItemText.Part part) {
+        Component component = part.translationKey() == null ? Component.text(part.fallback())
+                : Component.translatable(part.translationKey(),
+                        part.arguments().stream().map(PaperDataComponentAdapter::toComponent).toList());
+        return part.color() == null ? component : component.color(parseColor(part.color()));
+    }
+
+    private static TextColor parseColor(String color) {
+        TextColor parsed = color.startsWith("#") ? TextColor.fromHexString(color)
+                : NamedTextColor.NAMES.value(color.toLowerCase(Locale.ROOT));
+        return Objects.requireNonNull(parsed, "Unknown item text color: " + color);
+    }
 
     @Override
     @SuppressWarnings("null")
