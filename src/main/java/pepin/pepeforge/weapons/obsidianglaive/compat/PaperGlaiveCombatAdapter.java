@@ -43,7 +43,7 @@ public final class PaperGlaiveCombatAdapter extends BukkitGlaiveCombatAdapter {
             return;
         }
         snapshots.put(player.getUniqueId(), new Snapshot(primary.getUniqueId(), player.getTicksLived(),
-                snapshot(player, primary, true)));
+                snapshot(player, primary, player.getCooledAttackStrength(0.5F))));
     }
 
     @Override

@@ -76,7 +76,7 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
         if (!canCapture(player, primary)) {
             return DENIED;
         }
-        return snapshot(player, primary, false);
+        return snapshot(player, primary, player.getAttackCooldown());
     }
 
     protected boolean canCapture(Player player, LivingEntity primary) {
@@ -88,11 +88,10 @@ public class BukkitGlaiveCombatAdapter implements GlaiveCombatAdapter {
                 && identification.matches(player.getInventory().getItemInMainHand(), ItemIds.OBSIDIAN_GLAIVE);
     }
 
-    protected Attack snapshot(Player player, LivingEntity primary, boolean nativeCharge) {
+    protected Attack snapshot(Player player, LivingEntity primary, float strength) {
         if (nativeCombat != null) {
-            return nativeCombat.capture(player, primary, nativeCharge);
+            return nativeCombat.capture(player, primary, strength);
         }
-        float strength = player.getAttackCooldown();
         Movement movement = movements.get(player.getUniqueId());
         double horizontalMovement = movement != null && movement.tick() == player.getTicksLived()
                 ? movement.horizontalSquared() : 0.0D;

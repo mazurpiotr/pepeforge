@@ -1,22 +1,32 @@
 package pepin.pepeforge.util.combat;
 
+import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
+import io.papermc.paper.event.entity.EntityEquipmentChangedEvent.EquipmentChange;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Material;
 import org.bukkit.Server;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.MockedStatic;
+import pepin.pepeforge.config.setting.ConfigSpec;
+import pepin.pepeforge.util.combat.paper.PaperEquipmentChangeListener;
 import pepin.pepeforge.util.scheduler.ScheduledTaskCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
@@ -25,6 +35,56 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class TwoHandedEquipmentObserverTest {
+    @Test
+    void paperUsesHandChangesAndChangedConfigurationWithoutPollingPlayers() {
+        MockBukkit.mock();
+        try (Fixture fixture = new Fixture(true)) {
+            TwoHandedEquipmentHandler handler = mock(TwoHandedEquipmentHandler.class);
+            fixture.observer.register(handler);
+            fixture.observer.start();
+            assertNull(fixture.fallback);
+            fixture.queued.getFirst().callback.run();
+            verify(handler).refreshEquipment(fixture.player, false);
+
+            InventoryClickEvent click = mock(InventoryClickEvent.class);
+            fixture.observer.onClick(click);
+            fixture.observer.refreshAfterConfigurationChange();
+            assertEquals(1, fixture.queued.size());
+
+            PaperEquipmentChangeListener listener = (PaperEquipmentChangeListener) fixture.registered.getFirst();
+            ItemStack oldItem = mock(ItemStack.class);
+            ItemStack newItem = mock(ItemStack.class);
+            EquipmentChange change = mock(EquipmentChange.class);
+            when(change.oldItem()).thenReturn(oldItem);
+            when(change.newItem()).thenReturn(newItem);
+            when(oldItem.matchesWithoutData(eq(newItem), anySet(), eq(true))).thenReturn(true, false);
+
+            listener.onEquipmentChange(new EntityEquipmentChangedEvent(fixture.player,
+                    Map.of(EquipmentSlot.HEAD, change, EquipmentSlot.OFF_HAND, change)));
+            listener.onEquipmentChange(new EntityEquipmentChangedEvent(fixture.player,
+                    Map.of(EquipmentSlot.HAND, change)));
+            assertEquals(1, fixture.queued.size());
+
+            listener.onEquipmentChange(new EntityEquipmentChangedEvent(fixture.player,
+                    Map.of(EquipmentSlot.HAND, change)));
+            when(oldItem.isEmpty()).thenReturn(true);
+            listener.onEquipmentChange(new EntityEquipmentChangedEvent(fixture.player,
+                    Map.of(EquipmentSlot.OFF_HAND, change)));
+            assertEquals(2, fixture.queued.size());
+            fixture.queued.getLast().callback.run();
+            verify(handler).refreshEquipment(fixture.player, true);
+
+            ConfigSpec.Katana.TWO_HANDED.toggle(fixture.config);
+            fixture.observer.refreshAfterConfigurationChange();
+            fixture.observer.refreshAfterConfigurationChange();
+            assertEquals(3, fixture.queued.size());
+            fixture.queued.getLast().callback.run();
+            verify(handler, times(2)).refreshEquipment(fixture.player, false);
+        } finally {
+            MockBukkit.unmock();
+        }
+    }
+
     @Test
     void startAndFallbackDispatchSilentRefreshesOnlyOnPlayerScheduler() {
         try (Fixture fixture = new Fixture()) {
@@ -188,12 +248,26 @@ class TwoHandedEquipmentObserverTest {
         private final Player player = mock(Player.class);
         private final MockedStatic<SchedulerCompat> scheduler = mockStatic(SchedulerCompat.class);
         private final List<QueuedTask> queued = new ArrayList<>();
-        private final TwoHandedEquipmentObserver observer = new TwoHandedEquipmentObserver(plugin);
+        private final List<Listener> registered = new ArrayList<>();
+        private final YamlConfiguration config = new YamlConfiguration();
+        private final TwoHandedEquipmentObserver observer;
         private QueuedTask fallback;
 
         private Fixture() {
+            this(false);
+        }
+
+        private Fixture(boolean paperEvents) {
+            observer = new TwoHandedEquipmentObserver(plugin, paperEvents);
             Server server = mock(Server.class);
             when(plugin.getServer()).thenReturn(server);
+            when(plugin.getConfig()).thenReturn(config);
+            PluginManager pluginManager = mock(PluginManager.class);
+            when(server.getPluginManager()).thenReturn(pluginManager);
+            doAnswer(call -> {
+                registered.add(call.getArgument(0));
+                return null;
+            }).when(pluginManager).registerEvents(any(Listener.class), eq(plugin));
             doReturn(List.of(player)).when(server).getOnlinePlayers();
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.isOnline()).thenReturn(true);

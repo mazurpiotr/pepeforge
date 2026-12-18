@@ -71,10 +71,10 @@ public final class ConfiguredItemTexts {
             thrustLines.add(dynamic("lift"));
         }
         // Disabled effects leave the lore instead of showing a setting the player cannot change.
-        ItemTextData glaiveData = ItemTextData.values(Map.of(
+        renderers.put(ItemIds.OBSIDIAN_GLAIVE, item -> renderer.apply(item, glaive, ItemTextData.values(Map.of(
                 "combo", dynamic(stab ? "combo_thrust" : "combo_cut"),
-                "handedness", handedness(glaiveSettings.twoHanded()))).withBlock("thrust", thrustLines);
-        renderers.put(ItemIds.OBSIDIAN_GLAIVE, item -> renderer.apply(item, glaive, glaiveData));
+                "handedness", handedness(ConfigSpec.ObsidianGlaive.TWO_HANDED.read(config.get()))))
+                .withBlock("thrust", thrustLines)));
 
         ItemTextDefinition spear = new ItemTextDefinition(CrescentSpearDefinition.LANG_PATH,
                 CrescentSpearDefinition.TRANSLATION_KEY_BASE, CrescentSpearDefinition.RARITY,

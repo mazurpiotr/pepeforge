@@ -339,6 +339,27 @@ class ItemTextRendererTest {
         }
     }
 
+    @Test
+    void glaiveHandednessFollowsMenuChangesWithoutRebuildingTheFactory() {
+        config.set("translations.server_language", "en_us");
+        config.set("translations.use_client_side", true);
+        ItemFactory factory = ItemFactoryTestSupport.create(plugin, lang, null, renderer);
+        List<RenderedItemText> rendered = new ArrayList<>();
+        try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class)) {
+            compat.when(() -> DataComponentCompat.applyItemText(any(), any())).thenAnswer(call -> {
+                rendered.add(call.getArgument(1));
+                return true;
+            });
+            for (boolean twoHanded : List.of(true, false, true)) {
+                config.set(ConfigSpec.ObsidianGlaive.TWO_HANDED.path(), twoHanded);
+                factory.create(ItemIds.OBSIDIAN_GLAIVE);
+                var lore = rendered.getLast().lore();
+                assertEquals(glaiveText("en_us", twoHanded ? "two_handed" : "one_handed"),
+                        ChatColor.stripColor(lore.get(lore.size() - 3).fallback()));
+            }
+        }
+    }
+
     private String glaiveText(String language, String key) {
         return ChatColor.stripColor(ColorUtil.translate(
                 locales.get(language).getString("items.obsidian_glaive.dynamic_text." + key)));
