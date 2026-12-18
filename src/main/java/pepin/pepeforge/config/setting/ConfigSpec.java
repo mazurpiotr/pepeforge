@@ -42,7 +42,7 @@ public final class ConfigSpec {
         private static final String PATH = MECHANICS + "ice_rapier.";
         public static final NumberSetting MIN_DAMAGE = NumberSetting.decimal(PATH + "min_damage", 4.0D, 1.0D, 40.0D, 1.0D);
         public static final NumberSetting MAX_DAMAGE = NumberSetting.decimal(PATH + "max_damage", 8.0D, 1.0D, 40.0D, 1.0D);
-        public static final NumberSetting MAX_DURABILITY = NumberSetting.whole(PATH + "max_durability", 96, 1, 250, 1);
+        public static final NumberSetting MAX_DURABILITY = NumberSetting.whole(PATH + "max_durability", 128, 1, 250, 1);
         public static final NumberSetting FREEZE_TICKS = NumberSetting.whole(PATH + "freeze_ticks", 200, 1, 600, 1);
 
         private IceRapier() {

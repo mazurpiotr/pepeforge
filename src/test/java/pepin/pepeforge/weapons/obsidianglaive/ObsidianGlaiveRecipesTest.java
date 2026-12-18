@@ -59,7 +59,7 @@ class ObsidianGlaiveRecipesTest {
         recipes.registerAll();
 
         ShapedRecipe registered = assertInstanceOf(ShapedRecipe.class, server.getRecipe(ObsidianGlaiveRecipes.KEY));
-        assertArrayEquals(new String[]{" OO", " IO", "S  "}, registered.getShape());
+        assertArrayEquals(new String[]{" OO", "OI ", "S  "}, registered.getShape());
         assertEquals(CraftingBookCategory.EQUIPMENT, registered.getCategory());
         assertNull(server.getRecipe(new NamespacedKey("pepeforge", "obsidian_glaive_mirrored")));
         for (boolean mirrored : new boolean[]{false, true}) {
@@ -128,7 +128,7 @@ class ObsidianGlaiveRecipesTest {
     private ItemStack[] matrix(boolean mirrored) {
         ItemStack[] matrix = new ItemStack[9];
         Arrays.fill(matrix, new ItemStack(Material.AIR));
-        for (int slot : mirrored ? new int[]{0, 1, 3} : new int[]{1, 2, 5}) {
+        for (int slot : mirrored ? new int[]{0, 1, 5} : new int[]{1, 2, 3}) {
             matrix[slot] = new ItemStack(Material.OBSIDIAN);
         }
         matrix[4] = new ItemStack(Material.IRON_INGOT);

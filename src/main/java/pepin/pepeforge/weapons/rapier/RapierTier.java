@@ -58,6 +58,10 @@ public enum RapierTier {
         return bladeMaterial;
     }
 
+    public Material handleMaterial() {
+        return this == ICE ? Material.PACKED_ICE : Material.STICK;
+    }
+
     public String langPath() {
         return itemId;
     }

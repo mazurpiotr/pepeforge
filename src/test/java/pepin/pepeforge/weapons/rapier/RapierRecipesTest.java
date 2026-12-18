@@ -58,7 +58,7 @@ class RapierRecipesTest {
     }
 
     @Test
-    void craftableRapiersRequireOneStickAndTwoBladeMaterialsInOneRow() {
+    void craftableRapiersRequireOneHandleAndTwoBladeMaterialsInOneRow() {
         when(availability.isRecipeEnabled(RapierTier.NETHERITE.itemId())).thenReturn(false);
         recipes.registerAll();
         for (RapierTier tier : new RapierTier[]{RapierTier.IRON, RapierTier.DIAMOND, RapierTier.ICE}) {
@@ -70,7 +70,7 @@ class RapierRecipesTest {
                     Arrays.fill(grid, new ItemStack(Material.AIR));
                     for (int column = 0; column < 3; column++) {
                         grid[row * 3 + column] = new ItemStack(column == (mirrored ? 2 : 0)
-                                ? Material.STICK : tier.bladeMaterial());
+                                ? tier.handleMaterial() : tier.bladeMaterial());
                     }
                     Recipe match = server.getCraftingRecipe(grid, world);
                     assertNotNull(match);
@@ -78,6 +78,11 @@ class RapierRecipesTest {
                             .get(new NamespacedKey("pepeforge", "item_id"), PersistentDataType.STRING));
                     grid[row * 3 + 1] = new ItemStack(Material.IRON_NUGGET);
                     assertNull(server.getCraftingRecipe(grid, world));
+                    if (tier == RapierTier.ICE) {
+                        grid[row * 3 + 1] = new ItemStack(tier.bladeMaterial());
+                        grid[row * 3 + (mirrored ? 2 : 0)] = new ItemStack(Material.STICK);
+                        assertNull(server.getCraftingRecipe(grid, world));
+                    }
                 }
             }
         }

@@ -48,7 +48,7 @@ mechanics:
     min_damage: 4.0
     max_damage: 8.0
     # Custom maximum durability (1-250).
-    max_durability: 96
+    max_durability: 128
     # Native freeze meter on Thrust and Cut hits (1-600); naturally decays, not a duration.
     freeze_ticks: 200
   wind_blade:

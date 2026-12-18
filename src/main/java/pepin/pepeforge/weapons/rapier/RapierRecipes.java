@@ -60,7 +60,7 @@ public final class RapierRecipes {
         recipe.setCategory(CraftingBookCategory.EQUIPMENT);
         recipe.shape("SMM");
         recipe.setIngredient('M', tier.bladeMaterial());
-        recipe.setIngredient('S', Material.STICK);
+        recipe.setIngredient('S', tier.handleMaterial());
         RecipeRegistrar.add(plugin, key, recipe);
     }
 }

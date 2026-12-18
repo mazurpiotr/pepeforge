@@ -165,7 +165,7 @@ class IceRapierConfigTest {
         listener.onClick(click(18, true, false));
         assertEquals(4D, config.getDouble(PATH + "min_damage"));
         assertEquals(8D, config.getDouble(PATH + "max_damage"));
-        assertEquals(96, config.getInt(PATH + "max_durability"));
+        assertEquals(128, config.getInt(PATH + "max_durability"));
         assertEquals(200, config.getInt(PATH + "freeze_ticks"));
         assertFalse(config.getBoolean("items.ice_rapier.enabled"));
         assertFalse(config.getBoolean("items.ice_rapier.recipe_enabled"));
@@ -217,7 +217,7 @@ class IceRapierConfigTest {
         return Stream.of(
                 Arguments.of(19, "min_damage", 4D, 1D, 40D),
                 Arguments.of(20, "max_damage", 8D, 1D, 40D),
-                Arguments.of(21, "max_durability", 96D, 1D, 250D),
+                Arguments.of(21, "max_durability", 128D, 1D, 250D),
                 Arguments.of(22, "freeze_ticks", 200D, 1D, 600D));
     }
 }

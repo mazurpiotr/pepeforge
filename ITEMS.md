@@ -190,19 +190,19 @@ Switch between a precise thrust and a sweeping cut.
 | Thrust | The starting mode; hits one target. |
 | Cut | Sweeps nearby targets. |
 
-**Ice Rapier:** Both modes apply freezing (freeze meter **200**). The blade has **96 durability points**; its damage falls as it wears.
+**Ice Rapier:** Both modes apply freezing (freeze meter **200**). The blade has **128 durability points**; its damage falls as it wears.
 
 **Optional frontal bonus:** If the server enables it, Thrust deals **20%** more damage at **90%** or greater attack charge while you are within the target's front **120-degree** cone.
 
 **Crafting** (shaped recipe):
 
-|   |   |   |
-|---|---|---|
-| Empty | Empty | Empty |
-| Stick | Iron Ingot | Iron Ingot |
-| Empty | Empty | Empty |
+![Rapier](media/receipes/pepeforge_rapier.gif)
 
-The Diamond Rapier uses Diamonds and the Ice Rapier uses Ice in place of the Iron Ingots.
+The Diamond Rapier uses Diamonds in place of the Iron Ingots.
+
+The Ice Rapier uses Packed Ice in place of the Stick and Ice in place of the Iron Ingots:
+
+![Ice Rapier](media/receipes/pepeforge_ice_rapier.png)
 
 Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
 
@@ -217,7 +217,7 @@ Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
 | Frontal Damage Bonus | 20% |
 | Frontal Cone | 120 degrees |
 | Ice Rapier Maximum / Minimum Damage | 8 / 4 HP |
-| Ice Rapier Maximum Durability | 96 |
+| Ice Rapier Maximum Durability | 128 |
 | Ice Rapier Freeze Meter | 200 |
 
 </details>
@@ -311,11 +311,7 @@ The khopesh follows the [shared Crescent rules](#crescent-weapons).
 
 **Crafting** (shaped recipe):
 
-| | | |
-|---|---|---|
-| Empty | Amethyst Shard | Empty |
-| Phantom Membrane | Amethyst Shard | Phantom Membrane |
-| Empty | Stick | Empty |
+![Crescent Khopesh](media/receipes/pepeforge_crescent_khopesh.png)
 
 <details>
 <summary>Server settings</summary>
@@ -601,13 +597,7 @@ The combo resets after **8 seconds** without a successful hit or when you unequi
 
 **Crafting** (shaped recipe):
 
-|   |   |   |
-|---|---|---|
-| Empty | Obsidian | Obsidian |
-| Empty | Iron Ingot | Obsidian |
-| Stick | Empty | Empty |
-
-The mirrored layout also works.
+![Obsidian Glaive](media/receipes/pepeforge_obsidian_glaive.png)
 
 <details>
 <summary>Server settings</summary>
