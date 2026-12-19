@@ -17,6 +17,8 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockDamageAbortEvent;
 import org.bukkit.event.block.BlockDamageEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -103,7 +105,6 @@ class GreatswordStatusTest {
     @Test
     void swingResolvesAfterGraceAndRhythmExpiresAtItsOriginalTick() {
         try (Fixture fixture = new Fixture()) {
-            // Creative has no client miss time, so the native recovery sets the rhythm.
             when(fixture.player.getGameMode()).thenReturn(GameMode.CREATIVE);
             fixture.swing();
             assertEquals(1, fixture.tasks.size());
@@ -116,18 +117,17 @@ class GreatswordStatusTest {
             verify(fixture.world, never()).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
             fixture.tick(2);
             verify(fixture.world).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP), anyFloat(), anyFloat());
-            // Attack speed 4 charges the next swing after 4 ticks; the cue follows 4 ticks later, so a reaction
-            // to it lands inside the window.
-            for (long tick = 3; tick < 8; tick++) {
+            // The Greatsword charges in 13 ticks and plays the window cue four ticks later.
+            for (long tick = 3; tick < 17; tick++) {
                 fixture.tick(tick);
             }
             verify(fixture.player, never()).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
-            fixture.tick(8);
-            fixture.tick(8);
+            fixture.tick(17);
+            fixture.tick(17);
             verify(fixture.player).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
-            fixture.tick(15);
+            fixture.tick(24);
             assertFalse(task.cancelled);
-            fixture.tick(16);
+            fixture.tick(25);
             assertTrue(task.cancelled);
             ArgumentCaptor<PotionEffect> penalty = ArgumentCaptor.forClass(PotionEffect.class);
             verify(fixture.player).addPotionEffect(penalty.capture());
@@ -334,25 +334,55 @@ class GreatswordStatusTest {
     }
 
     @Test
-    void survivalAirSwingMovesTheCueToTheClientMissTime() {
-        try (Fixture fixture = new Fixture()) {
-            when(fixture.player.getGameMode()).thenReturn(GameMode.SURVIVAL);
-            fixture.swingAt(0);
-            for (long tick = 1; tick < GreatswordListener.CLIENT_MISS_DELAY_TICKS; tick++) {
-                fixture.tick(tick);
+    void rapidAirSwingsAtStageThreeBreakMomentumWithoutAnotherDashOrCleave() {
+        for (GreatswordMomentumMode mode : GreatswordMomentumMode.values()) {
+            try (Fixture fixture = new Fixture(new GreatswordSettings(mode, 20))) {
+                when(fixture.player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+                AttributeInstance boosted = mock(AttributeInstance.class);
+                when(boosted.getValue()).thenReturn(3.5D);
+                when(fixture.player.getAttribute(Attribute.ATTACK_SPEED)).thenReturn(boosted);
+                for (long tick : List.of(0L, 13L, 26L, 36L, 46L, 56L)) {
+                    fixture.swingAt(tick);
+                    fixture.tick(tick + 2);
+                }
+                verify(fixture.player).setVelocity(any(Vector.class));
+                verify(fixture.world, times(3)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
+                        anyFloat(), anyFloat());
+                verify(fixture.player).addPotionEffect(any(PotionEffect.class));
             }
-            verify(fixture.player, never()).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING),
-                    anyFloat(), anyFloat());
-            fixture.tick(GreatswordListener.CLIENT_MISS_DELAY_TICKS);
-            verify(fixture.player).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(),
-                    anyFloat());
+        }
+    }
 
-            // The first swing the client can send after its miss time still continues the rhythm.
-            fixture.swingAt(18);
-            fixture.tick(20);
+    @Test
+    void directHitsNeedThirteenTicksAndNativeSweepsDoNotCountAsAnotherSwing() {
+        try (Fixture fixture = new Fixture()) {
+            EntityDamageByEntityEvent hit = mock(EntityDamageByEntityEvent.class);
+            when(hit.getDamager()).thenReturn(fixture.player);
+            when(hit.getEntity()).thenReturn(mock(LivingEntity.class));
+            for (long tick : List.of(0L, 13L, 26L, 38L)) {
+                fixture.time.set(tick);
+                when(hit.getCause()).thenReturn(DamageCause.ENTITY_ATTACK);
+                fixture.listener.onDamage(hit);
+                when(hit.getCause()).thenReturn(DamageCause.ENTITY_SWEEP_ATTACK);
+                fixture.listener.onDamage(hit);
+            }
+            verify(fixture.player).setVelocity(any(Vector.class));
+            verify(fixture.player).addPotionEffect(any(PotionEffect.class));
+        }
+    }
+
+    @Test
+    void shortestContinuousLimitStillAllowsASwingOnTheCue() {
+        try (Fixture fixture = new Fixture(new GreatswordSettings(GreatswordMomentumMode.CONTINUOUS, 15))) {
+            fixture.swingAt(0);
+            fixture.tick(2);
+            fixture.tick(13);
+            verify(fixture.player).playSound(any(Location.class), eq(Sound.BLOCK_NOTE_BLOCK_PLING), anyFloat(), anyFloat());
+            fixture.swingAt(15);
+            fixture.tick(17);
+            verify(fixture.player, never()).addPotionEffect(any(PotionEffect.class));
             verify(fixture.world, times(2)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
                     anyFloat(), anyFloat());
-            verify(fixture.player, never()).addPotionEffect(any(PotionEffect.class));
         }
     }
 
@@ -394,11 +424,11 @@ class GreatswordStatusTest {
             fixture.tick(6);
             fixture.tick(7);
 
-            fixture.time.set(8);
+            fixture.time.set(13);
             fixture.listener.onBlockDamage(new BlockDamageEvent(fixture.player, block, fixture.weapon, false));
-            fixture.swingAt(8);
-            fixture.swingAt(9);
-            fixture.tick(10);
+            fixture.swingAt(13);
+            fixture.swingAt(14);
+            fixture.tick(15);
 
             verify(fixture.world, times(2)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
                     anyFloat(), anyFloat());
@@ -411,9 +441,9 @@ class GreatswordStatusTest {
         try (Fixture window = new Fixture()) {
             window.swingAt(0);
             window.tick(2);
-            // A Survival air swing keeps the window open past the client miss time: 10 + 11 ticks.
-            window.swingAt(22);
-            window.tick(24);
+            // The window closes after 13 + 11 ticks.
+            window.swingAt(25);
+            window.tick(27);
             verify(window.world, times(1)).playSound(any(Location.class), eq(Sound.ENTITY_PLAYER_ATTACK_SWEEP),
                     anyFloat(), anyFloat());
             verify(window.player).addPotionEffect(any(PotionEffect.class));
@@ -439,12 +469,12 @@ class GreatswordStatusTest {
         try (Fixture fixture = new Fixture()) {
             fixture.swingAt(0);
             fixture.tick(2);
-            fixture.swingAt(6);
-            fixture.tick(8);
+            fixture.swingAt(13);
+            fixture.tick(15);
             verify(fixture.player, never()).setVelocity(any(Vector.class));
 
-            fixture.swingAt(12);
-            fixture.tick(14);
+            fixture.swingAt(26);
+            fixture.tick(28);
             verify(fixture.player).setVelocity(any(Vector.class));
         }
     }
@@ -464,8 +494,8 @@ class GreatswordStatusTest {
 
             when(fixture.world.rayTraceBlocks(any(Location.class), any(Vector.class), anyDouble(),
                     eq(FluidCollisionMode.NEVER), eq(true))).thenReturn(null);
-            fixture.swingAt(6);
-            fixture.tick(8);
+            fixture.swingAt(13);
+            fixture.tick(15);
             damage.verify(() -> DamageFlow.damage(eq(target), anyDouble(), eq(fixture.player)));
             damage.verify(() -> DamageFlow.damage(any(LivingEntity.class), anyDouble(), any(), anyBoolean()),
                     never());
@@ -489,6 +519,7 @@ class GreatswordStatusTest {
 
     @Test
     void readyDelayMatchesVanillaAttackStrengthThreshold() {
+        assertEquals(13L, GreatswordListener.readyDelayTicks(20.0D / GreatswordDefinition.ATTACK_SPEED));
         assertEquals(4L, GreatswordListener.readyDelayTicks(20.0D / 4.0D));
         assertEquals(5L, GreatswordListener.readyDelayTicks(20.0D / 3.5D));
         assertEquals(11L, GreatswordListener.readyDelayTicks(20.0D / 1.6D));

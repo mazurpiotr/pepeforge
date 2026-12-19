@@ -101,7 +101,7 @@ mechanics:
     momentum_mode: WINDOW
     # Quiet sound that tells the player when to swing next to keep Momentum.
     momentum_cue_enabled: true
-    # CONTINUOUS only: ticks without a charged swing before Momentum breaks (10-60).
+    # CONTINUOUS only: ticks without a charged swing before Momentum breaks (15-60).
     momentum_idle_ticks: 20
     # Two-handed rule: abilities need an empty off hand. Turning it off allows a shield alongside.
     two_handed: true

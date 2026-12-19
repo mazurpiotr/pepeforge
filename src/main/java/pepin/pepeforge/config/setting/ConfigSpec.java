@@ -122,7 +122,7 @@ public final class ConfigSpec {
         public static final NumberSetting MICRO_DASH_STRENGTH = NumberSetting.decimal(PATH + "micro_dash_strength", 0.15D, 0.0D, 1.0D, 0.05D);
         public static final ChoiceSetting MOMENTUM_MODE = ChoiceSetting.of(PATH + "momentum_mode", GreatswordMomentumMode.WINDOW);
         public static final BooleanSetting MOMENTUM_CUE_ENABLED = new BooleanSetting(PATH + "momentum_cue_enabled", true);
-        public static final NumberSetting MOMENTUM_IDLE_TICKS = NumberSetting.whole(PATH + "momentum_idle_ticks", 20, 10, 60, 5);
+        public static final NumberSetting MOMENTUM_IDLE_TICKS = NumberSetting.whole(PATH + "momentum_idle_ticks", 20, 15, 60, 5);
         public static final BooleanSetting TWO_HANDED = new BooleanSetting(PATH + "two_handed", true);
 
         private Greatsword() {

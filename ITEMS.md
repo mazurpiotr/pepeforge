@@ -125,8 +125,9 @@ Build Momentum with timed swings to widen your attacks and control the space in 
 | --- | --- |
 | Attack Range | 4.0 blocks |
 | Sweeping Cut Range | 4.0 blocks |
+| Attack Speed | 1.4 attacks per second |
 
-**Use:** Swing when the attack cooldown is almost full. A quiet cue tells you when to swing next, about half a second after each swing.
+**Use:** Swing on the quiet cue, about 0.85 seconds after each swing in `WINDOW` mode. Momentum needs at least 0.65 seconds between swings, even with attack speed bonuses.
 
 **Requirement:** Keep your off-hand empty for custom mechanics. Both arms swing with each attack.
 
@@ -143,7 +144,7 @@ If the server selects `CONTINUOUS` mode, any charged swing within the **1-second
 - **Sweeping Cut:** Charged swings attack an area in front of you, with a wider arc at higher stages. Swings into the air and clicks on blocks also trigger the cut; you do not need to aim directly at a target.
 - **Cleave:** Direct hits also damage nearby targets.
 - **Defense:** Active Momentum reduces frontal damage. From stage 1, projectiles no longer knock you back.
-- **Micro Dash:** From stage 2, each successful charged swing adds a short forward dash, even if it hits nothing.
+- **Micro Dash:** Starting with the third consecutive charged swing, each successful swing adds a short forward dash, even if it hits nothing.
 
 **Crafting** (shaped recipe):
 
