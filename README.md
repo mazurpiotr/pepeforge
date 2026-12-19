@@ -2,7 +2,7 @@
 
 # Pepe's Forge
 ![License](https://img.shields.io/github/license/mazurpiotr/pepeforge?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.5.1-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.5.2-blue?style=for-the-badge)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11+-brightgreen?style=for-the-badge)
 ![Java](https://img.shields.io/badge/Java-21%20%7C%2025-orange?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Paper%20%7C%20Purpur%20%7C%20Spigot%20%7C%20Folia-fuchsia?style=for-the-badge)
@@ -152,7 +152,7 @@ Suggestions, feedback and feature requests are always appreciated.
 ## Compatibility
 
 - Minecraft 1.21.11 and 26.1+
-- Two JARs: `mc1.21.11` (Java 21) for Minecraft 1.21.11 and `mc26.x` (Java 25) for Minecraft 26.1 and newer (checked against the Paper 26.1.2–26.3 APIs)
+- Two JARs: `mc1.21.11` (Java 21) for Minecraft 1.21.11 and `mc26.x` (Java 25) for Minecraft 26.1 and newer (checked against the Paper 26.1.2–26.4 APIs)
 - Paper, Purpur, Spigot and Folia
 
 Paper, Purpur and Folia provide the best experience when client-side item translations are enabled. Spigot and CraftBukkit use the server-side fallback text path. Plain CraftBukkit does not show action-bar progress or cooldown messages.

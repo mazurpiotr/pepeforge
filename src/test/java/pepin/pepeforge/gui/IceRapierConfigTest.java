@@ -106,14 +106,15 @@ class IceRapierConfigTest {
 
     @Test
     void menuKeepsCommonButtonsAndUsesOnlyIceSettings() {
-        for (int slot : new int[] {11, 15, 18, 19, 20, 21, 22, 26}) {
+        for (int slot : new int[] {11, 15, 18, 19, 20, 21, 22, 23, 26}) {
             assertNotNull(inventory.getItem(slot), "Missing control in slot " + slot);
         }
         assertTrue(inventory.getItem(18).getItemMeta().getDisplayName().contains("Reset Ice Rapier Defaults"));
         assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("4 HP"));
-        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("8 HP"));
+        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("6 HP"));
         assertTrue(inventory.getItem(22).getItemMeta().getLore().getFirst().contains("not a duration"));
-        for (int slot : new int[] {13, 23, 24, 25}) {
+        assertTrue(inventory.getItem(23).getItemMeta().getDisplayName().contains("Hit Sound"));
+        for (int slot : new int[] {13, 24, 25}) {
             assertNull(inventory.getItem(slot));
         }
         assertTrue(ItemFamily.of(ItemIds.ICE_RAPIER).isEmpty());
@@ -157,6 +158,7 @@ class IceRapierConfigTest {
         config.set(PATH + "max_damage", 20D);
         config.set(PATH + "max_durability", 100);
         config.set(PATH + "freeze_ticks", 400);
+        config.set(PATH + "hit_sound", false);
         config.set("items.ice_rapier.enabled", false);
         config.set("items.ice_rapier.recipe_enabled", false);
         config.set("mechanics.rapier.damage.iron", 30D);
@@ -164,15 +166,25 @@ class IceRapierConfigTest {
         config.set("mechanics.rapier.frontal_bonus_enabled", true);
         listener.onClick(click(18, true, false));
         assertEquals(4D, config.getDouble(PATH + "min_damage"));
-        assertEquals(8D, config.getDouble(PATH + "max_damage"));
+        assertEquals(6D, config.getDouble(PATH + "max_damage"));
         assertEquals(128, config.getInt(PATH + "max_durability"));
         assertEquals(200, config.getInt(PATH + "freeze_ticks"));
+        assertTrue(config.getBoolean(PATH + "hit_sound"));
         assertFalse(config.getBoolean("items.ice_rapier.enabled"));
         assertFalse(config.getBoolean("items.ice_rapier.recipe_enabled"));
         assertEquals(30D, config.getDouble("mechanics.rapier.damage.iron"));
         assertEquals(3D, config.getDouble("mechanics.rapier.attack_speed"));
         assertTrue(config.getBoolean("mechanics.rapier.frontal_bonus_enabled"));
         verify(plugin).saveConfig();
+    }
+
+    @Test
+    void hitSoundClickTogglesTheSetting() {
+        listener.onClick(click(23, true, false));
+        assertFalse(config.getBoolean(PATH + "hit_sound"));
+        listener.onClick(click(23, false, true));
+        assertTrue(config.getBoolean(PATH + "hit_sound"));
+        verify(plugin, times(2)).saveConfig();
     }
 
     @Test
@@ -216,7 +228,7 @@ class IceRapierConfigTest {
     static Stream<Arguments> settings() {
         return Stream.of(
                 Arguments.of(19, "min_damage", 4D, 1D, 40D),
-                Arguments.of(20, "max_damage", 8D, 1D, 40D),
+                Arguments.of(20, "max_damage", 6D, 1D, 40D),
                 Arguments.of(21, "max_durability", 128D, 1D, 250D),
                 Arguments.of(22, "freeze_ticks", 200D, 1D, 600D));
     }

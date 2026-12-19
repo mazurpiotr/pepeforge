@@ -3,6 +3,7 @@ package pepin.pepeforge.gui.itemconfig.rapier;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import pepin.pepeforge.PepeForgePlugin;
+import pepin.pepeforge.config.setting.ConfigSpec.IceRapier;
 import pepin.pepeforge.gui.itemconfig.rapier.IceRapierConfig.Setting;
 
 public final class IceRapierConfigListener {
@@ -22,6 +23,12 @@ public final class IceRapierConfigListener {
             for (Setting setting : Setting.values()) {
                 setting.setting.reset(config);
             }
+            IceRapier.HIT_SOUND.reset(config);
+            plugin.saveConfig();
+            return true;
+        }
+        if (event.getSlot() == IceRapierConfig.HIT_SOUND_SLOT) {
+            IceRapier.HIT_SOUND.toggle(config);
             plugin.saveConfig();
             return true;
         }

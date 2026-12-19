@@ -254,6 +254,7 @@ public final class ConfigMenuListener implements Listener {
         Session session = sessions.get(player.getUniqueId());
         if (running && session != null && session.player == player) {
             session.dirty = true;
+            plugin.refreshEquipmentAfterConfigurationChange();
         }
     }
 

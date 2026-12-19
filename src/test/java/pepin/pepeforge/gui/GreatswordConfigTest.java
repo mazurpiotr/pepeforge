@@ -58,9 +58,9 @@ class GreatswordConfigTest {
         config.set(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path(), 60);
         assertTrue(listener.handleClick(click(23, false), 23));
         assertEquals(60, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
-        config.set(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path(), 10);
+        config.set(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path(), 15);
         assertTrue(listener.handleClick(click(23, true), 23));
-        assertEquals(10, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
+        assertEquals(15, config.getInt(ConfigSpec.Greatsword.MOMENTUM_IDLE_TICKS.path()));
 
         assertTrue(listener.handleClick(click(22, true), 22));
         assertEquals("WINDOW", config.getString(ConfigSpec.Greatsword.MOMENTUM_MODE.path()));

@@ -46,11 +46,13 @@ mechanics:
   ice_rapier:
     # Damage in HP (1-40), decreasing from maximum to minimum as the blade wears.
     min_damage: 4.0
-    max_damage: 8.0
+    max_damage: 6.0
     # Custom maximum durability (1-250).
     max_durability: 128
     # Native freeze meter on Thrust and Cut hits (1-600); naturally decays, not a duration.
     freeze_ticks: 200
+    # Ice-cracking sound when a hit freezes a target.
+    hit_sound: true
   wind_blade:
     # Dash cooldown in milliseconds (500-30000) and dash strength (0.1-5).
     dash_cooldown: 5000
@@ -99,7 +101,7 @@ mechanics:
     momentum_mode: WINDOW
     # Quiet sound that tells the player when to swing next to keep Momentum.
     momentum_cue_enabled: true
-    # CONTINUOUS only: ticks without a charged swing before Momentum breaks (10-60).
+    # CONTINUOUS only: ticks without a charged swing before Momentum breaks (15-60).
     momentum_idle_ticks: 20
     # Two-handed rule: abilities need an empty off hand. Turning it off allows a shield alongside.
     two_handed: true

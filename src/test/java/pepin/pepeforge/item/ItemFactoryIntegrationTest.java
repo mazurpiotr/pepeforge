@@ -1,7 +1,10 @@
 package pepin.pepeforge.item;
 
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterAll;
@@ -13,6 +16,8 @@ import pepin.pepeforge.item.factory.BaseItemBuilder;
 import pepin.pepeforge.item.factory.DefaultItemRegistryFactory;
 import pepin.pepeforge.item.text.ItemTextRenderer;
 import pepin.pepeforge.lang.PluginLang;
+import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
+import pepin.pepeforge.weapons.greatsword.GreatswordTier;
 import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordManager;
 import pepin.pepeforge.weapons.emberfang.EmberfangItemUpdater;
@@ -22,6 +27,7 @@ import pepin.pepeforge.weapons.solarshield.SolarShieldVisualUpdater;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -80,6 +86,28 @@ class ItemFactoryIntegrationTest {
             assertFalse(item.getType().isAir(), itemId);
             assertEquals(itemId, item.getItemMeta().getPersistentDataContainer()
                     .get(ITEM_ID_KEY, PersistentDataType.STRING), itemId);
+        }
+    }
+
+    @Test
+    void greatswordsUpdateOnlyTheirOwnSpeedModifierOnExistingWeapons() {
+        ConfiguredItemUpdater updater = new ConfiguredItemUpdater(ITEM_ID_KEY, Map.of());
+        for (GreatswordTier tier : GreatswordTier.values()) {
+            ItemStack item = factory.create(tier.itemId());
+            String name = tier.itemId() + "_attack_speed";
+            Damageable meta = (Damageable) item.getItemMeta();
+            assertEquals(-2.6D, meta.getAttributeModifiers(Attribute.ATTACK_SPEED).iterator().next().getAmount());
+            ItemMetaCompat.removeAttributeModifier(meta, Attribute.ATTACK_SPEED, new NamespacedKey("pepeforge", name));
+            ItemMetaCompat.addMainHandAttribute(meta, Attribute.ATTACK_SPEED, name, -0.5D);
+            ItemMetaCompat.addMainHandAttribute(meta, Attribute.ATTACK_SPEED, "other_bonus", 0.25D);
+            meta.setDamage(42);
+            item.setItemMeta(meta);
+
+            assertTrue(updater.refresh(item));
+            assertFalse(updater.refresh(item));
+            assertEquals(42, ((Damageable) item.getItemMeta()).getDamage());
+            assertEquals(List.of(-2.6D, 0.25D), item.getItemMeta().getAttributeModifiers(Attribute.ATTACK_SPEED)
+                    .stream().map(AttributeModifier::getAmount).sorted().toList());
         }
     }
 

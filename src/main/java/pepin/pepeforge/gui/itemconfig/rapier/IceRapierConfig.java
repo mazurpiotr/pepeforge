@@ -8,11 +8,13 @@ import org.bukkit.inventory.Inventory;
 import pepin.pepeforge.PepeForgePlugin;
 import pepin.pepeforge.config.setting.ConfigSpec.IceRapier;
 import pepin.pepeforge.config.setting.NumberSetting;
+import pepin.pepeforge.gui.ConfigIconography;
 import pepin.pepeforge.gui.ConfigText;
 import pepin.pepeforge.gui.itemconfig.SettingButtons;
 import pepin.pepeforge.weapons.rapier.IceRapierSettings;
 
 public final class IceRapierConfig {
+    static final int HIT_SOUND_SLOT = 23;
 
     private final PepeForgePlugin plugin;
     private final ConfigText text;
@@ -32,6 +34,9 @@ public final class IceRapierConfig {
                     setting.setting, value -> text.unit(setting.unit, value),
                     List.of(text.config(base + ".description"), text.common("reload_to_apply"))));
         }
+        inventory.setItem(HIT_SOUND_SLOT, buttons.toggle(ConfigIconography.TOGGLE,
+                text.config("ice_rapier.settings.hit_sound.name"), IceRapier.HIT_SOUND,
+                List.of(text.config("ice_rapier.settings.hit_sound.description"), text.common("reload_to_apply"))));
     }
 
     enum Setting {

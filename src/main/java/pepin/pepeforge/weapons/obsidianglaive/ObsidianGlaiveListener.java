@@ -24,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -39,6 +40,7 @@ import org.bukkit.scoreboard.Team;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.bukkit.util.RayTraceResult;
+import pepin.pepeforge.config.setting.ConfigSpec;
 import pepin.pepeforge.item.ItemIds;
 import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
@@ -432,7 +434,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
 
     private void prepareHeld(Equipment state) {
         ItemStack held = state.player.getInventory().getItemInMainHand();
-        if (state.identity.equals(itemState.getIdentity(held))) {
+        if (state.matches(held)) {
             itemState.prepare(held, state.stage);
         }
     }
@@ -447,7 +449,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             return false;
         }
         ItemStack held = state.player.getInventory().getItemInMainHand();
-        return state.identity.equals(itemState.getIdentity(held))
+        return state.matches(held)
                 && state.stage == itemState.getStage(held);
     }
 
@@ -511,9 +513,8 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         Equipment state = equipment.remove(player.getUniqueId());
         if (state != null) {
             state.cancelExpiry();
+            restoreInventory(player, false);
         }
-        // Pre-attack snapshots are consumed separately; equipment refresh can run during damage dispatch.
-        restoreInventory(player, false);
     }
 
     private void restoreInventory(Player player, boolean currentRevisionOnly) {
@@ -538,29 +539,27 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInventoryClick(InventoryClickEvent event) {
-        if (running && event.getWhoClicked() instanceof Player player
-                && (equipment.containsKey(player.getUniqueId())
-                || ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(event.getCurrentItem()))
-                || ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(event.getCursor())))) {
+        if (!running || !(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        Equipment state = equipment.get(player.getUniqueId());
+        if (state != null && state.involvedIn(event)) {
             queueInventoryReset(player, event.getView().getTopInventory());
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (running && event.getWhoClicked() instanceof Player player
-                && (equipment.containsKey(player.getUniqueId())
-                || ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(event.getOldCursor())))) {
-            queueInventoryReset(player, event.getView().getTopInventory());
+        if (running && event.getWhoClicked() instanceof Player player) {
+            Equipment state = equipment.get(player.getUniqueId());
+            if (state != null && state.matches(event.getOldCursor())) {
+                queueInventoryReset(player, event.getView().getTopInventory());
+            }
         }
     }
 
     private void queueInventoryReset(Player player, Inventory topInventory) {
         UUID playerId = player.getUniqueId();
-        Equipment state = equipment.remove(playerId);
-        if (state != null) {
-            state.cancelExpiry();
-        }
         combat.clear(player);
         InventoryAccess access = new InventoryAccess(topInventory, topInventory.getLocation(),
                 topInventory.getHolder() instanceof Entity entity ? entity : null);
@@ -628,9 +627,15 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
         if (running) {
-            reset(event.getPlayer());
-            combat.clear(event.getPlayer());
             ItemStack item = event.getItemDrop().getItemStack();
+            if (!ItemIds.OBSIDIAN_GLAIVE.equals(identification.getItemId(item))) {
+                return;
+            }
+            Equipment state = equipment.get(event.getPlayer().getUniqueId());
+            if (state != null && state.matches(item)) {
+                reset(event.getPlayer());
+                combat.clear(event.getPlayer());
+            }
             itemState.prepare(item, 0);
             event.getItemDrop().setItemStack(item);
         }
@@ -661,7 +666,7 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
         event.getDrops().forEach(item -> itemState.prepare(item, 0));
     }
 
-    private static final class Equipment {
+    private final class Equipment {
         private final Player player;
         private final UUID playerId;
         private final int slot;
@@ -677,6 +682,21 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
             this.slot = slot;
             this.identity = identity;
             this.world = world;
+        }
+
+        private boolean matches(ItemStack item) {
+            return identity.equals(itemState.getIdentity(item));
+        }
+
+        private boolean involvedIn(InventoryClickEvent event) {
+            if (matches(event.getCurrentItem()) || matches(event.getCursor())) {
+                return true;
+            }
+            // A previous click in this tick may already have moved the weapon to another slot.
+            if (event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() >= 0) {
+                return matches(player.getInventory().getItem(event.getHotbarButton()));
+            }
+            return event.getClick() == ClickType.SWAP_OFFHAND && matches(player.getInventory().getItemInOffHand());
         }
 
         private void cancelExpiry() {
@@ -747,14 +767,10 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
                         || !player.isOnline()) {
                     return;
                 }
-                restoreInventory(player, false);
-                for (InventoryAccess access : inventories) {
-                    if (access.accessible()) {
-                        restoreItems(access.inventory, true);
-                    }
-                }
+                // Keep the original expiry if the weapon stayed equipped throughout the transaction.
                 refreshEquipment(player, false);
             }
+            inventories.forEach(ObsidianGlaiveListener.this::cleanupTransferred);
         }
 
         private void cancel() {
@@ -798,6 +814,6 @@ public final class ObsidianGlaiveListener implements Listener, TwoHandedEquipmen
 
     /** The off hand must be empty only while the configurable two-handed rule is on. */
     private boolean meetsTwoHandedRule(Player player) {
-        return !settings.twoHanded() || CombatUtils.hasEmptyOffHand(player);
+        return !ConfigSpec.ObsidianGlaive.TWO_HANDED.read(plugin.getConfig()) || CombatUtils.hasEmptyOffHand(player);
     }
 }

@@ -125,8 +125,9 @@ Build Momentum with timed swings to widen your attacks and control the space in 
 | --- | --- |
 | Attack Range | 4.0 blocks |
 | Sweeping Cut Range | 4.0 blocks |
+| Attack Speed | 1.4 attacks per second |
 
-**Use:** Swing when the attack cooldown is almost full. A quiet cue tells you when to swing next, about half a second after each swing.
+**Use:** Swing on the quiet cue, about 0.85 seconds after each swing in `WINDOW` mode. Momentum needs at least 0.65 seconds between swings, even with attack speed bonuses.
 
 **Requirement:** Keep your off-hand empty for custom mechanics. Both arms swing with each attack.
 
@@ -143,7 +144,7 @@ If the server selects `CONTINUOUS` mode, any charged swing within the **1-second
 - **Sweeping Cut:** Charged swings attack an area in front of you, with a wider arc at higher stages. Swings into the air and clicks on blocks also trigger the cut; you do not need to aim directly at a target.
 - **Cleave:** Direct hits also damage nearby targets.
 - **Defense:** Active Momentum reduces frontal damage. From stage 1, projectiles no longer knock you back.
-- **Micro Dash:** From stage 2, each successful charged swing adds a short forward dash, even if it hits nothing.
+- **Micro Dash:** Starting with the third consecutive charged swing, each successful swing adds a short forward dash, even if it hits nothing.
 
 **Crafting** (shaped recipe):
 
@@ -175,7 +176,7 @@ Switch between a precise thrust and a sweeping cut.
 | Iron Rapier | 5 |
 | Diamond Rapier | 6 |
 | Netherite Rapier | 7 |
-| Ice Rapier | 8 → 4 as the blade wears |
+| Ice Rapier | 6 → 4 as the blade wears |
 
 | Stat | Value |
 | --- | --- |
@@ -190,7 +191,7 @@ Switch between a precise thrust and a sweeping cut.
 | Thrust | The starting mode; hits one target. |
 | Cut | Sweeps nearby targets. |
 
-**Ice Rapier:** Both modes apply freezing (freeze meter **200**). The blade has **128 durability points**; its damage falls as it wears.
+**Ice Rapier:** Both modes apply freezing (freeze meter **200**), and ice cracks audibly on each frozen target. The blade has **128 durability points**; its damage falls as it wears.
 
 **Optional frontal bonus:** If the server enables it, Thrust deals **20%** more damage at **90%** or greater attack charge while you are within the target's front **120-degree** cone.
 
@@ -211,9 +212,10 @@ Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
 | Frontal Bonus | Off |
 | Frontal Damage Bonus | 20% |
 | Frontal Cone | 120 degrees |
-| Ice Rapier Maximum / Minimum Damage | 8 / 4 HP |
+| Ice Rapier Maximum / Minimum Damage | 6 / 4 HP |
 | Ice Rapier Maximum Durability | 128 |
 | Ice Rapier Freeze Meter | 200 |
+| Ice Rapier Hit Sound | On |
 
 </details>
 

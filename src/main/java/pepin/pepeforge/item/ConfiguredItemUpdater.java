@@ -78,20 +78,25 @@ public final class ConfiguredItemUpdater {
             RepairMaterialCompat.apply(item, repairMaterial.orElse(null));
         }
         if (rangeBonus != null) {
-            applyRangeBonus(item, itemId, rangeBonus);
+            applyAttribute(item, Attribute.ENTITY_INTERACTION_RANGE, itemId + "_attack_range", rangeBonus);
         }
         if (greatsword) {
+            applyAttribute(item, Attribute.ATTACK_SPEED, itemId + "_attack_speed", GreatswordDefinition.ATTACK_SPEED_MODIFIER);
             AttackAnimationCompat.applyWhack(item, GreatswordDefinition.SWING_DURATION_TICKS);
         }
         return !before.equals(item);
     }
 
-    private static void applyRangeBonus(ItemStack item, String itemId, double amount) {
+    private static void applyAttribute(ItemStack item, Attribute attribute, String name, double amount) {
         ItemMeta meta = item.getItemMeta();
-        String name = itemId + "_attack_range";
-        ItemMetaCompat.removeAttributeModifier(meta, Attribute.ENTITY_INTERACTION_RANGE,
-                new NamespacedKey("pepeforge", name));
-        ItemMetaCompat.addMainHandAttribute(meta, Attribute.ENTITY_INTERACTION_RANGE, name, amount);
+        NamespacedKey key = new NamespacedKey("pepeforge", name);
+        var modifiers = meta.hasAttributeModifiers() ? meta.getAttributeModifiers(attribute) : null;
+        if (modifiers != null && modifiers.stream().anyMatch(modifier ->
+                key.equals(modifier.getKey()) && modifier.getAmount() == amount)) {
+            return;
+        }
+        ItemMetaCompat.removeAttributeModifier(meta, attribute, key);
+        ItemMetaCompat.addMainHandAttribute(meta, attribute, name, amount);
         item.setItemMeta(meta);
     }
 }

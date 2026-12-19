@@ -18,6 +18,7 @@ import pepin.pepeforge.weapons.crescentkhopesh.CrescentKhopeshSettings;
 import pepin.pepeforge.weapons.crescentspear.CrescentSpearDefinition;
 import pepin.pepeforge.weapons.crimsonsword.CrimsonSwordManager;
 import pepin.pepeforge.weapons.emberfang.EmberfangItemUpdater;
+import pepin.pepeforge.weapons.greatsword.GreatswordDefinition;
 import pepin.pepeforge.weapons.greatsword.GreatswordTier;
 import pepin.pepeforge.weapons.katana.KatanaDefinition;
 import pepin.pepeforge.weapons.obsidianglaive.ObsidianGlaiveItemState;
@@ -84,7 +85,7 @@ public final class DefaultItemRegistryFactory {
                     tier.translationKeyBase(), tier.loreLineCount(), tier.rarity(), tier.nameColor(),
                     tier.customModelData(), tier.modelKey(),
                     List.of(new ItemAttributeSpec(Attribute.ATTACK_DAMAGE, "attack_damage", tier.attackDamage()),
-                            new ItemAttributeSpec(Attribute.ATTACK_SPEED, "attack_speed", tier.attackSpeed())))));
+                            new ItemAttributeSpec(Attribute.ATTACK_SPEED, "attack_speed", GreatswordDefinition.ATTACK_SPEED_MODIFIER)))));
         }
         for (RapierTier tier : RapierTier.values()) {
             creators.add(new RapierItemCreator(builder, rapierUpdater, tier));

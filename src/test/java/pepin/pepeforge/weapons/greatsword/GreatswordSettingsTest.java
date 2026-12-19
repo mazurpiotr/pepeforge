@@ -28,7 +28,7 @@ class GreatswordSettingsTest {
         GreatswordSettings high = GreatswordSettings.fromConfig(config);
 
         assertEquals(GreatswordMomentumMode.CONTINUOUS, low.momentumMode());
-        assertEquals(10, low.momentumIdleTicks());
+        assertEquals(15, low.momentumIdleTicks());
         assertEquals(60, high.momentumIdleTicks());
     }
 

@@ -49,13 +49,13 @@ class GlaiveCombatAdapterTest {
             PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(
                     f.plugin, f.factory, f.availability, null);
             adapter.onPreAttack(f.preAttack());
-            when(f.player.getAttackCooldown()).thenReturn(0.0F);
+            when(f.player.getCooledAttackStrength(0.5F)).thenReturn(0.0F);
             GlaiveCombatAdapter.Attack captured = adapter.capture(f.player, f.target);
             assertTrue(captured.sweepAllowed());
             assertEquals(4.5D, captured.sweepDamage(f.target));
             assertFalse(adapter.capture(f.player, f.target).sweepAllowed());
 
-            when(f.player.getAttackCooldown()).thenReturn(1.0F);
+            when(f.player.getCooledAttackStrength(0.5F)).thenReturn(1.0F);
             adapter.onPreAttack(f.preAttack());
             when(f.player.getTicksLived()).thenReturn(101);
             assertFalse(adapter.capture(f.player, f.target).sweepAllowed());
@@ -64,6 +64,27 @@ class GlaiveCombatAdapterTest {
             f.configureTarget(other);
             assertFalse(adapter.capture(f.player, other).sweepAllowed());
             assertFalse(adapter.capture(f.player, f.target).sweepAllowed());
+        }
+    }
+
+    @Test
+    void paperUsesTheSamePreAttackChargeForNativeAndFallbackDamage() {
+        try (Fixture f = new Fixture()) {
+            when(f.player.getCooledAttackStrength(0.5F)).thenReturn(0.5F);
+            NativeGlaiveCombat nativeCombat = mock(NativeGlaiveCombat.class);
+            PaperGlaiveCombatAdapter nativeAdapter = new PaperGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, nativeCombat);
+            nativeAdapter.onPreAttack(f.preAttack());
+            verify(nativeCombat).capture(f.player, f.target, 0.5F);
+
+            PaperGlaiveCombatAdapter fallback = new PaperGlaiveCombatAdapter(
+                    f.plugin, f.factory, f.availability, null);
+            fallback.onPreAttack(f.preAttack());
+            when(f.player.getCooledAttackStrength(0.5F)).thenReturn(0.0F);
+            GlaiveCombatAdapter.Attack attack = fallback.capture(f.player, f.target);
+            assertFalse(attack.sweepAllowed());
+            assertEquals(2.8D, attack.stabDamage(f.target), 1.0E-9D);
+            verify(f.player, never()).getAttackCooldown();
         }
     }
 
@@ -132,7 +153,7 @@ class GlaiveCombatAdapterTest {
             PaperGlaiveCombatAdapter adapter = new PaperGlaiveCombatAdapter(
                     f.plugin, f.factory, f.availability, null);
             adapter.onPreAttack(f.preAttack());
-            when(f.player.getAttackCooldown()).thenReturn(0.0F);
+            when(f.player.getCooledAttackStrength(0.5F)).thenReturn(0.0F);
             f.attribute(Attribute.ATTACK_DAMAGE, 100.0D);
             f.item.removeEnchantment(Enchantment.SMITE);
             GlaiveCombatAdapter.Attack attack = adapter.capture(f.player, f.target);
@@ -220,6 +241,7 @@ class GlaiveCombatAdapterTest {
             when(player.getWorld()).thenReturn(world);
             when(player.isOnGround()).thenReturn(true);
             when(player.getAttackCooldown()).thenReturn(1.0F);
+            when(player.getCooledAttackStrength(0.5F)).thenReturn(1.0F);
             attribute(Attribute.ATTACK_DAMAGE, 7.0D);
             attribute(Attribute.SWEEPING_DAMAGE_RATIO, 0.5D);
             attribute(Attribute.MOVEMENT_SPEED, 0.1D);

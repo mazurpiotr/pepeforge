@@ -21,7 +21,6 @@ final class NativeGlaiveCombat {
     private final Method createSource;
     private final Method getItem;
     private final Method itemBonus;
-    private final Method getStrength;
     private final Method canSweep;
     private final Method canCriticalAttack;
     private final Method getLevel;
@@ -51,7 +50,6 @@ final class NativeGlaiveCombat {
         createSource.setAccessible(true);
         getItem = stack.getMethod("getItem");
         itemBonus = getItem.getReturnType().getMethod("getAttackDamageBonus", entity, float.class, source);
-        getStrength = player.getMethod("getAttackStrengthScale", float.class);
         canSweep = player.getDeclaredMethod("isSweepAttack", boolean.class, boolean.class, boolean.class);
         canSweep.setAccessible(true);
         canCriticalAttack = player.getDeclaredMethod("canCriticalAttack", entity);
@@ -117,15 +115,13 @@ final class NativeGlaiveCombat {
         }
     }
 
-    GlaiveCombatAdapter.Attack capture(Player player, LivingEntity primary, boolean nativeCharge) {
+    GlaiveCombatAdapter.Attack capture(Player player, LivingEntity primary, float strength) {
         Object handle = invoke(getHandle, player);
         Object weapon = invoke(copyWeapon, invoke(getWeapon, handle));
         Object attackSource = invoke(createSource, handle, weapon);
         Object source = knownCause == null ? attackSource
                 : invoke(knownCause, attackSource, DamageCause.ENTITY_SWEEP_ATTACK);
         DamageSource damageSource = bukkitSource == null ? null : wrapSource(source);
-        float strength = nativeCharge ? ((Number) invoke(getStrength, handle, 0.5F)).floatValue()
-                : player.getAttackCooldown();
         boolean fullStrength = Float.isFinite(strength) && strength > 0.9F;
         boolean critical = fullStrength && (boolean) invoke(canCriticalAttack, handle, invoke(getHandle, primary))
                 && !criticalHitsDisabled(handle);

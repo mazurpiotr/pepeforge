@@ -88,7 +88,7 @@ public final class PepeForgePlugin extends JavaPlugin {
     
     private volatile @NonNull List<@NonNull ItemModule> modules = Objects.requireNonNull(List.of());
     private RecipeDiscoveryRefresher recipeDiscoveryRefresher;
-    private TwoHandedEquipmentObserver equipmentObserver;
+    private volatile TwoHandedEquipmentObserver equipmentObserver;
     private Metrics metrics;
     private volatile ConfigMenuListener configMenuListener;
     private final AtomicBoolean reloading = new AtomicBoolean();
@@ -523,6 +523,13 @@ public final class PepeForgePlugin extends JavaPlugin {
         InactivePepeForgeCommand inactiveCommand = new InactivePepeForgeCommand(this, currentLang);
         setCommandExecutor(inactiveCommand, inactiveCommand);
         return ReloadResult.FAILED;
+    }
+
+    public void refreshEquipmentAfterConfigurationChange() {
+        TwoHandedEquipmentObserver observer = equipmentObserver;
+        if (observer != null) {
+            observer.refreshAfterConfigurationChange();
+        }
     }
 
     public void openConfigMenu(Player player) {

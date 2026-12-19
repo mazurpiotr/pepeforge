@@ -13,6 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -21,7 +22,9 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.damage.DamageSource;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -562,6 +565,99 @@ class ObsidianGlaiveListenerTest {
     }
 
     @Test
+    void twoHandedToggleAppliesToHitsAndEquipmentWithoutReload() {
+        try (Fixture f = new Fixture(true, true)) {
+            when(f.inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.SHIELD));
+            f.listener.refreshEquipment(f.player, false);
+            verify(f.state).suspend(f.item);
+            f.plugin.getConfig().set("mechanics.obsidian_glaive.two_handed", false);
+            f.hit();
+            assertEquals(1, f.stage.get());
+            f.plugin.getConfig().set("mechanics.obsidian_glaive.two_handed", true);
+            f.listener.refreshEquipment(f.player, false);
+            assertEquals(0, f.stage.get());
+            verify(f.state, times(2)).suspend(f.item);
+        }
+    }
+
+    @Test
+    void unrelatedInventoryActionsPreserveThrustAndOriginalExpiryWithoutScanning() {
+        try (Fixture f = new Fixture(true, true)) {
+            f.hit();
+            f.hit();
+            Runnable expiry = f.tasks.getLast();
+            ItemStack food = new ItemStack(Material.APPLE);
+            InventoryClickEvent click = mock(InventoryClickEvent.class);
+            when(click.getWhoClicked()).thenReturn(f.player);
+            when(click.getCurrentItem()).thenReturn(food);
+            f.listener.onInventoryClick(click);
+            InventoryDragEvent drag = mock(InventoryDragEvent.class);
+            when(drag.getWhoClicked()).thenReturn(f.player);
+            when(drag.getOldCursor()).thenReturn(food);
+            f.listener.onInventoryDrag(drag);
+            PlayerDropItemEvent drop = mock(PlayerDropItemEvent.class);
+            Item entity = mock(Item.class);
+            when(entity.getItemStack()).thenReturn(food);
+            when(drop.getItemDrop()).thenReturn(entity);
+            when(drop.getPlayer()).thenReturn(f.player);
+            f.listener.onDrop(drop);
+            f.listener.refreshEquipment(f.player, true);
+            assertSame(expiry, f.tasks.getLast());
+            assertEquals(2, f.stage.get());
+            verify(f.inventory, never()).getSize();
+            verify(entity, never()).setItemStack(any());
+            expiry.run();
+            assertEquals(0, f.stage.get());
+        }
+    }
+
+    @Test
+    void numberKeyChecksTheActualTransferAfterTheTransaction() {
+        try (Fixture f = new Fixture(true, true)) {
+            f.hit();
+            f.hit();
+            Inventory container = mock(Inventory.class);
+            when(container.getSize()).thenReturn(9);
+            InventoryView view = mock(InventoryView.class);
+            when(view.getTopInventory()).thenReturn(container);
+            InventoryClickEvent click = mock(InventoryClickEvent.class);
+            when(click.getWhoClicked()).thenReturn(f.player);
+            when(click.getClick()).thenReturn(ClickType.NUMBER_KEY);
+            when(click.getHotbarButton()).thenReturn(0);
+            when(click.getView()).thenReturn(view);
+            f.listener.onInventoryClick(click);
+            f.tasks.getLast().run();
+            assertEquals(2, f.stage.get());
+
+            Inventory firstView = mock(Inventory.class);
+            when(view.getTopInventory()).thenReturn(firstView);
+            f.listener.onInventoryClick(click);
+            Runnable pending = f.tasks.getLast();
+            when(f.inventory.getItem(0)).thenReturn(null);
+            when(f.inventory.getItem(3)).thenReturn(f.item);
+            when(click.getHotbarButton()).thenReturn(3);
+            when(view.getTopInventory()).thenReturn(container);
+            f.listener.onInventoryClick(click);
+            assertSame(pending, f.tasks.getLast());
+            when(f.inventory.getItem(3)).thenReturn(null);
+            when(container.getItem(0)).thenReturn(f.item);
+            when(f.inventory.getItemInMainHand()).thenReturn(new ItemStack(Material.AIR));
+            f.tasks.getLast().run();
+            assertEquals(0, f.stage.get());
+        }
+    }
+
+    @Test
+    void switchingSlotsWithoutAnEquippedGlaiveSkipsInventoryScan() {
+        try (Fixture f = new Fixture(true, true)) {
+            PlayerItemHeldEvent change = mock(PlayerItemHeldEvent.class);
+            when(change.getPlayer()).thenReturn(f.player);
+            f.listener.onHeldItem(change);
+            verify(f.inventory, never()).getSize();
+        }
+    }
+
+    @Test
     void inventoryTransferRestoresPreparedItemsInContainersAndCursorAfterTheTransaction() {
         try (Fixture f = new Fixture(true, true)) {
             f.hit();
@@ -638,6 +734,7 @@ class ObsidianGlaiveListenerTest {
         private final DamageFlow flow = new DamageFlow();
 
         private Fixture(boolean stab, boolean lift) {
+            when(plugin.getConfig()).thenReturn(new YamlConfiguration());
             when(plugin.getServer()).thenReturn(org.bukkit.Bukkit.getServer());
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.getInventory()).thenReturn(inventory);

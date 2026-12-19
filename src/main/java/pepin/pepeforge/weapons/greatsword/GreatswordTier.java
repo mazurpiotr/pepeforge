@@ -25,8 +25,7 @@ public enum GreatswordTier {
             Material.STICK,
             new NamespacedKey("pepeforge", "iron_greatsword"),
             CustomModelDataIds.IRON_GREATSWORD,
-            6.0D,
-            -0.5D),
+            6.0D),
     DIAMOND(
             ItemIds.DIAMOND_GREATSWORD,
             "diamond_greatsword",
@@ -39,8 +38,7 @@ public enum GreatswordTier {
             Material.STICK,
             new NamespacedKey("pepeforge", "diamond_greatsword"),
             CustomModelDataIds.DIAMOND_GREATSWORD,
-            7.0D,
-            -0.5D),
+            7.0D),
     NETHERITE(
             ItemIds.NETHERITE_GREATSWORD,
             "netherite_greatsword",
@@ -53,8 +51,7 @@ public enum GreatswordTier {
             Material.STICK,
             new NamespacedKey("pepeforge", "netherite_greatsword"),
             CustomModelDataIds.NETHERITE_GREATSWORD,
-            8.0D,
-            -0.5D);
+            8.0D);
 
     private static final @NonNull Map<@NonNull String, @NonNull GreatswordTier> BY_ITEM_ID = createItemIdMap();
 
@@ -78,7 +75,6 @@ public enum GreatswordTier {
     private final NamespacedKey modelKey;
     private final int customModelData;
     private final double attackDamage;
-    private final double attackSpeed;
 
     GreatswordTier(
             @NonNull String itemId,
@@ -92,8 +88,7 @@ public enum GreatswordTier {
             Material handleMaterial,
             NamespacedKey modelKey,
             int customModelData,
-            double attackDamage,
-            double attackSpeed) {
+            double attackDamage) {
         this.itemId = itemId;
         this.langPath = langPath;
         this.translationKeyBase = translationKeyBase;
@@ -106,7 +101,6 @@ public enum GreatswordTier {
         this.modelKey = modelKey;
         this.customModelData = customModelData;
         this.attackDamage = attackDamage;
-        this.attackSpeed = attackSpeed;
     }
 
     public static GreatswordTier fromItemId(String itemId) {
@@ -164,7 +158,4 @@ public enum GreatswordTier {
         return attackDamage;
     }
 
-    public double attackSpeed() {
-        return attackSpeed;
-    }
 }

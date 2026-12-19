@@ -292,6 +292,9 @@ messages:
         freeze_ticks:
           name: "Wskaźnik zamarzania"
           description: "&7Oba tryby; opada samoczynnie, to nie czas trwania"
+        hit_sound:
+          name: "Dźwięk trafienia"
+          description: "&7Lód pęka, gdy trafienie zamraża cel"
     crescent_khopesh:
       reset:
         title: "&cPrzywróć ustawienia Khopesza Półksiężyca"

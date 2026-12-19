@@ -339,6 +339,27 @@ class ItemTextRendererTest {
         }
     }
 
+    @Test
+    void glaiveHandednessFollowsMenuChangesWithoutRebuildingTheFactory() {
+        config.set("translations.server_language", "en_us");
+        config.set("translations.use_client_side", true);
+        ItemFactory factory = ItemFactoryTestSupport.create(plugin, lang, null, renderer);
+        List<RenderedItemText> rendered = new ArrayList<>();
+        try (MockedStatic<DataComponentCompat> compat = mockStatic(DataComponentCompat.class)) {
+            compat.when(() -> DataComponentCompat.applyItemText(any(), any())).thenAnswer(call -> {
+                rendered.add(call.getArgument(1));
+                return true;
+            });
+            for (boolean twoHanded : List.of(true, false, true)) {
+                config.set(ConfigSpec.ObsidianGlaive.TWO_HANDED.path(), twoHanded);
+                factory.create(ItemIds.OBSIDIAN_GLAIVE);
+                var lore = rendered.getLast().lore();
+                assertEquals(glaiveText("en_us", twoHanded ? "two_handed" : "one_handed"),
+                        ChatColor.stripColor(lore.get(lore.size() - 3).fallback()));
+            }
+        }
+    }
+
     private String glaiveText(String language, String key) {
         return ChatColor.stripColor(ColorUtil.translate(
                 locales.get(language).getString("items.obsidian_glaive.dynamic_text." + key)));
@@ -381,7 +402,7 @@ class ItemTextRendererTest {
                     ? List.of(rapierText(language, "freeze_1"), rapierText(language, "freeze_2"))
                     : List.of(rapierText(language, "freeze_slow"));
             assertEquals(freeze, cut.subList(4, 4 + freeze.size()));
-            assertTrue(cut.get(4 + freeze.size()).contains("8 → 4"));
+            assertTrue(cut.get(4 + freeze.size()).contains("6 → 4"));
         }
         JsonObject translations = JsonParser.parseString(Files.readString(
                 Path.of("resourcepack/assets/pepeforge/lang/" + language + ".json"))).getAsJsonObject();
