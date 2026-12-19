@@ -176,7 +176,7 @@ Switch between a precise thrust and a sweeping cut.
 | Iron Rapier | 5 |
 | Diamond Rapier | 6 |
 | Netherite Rapier | 7 |
-| Ice Rapier | 8 → 4 as the blade wears |
+| Ice Rapier | 6 → 4 as the blade wears |
 
 | Stat | Value |
 | --- | --- |
@@ -212,7 +212,7 @@ Netherite upgrade uses Smithing Table with Diamond Rapier + Netherite Ingot.
 | Frontal Bonus | Off |
 | Frontal Damage Bonus | 20% |
 | Frontal Cone | 120 degrees |
-| Ice Rapier Maximum / Minimum Damage | 8 / 4 HP |
+| Ice Rapier Maximum / Minimum Damage | 6 / 4 HP |
 | Ice Rapier Maximum Durability | 128 |
 | Ice Rapier Freeze Meter | 200 |
 | Ice Rapier Hit Sound | On |

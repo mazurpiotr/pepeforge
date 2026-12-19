@@ -92,7 +92,7 @@ class RapierItemFactoryTest {
                 case IRON -> 5;
                 case DIAMOND -> 6;
                 case NETHERITE -> 7;
-                case ICE -> 8;
+                case ICE -> 6;
             };
             assertEquals(expectedDamage, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             assertEquals(1.8, 4 + modifierTotal(item, Attribute.ATTACK_SPEED), 1.0E-9);
@@ -256,7 +256,7 @@ class RapierItemFactoryTest {
 
             assertTrue(updater.refresh(item));
             assertFalse(updater.refresh(item));
-            assertEquals(8.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
+            assertEquals(7.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             assertEquals(2, item.getItemMeta().getAttributeModifiers(Attribute.ATTACK_DAMAGE).size());
             assertEquals("Winter", ItemMetaCompat.getDisplayName(item.getItemMeta()));
             assertEquals(RapierMode.CUT, updater.getMode(item));
@@ -264,7 +264,7 @@ class RapierItemFactoryTest {
             ((Damageable) meta).setDamage(0);
             item.setItemMeta(meta);
             assertTrue(updater.refresh(item));
-            assertEquals(10.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
+            assertEquals(8.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             updater.updateMode(item, RapierMode.THRUST);
             assertEquals(128, ((Damageable) item.getItemMeta()).getMaxDamage());
             assertEquals(0, ((Damageable) item.getItemMeta()).getDamage());
@@ -285,7 +285,7 @@ class RapierItemFactoryTest {
             assertTrue(reloaded.rapierUpdater().refresh(item));
             assertEquals(192, ((Damageable) item.getItemMeta()).getMaxDamage());
             assertEquals(96, ((Damageable) item.getItemMeta()).getDamage());
-            assertEquals(6.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
+            assertEquals(5.0, 1 + modifierTotal(item, Attribute.ATTACK_DAMAGE));
             assertFalse(reloaded.rapierUpdater().refresh(item));
         }
     }

@@ -46,7 +46,7 @@ mechanics:
   ice_rapier:
     # Damage in HP (1-40), decreasing from maximum to minimum as the blade wears.
     min_damage: 4.0
-    max_damage: 8.0
+    max_damage: 6.0
     # Custom maximum durability (1-250).
     max_durability: 128
     # Native freeze meter on Thrust and Cut hits (1-600); naturally decays, not a duration.

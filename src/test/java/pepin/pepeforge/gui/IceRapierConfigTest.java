@@ -111,7 +111,7 @@ class IceRapierConfigTest {
         }
         assertTrue(inventory.getItem(18).getItemMeta().getDisplayName().contains("Reset Ice Rapier Defaults"));
         assertTrue(inventory.getItem(19).getItemMeta().getDisplayName().contains("4 HP"));
-        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("8 HP"));
+        assertTrue(inventory.getItem(20).getItemMeta().getDisplayName().contains("6 HP"));
         assertTrue(inventory.getItem(22).getItemMeta().getLore().getFirst().contains("not a duration"));
         assertTrue(inventory.getItem(23).getItemMeta().getDisplayName().contains("Hit Sound"));
         for (int slot : new int[] {13, 24, 25}) {
@@ -166,7 +166,7 @@ class IceRapierConfigTest {
         config.set("mechanics.rapier.frontal_bonus_enabled", true);
         listener.onClick(click(18, true, false));
         assertEquals(4D, config.getDouble(PATH + "min_damage"));
-        assertEquals(8D, config.getDouble(PATH + "max_damage"));
+        assertEquals(6D, config.getDouble(PATH + "max_damage"));
         assertEquals(128, config.getInt(PATH + "max_durability"));
         assertEquals(200, config.getInt(PATH + "freeze_ticks"));
         assertTrue(config.getBoolean(PATH + "hit_sound"));
@@ -228,7 +228,7 @@ class IceRapierConfigTest {
     static Stream<Arguments> settings() {
         return Stream.of(
                 Arguments.of(19, "min_damage", 4D, 1D, 40D),
-                Arguments.of(20, "max_damage", 8D, 1D, 40D),
+                Arguments.of(20, "max_damage", 6D, 1D, 40D),
                 Arguments.of(21, "max_durability", 128D, 1D, 250D),
                 Arguments.of(22, "freeze_ticks", 200D, 1D, 600D));
     }

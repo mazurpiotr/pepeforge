@@ -402,7 +402,7 @@ class ItemTextRendererTest {
                     ? List.of(rapierText(language, "freeze_1"), rapierText(language, "freeze_2"))
                     : List.of(rapierText(language, "freeze_slow"));
             assertEquals(freeze, cut.subList(4, 4 + freeze.size()));
-            assertTrue(cut.get(4 + freeze.size()).contains("8 → 4"));
+            assertTrue(cut.get(4 + freeze.size()).contains("6 → 4"));
         }
         JsonObject translations = JsonParser.parseString(Files.readString(
                 Path.of("resourcepack/assets/pepeforge/lang/" + language + ".json"))).getAsJsonObject();

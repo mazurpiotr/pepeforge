@@ -14,12 +14,12 @@ class IceRapierSettingsTest {
         IceRapierSettings settings = IceRapierSettings.fromConfig(new YamlConfiguration());
         assertEquals(128, settings.maxDurability());
         assertEquals(200, settings.freezeTicks());
-        assertEquals(8.0, settings.attackDamage(0, 32));
-        assertEquals(6.0, settings.attackDamage(16, 32));
-        assertEquals(4.125, settings.attackDamage(31, 32));
+        assertEquals(6.0, settings.attackDamage(0, 32));
+        assertEquals(5.0, settings.attackDamage(16, 32));
+        assertEquals(4.0625, settings.attackDamage(31, 32));
         assertEquals(4.0, settings.attackDamage(32, 32));
         assertEquals(4.0, settings.attackDamage(100, 32));
-        assertEquals(8.0, settings.attackDamage(-1, 32));
+        assertEquals(6.0, settings.attackDamage(-1, 32));
         assertEquals(4.0, settings.attackDamage(1, 0));
     }
 
