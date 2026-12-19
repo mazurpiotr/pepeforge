@@ -22,6 +22,7 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Transformation;
@@ -32,6 +33,7 @@ import pepin.pepeforge.item.service.ItemAvailabilityService;
 import pepin.pepeforge.item.service.ItemIdentificationService;
 import pepin.pepeforge.util.cooldown.CooldownManager;
 import pepin.pepeforge.util.combat.DamageFlow;
+import pepin.pepeforge.util.itemmeta.ItemMetaCompat;
 import pepin.pepeforge.util.scheduler.SchedulerCompat;
 
 import java.util.Set;
@@ -45,6 +47,8 @@ public final class ThrowingKnifeListener implements Listener {
     private final ItemIdentificationService identification;
     private final ItemAvailabilityService availability;
     private final CooldownManager cooldownManager;
+    /** The vanilla model of air renders nothing, so the ItemDisplay passenger stays the only visible knife. */
+    static final @NonNull NamespacedKey INVISIBLE_ITEM_MODEL = Objects.requireNonNull(NamespacedKey.minecraft("air"));
     private static final @NonNull PersistentDataType<Byte, Byte> PROJECTILE_DATA_TYPE = Objects.requireNonNull(
             PersistentDataType.BYTE);
 
@@ -132,7 +136,7 @@ public final class ThrowingKnifeListener implements Listener {
                 playerWorld.spawn(eyeLoc, Snowball.class, sb -> {
                     sb.setShooter(player);
                     sb.setRotation(eyeLoc.getYaw(), eyeLoc.getPitch());
-                    sb.setItem(new ItemStack(Material.AIR));
+                    sb.setItem(carrierItem());
                     sb.setVelocity(eyeLoc.getDirection().multiply(1.6D));
                     sb.getPersistentDataContainer().set(projectileKey, PROJECTILE_DATA_TYPE, (byte) 1);
                 }));
@@ -187,6 +191,20 @@ public final class ThrowingKnifeListener implements Listener {
         }, 3L);
     }
 
+    /**
+     * Minecraft 26.4 clients build the hit particles of a snowball from its item and disconnect on an empty one,
+     * so the carrier holds a real item whose model renders nothing.
+     */
+    static @NonNull ItemStack carrierItem() {
+        ItemStack carrier = new ItemStack(Material.SNOWBALL);
+        ItemMeta meta = carrier.getItemMeta();
+        if (meta != null) {
+            ItemMetaCompat.setItemModel(meta, INVISIBLE_ITEM_MODEL);
+            carrier.setItemMeta(meta);
+        }
+        return carrier;
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof Snowball snowball)) {
@@ -195,6 +213,10 @@ public final class ThrowingKnifeListener implements Listener {
         if (!snowball.getPersistentDataContainer().has(projectileKey, PROJECTILE_DATA_TYPE)) {
             return;
         }
+
+        // The knife handles its own hit: vanilla would broadcast snowball particles built from the invisible
+        // carrier item and apply snowball damage and knockback.
+        event.setCancelled(true);
 
         // Clean up visual display passengers
         snowball.getPassengers().forEach(passenger -> {
@@ -223,6 +245,7 @@ public final class ThrowingKnifeListener implements Listener {
             projectileWorld.playSound(hitLoc, Sound.BLOCK_METAL_HIT, 0.5f, 1.8f);
             projectileWorld.dropItemNaturally(hitLoc, itemFactory.create(ThrowingKnifeDefinition.ITEM_ID));
         }
+        snowball.remove();
     }
 
 }
